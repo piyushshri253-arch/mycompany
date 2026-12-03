@@ -1,0 +1,233 @@
+"""Instagram Graph API integration for Reel publishing & Comment/DM replies."""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+import httpx
+
+from src.config import (
+    CLOUDINARY_CLOUD_NAME,
+    CLOUDINARY_UPLOAD_PRESET,
+    IG_ACCESS_TOKEN,
+    IG_USER_ID,
+    R2_ACCESS_KEY_ID,
+    R2_ACCOUNT_ID,
+    R2_BUCKET,
+    R2_PUBLIC_BASE_URL,
+    R2_SECRET_ACCESS_KEY,
+)
+
+GRAPH_FB_BASE = "https://graph.facebook.com/v21.0"
+GRAPH_IG_BASE = "https://graph.instagram.com/v21.0"
+
+
+def _get_graph_base(token: str) -> str:
+    """Use graph.instagram.com for IGAA tokens and graph.facebook.com for EAA tokens."""
+    return GRAPH_IG_BASE if token.startswith("IG") else GRAPH_FB_BASE
+
+
+def is_r2_configured() -> bool:
+    """Return True if Cloudflare R2 credentials and public URL are configured."""
+    return bool(R2_ACCOUNT_ID and R2_BUCKET and R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY and R2_PUBLIC_BASE_URL)
+
+
+def is_cloudinary_configured() -> bool:
+    """Return True if Cloudinary cloud name and unsigned upload preset are set."""
+    return bool(CLOUDINARY_CLOUD_NAME and CLOUDINARY_UPLOAD_PRESET)
+
+
+def upload_to_cloudinary(local_file: Any) -> str:
+    """Upload a local .mp4/.png file to Cloudinary (free, no card) and return HTTPS URL."""
+    if not is_cloudinary_configured():
+        raise RuntimeError("Cloudinary configured nahi hai (.env mein CLOUDINARY_* daalein).")
+    from pathlib import Path
+
+    path = Path(local_file)
+    resource_type = "video" if path.suffix.lower() == ".mp4" else "image"
+    url = f"https://api.cloudinary.com/v1_1/{CLOUDINARY_CLOUD_NAME}/{resource_type}/upload"
+    with path.open("rb") as f, httpx.Client(timeout=60.0) as client:
+        resp = client.post(
+            url,
+            data={"upload_preset": CLOUDINARY_UPLOAD_PRESET},
+            files={"file": (path.name, f)},
+        )
+        resp.raise_for_status()
+        return resp.json()["secure_url"]
+
+
+def upload_media_public(local_file: Any) -> str:
+    """Upload media using whichever public host is configured (Cloudinary or R2)."""
+    if is_cloudinary_configured():
+        return upload_to_cloudinary(local_file)
+    if is_r2_configured():
+        return upload_to_r2(local_file)
+    raise RuntimeError("Koi public media host configured nahi hai (Cloudinary ya R2).")
+
+
+def upload_to_r2(local_file: Any, object_name: str | None = None) -> str:
+    """Upload a local .mp4/.png file to Cloudflare R2 and return its public HTTPS URL."""
+    if not is_r2_configured():
+        raise RuntimeError("Cloudflare R2 configured nahi hai (.env mein R2_* values daalein).")
+    import boto3
+    from pathlib import Path
+
+    path = Path(local_file)
+    key = object_name or path.name
+    s3 = boto3.client(
+        "s3",
+        endpoint_url=f"https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com",
+        aws_access_key_id=R2_ACCESS_KEY_ID,
+        aws_secret_access_key=R2_SECRET_ACCESS_KEY,
+        region_name="auto",
+    )
+    content_type = "video/mp4" if path.suffix.lower() == ".mp4" else "image/png"
+    s3.upload_file(str(path), R2_BUCKET, key, ExtraArgs={"ContentType": content_type})
+    return f"{R2_PUBLIC_BASE_URL}/{key}"
+
+
+def is_instagram_configured() -> bool:
+    """Return True if Meta IG_USER_ID and IG_ACCESS_TOKEN are set."""
+    return bool(IG_USER_ID and IG_ACCESS_TOKEN)
+
+
+def discover_instagram_accounts(access_token: str | None = None) -> list[dict[str, Any]]:
+    """Inspect a Meta/Instagram token to verify the connected Instagram account."""
+    token = (access_token or IG_ACCESS_TOKEN).strip()
+    if not token:
+        raise RuntimeError("IG_ACCESS_TOKEN .env mein set nahi hai.")
+
+    with httpx.Client(timeout=15.0) as client:
+        if token.startswith("IG"):
+            resp = client.get(
+                f"{GRAPH_IG_BASE}/me",
+                params={"fields": "id,user_id,username,account_type", "access_token": token},
+            )
+            resp.raise_for_status()
+            me = resp.json()
+            return [{
+                "name": "Instagram Direct",
+                "instagram_business_account": {
+                    "id": str(me.get("user_id") or me.get("id") or IG_USER_ID),
+                    "username": me.get("username", "piyushshri253"),
+                },
+            }]
+
+        resp = client.get(
+            f"{GRAPH_FB_BASE}/me/accounts",
+            params={
+                "fields": "id,name,instagram_business_account{id,username,name}",
+                "access_token": token,
+            },
+        )
+        resp.raise_for_status()
+        pages = resp.json().get("data", [])
+        if pages:
+            return pages
+
+        if IG_USER_ID:
+            ig_resp = client.get(
+                f"{GRAPH_FB_BASE}/{IG_USER_ID}",
+                params={"fields": "id,username,name,followers_count,media_count", "access_token": token},
+            )
+            if ig_resp.is_success:
+                ig_data = ig_resp.json()
+                return [{
+                    "name": "Unified Login (Direct IG)",
+                    "instagram_business_account": ig_data,
+                }]
+        return []
+
+
+def publish_reel(video_public_url: str, caption: str) -> dict[str, Any]:
+    """Publish a Reel via Instagram Graph API (requires public HTTPS video URL)."""
+    if not is_instagram_configured():
+        raise RuntimeError(
+            "Instagram Graph API configured nahi hai. .env mein IG_USER_ID aur IG_ACCESS_TOKEN daalein."
+        )
+
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    with httpx.Client(timeout=30.0) as client:
+        create_resp = client.post(
+            f"{base}/{IG_USER_ID}/media",
+            data={
+                "media_type": "REELS",
+                "video_url": video_public_url,
+                "caption": caption,
+                "access_token": IG_ACCESS_TOKEN,
+            },
+        )
+        create_resp.raise_for_status()
+        creation_id = create_resp.json()["id"]
+
+        for _ in range(15):
+            status_resp = client.get(
+                f"{base}/{creation_id}",
+                params={"fields": "status_code", "access_token": IG_ACCESS_TOKEN},
+            )
+            status_resp.raise_for_status()
+            if status_resp.json().get("status_code") == "FINISHED":
+                break
+            time.sleep(5)
+
+        pub_resp = client.post(
+            f"{base}/{IG_USER_ID}/media_publish",
+            data={"creation_id": creation_id, "access_token": IG_ACCESS_TOKEN},
+        )
+        pub_resp.raise_for_status()
+        return pub_resp.json()
+
+
+def reply_to_comment(comment_id: str, message: str) -> dict[str, Any]:
+    """Reply to an Instagram comment via Graph API."""
+    if not is_instagram_configured():
+        raise RuntimeError("Instagram Graph API configured nahi hai.")
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    with httpx.Client(timeout=15.0) as client:
+        resp = client.post(
+            f"{base}/{comment_id}/replies",
+            data={"message": message, "access_token": IG_ACCESS_TOKEN},
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+
+def auto_reply_to_leads(dry_run: bool = False) -> list[dict[str, str]]:
+    """Scan recent @piyushshri253 posts for comments and auto-reply to client leads."""
+    if not is_instagram_configured():
+        raise RuntimeError("Instagram Graph API configured nahi hai.")
+
+    from src.agents.lead_responder import generate_lead_reply
+
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    results: list[dict[str, str]] = []
+    with httpx.Client(timeout=20.0) as client:
+        media_resp = client.get(
+            f"{base}/{IG_USER_ID}/media",
+            params={"fields": "id,caption", "limit": 5, "access_token": IG_ACCESS_TOKEN},
+        )
+        media_resp.raise_for_status()
+        for post in media_resp.json().get("data", []):
+            c_resp = client.get(
+                f"{base}/{post['id']}/comments",
+                params={"fields": "id,text,username,replies{id}", "access_token": IG_ACCESS_TOKEN},
+            )
+            if not c_resp.is_success:
+                continue
+            for comment in c_resp.json().get("data", []):
+                if comment.get("replies", {}).get("data"):
+                    continue
+                text = (comment.get("text") or "").strip()
+                if not text:
+                    continue
+                reply_text = generate_lead_reply(text, channel="comment")
+                if not dry_run:
+                    reply_to_comment(comment["id"], reply_text)
+                results.append({
+                    "comment_id": comment["id"],
+                    "username": comment.get("username", "user"),
+                    "comment": text,
+                    "reply": reply_text,
+                    "status": "preview" if dry_run else "replied",
+                })
+    return results

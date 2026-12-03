@@ -1,0 +1,178 @@
+"""Multi-agent orchestration pipeline for Social Media Agent Force."""
+
+from __future__ import annotations
+
+from datetime import datetime
+import json
+from pathlib import Path
+from typing import Any, Callable
+
+from src.agents.competitor_analyst import run_competitor_analyst
+from src.agents.guardrail_reviewer import run_guardrail_reviewer
+from src.agents.hook_writer import run_hook_writer
+from src.agents.media_generator import generate_cover_image, generate_reel_clip
+from src.agents.memory_store import record_learning
+from src.agents.researcher import TrendSignal, fetch_live_signals, run_researcher
+from src.agents.script_writer import run_script_writer
+from src.agents.video_assembler import assemble_reel_mp4
+from src.config import APPROVED_DIR, PENDING_DIR, STATE_FILE
+from src.integrations.instagram_api import (
+    is_cloudinary_configured,
+    is_instagram_configured,
+    is_r2_configured,
+    publish_reel,
+    upload_media_public,
+)
+from src.knowledge_loader import load_knowledge_base
+from src.llm import is_demo_mode
+
+
+def load_state() -> dict[str, Any]:
+    """Load pipeline counters and metadata from output/state.json."""
+    if STATE_FILE.exists():
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    return {"next_id": 1, "scripts_written": 0, "approved": 0, "rejected": 0, "last_run": None}
+
+
+def save_state(state: dict[str, Any]) -> None:
+    """Persist pipeline state to output/state.json."""
+    STATE_FILE.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
+def render_reel_markdown(reel: dict[str, Any]) -> str:
+    """Render a generated reel package into a clean readable Markdown script."""
+    script = reel["script"]
+    review = reel["review"]
+    lines = [
+        f"# Reel #{reel['id']:03d}: {script['title']}",
+        "",
+        f"- **Created:** {reel['created_at']}",
+        f"- **Mode:** {'Demo Mode (Offline)' if reel['demo_mode'] else 'Gemini Live'}",
+        f"- **Source:** {reel['research']['source']} ({reel['research'].get('source_url') or 'custom'})",
+        f"- **Format:** {reel['analysis']['chosen_format']} (~{script.get('duration_seconds', 35)}s)",
+        f"- **Guardrail Score:** {review['score']}/10 ({'PASS' if review['passed'] else 'NEEDS REVIEW'})",
+        "",
+        "## Hook (0-3s)",
+        f"> {script['hook']}",
+        "",
+        "## Script & Visual Cues",
+    ]
+    for scene in script.get("scenes", []):
+        lines.extend([
+            f"### [{scene['time']}] {scene['on_screen_text']}",
+            f"- **Spoken:** {scene['spoken']}",
+            f"- **Visual:** {scene['visual']}",
+            "",
+        ])
+    lines.extend([
+        "## Instagram Caption",
+        script.get("caption", ""),
+        "",
+        f"**Hashtags:** {' '.join(script.get('hashtags', []))}",
+        "",
+        "## Guardrail Notes",
+        f"- {review.get('reviewer_notes', '')}",
+    ])
+    if review.get("flags"):
+        lines.append(f"- **Flags:** {', '.join(review['flags'])}")
+    return "\n".join(lines).strip() + "\n"
+
+
+def run_pipeline(
+    count: int = 1,
+    topic_override: str | None = None,
+    with_image: bool = False,
+    with_video: bool = False,
+    with_mp4: bool = False,
+    auto_approve: bool = False,
+    on_step: Callable[[str], None] | None = None,
+) -> list[dict[str, Any]]:
+    """Run the 5-agent pipeline and save pending reels for human approval."""
+    def log(msg: str) -> None:
+        if on_step:
+            on_step(msg)
+
+    knowledge = load_knowledge_base()
+    state = load_state()
+
+    log("Agent 1/5 (Researcher): Fetching live Tech/AI signals...")
+    signals: list[TrendSignal] = fetch_live_signals()
+
+    created_reels: list[dict[str, Any]] = []
+    for i in range(count):
+        selected_signals = signals[i:] if i < len(signals) else signals
+        log(f"Agent 1/5 (Researcher): Selecting best viral topic (#{i + 1})...")
+        research = run_researcher(selected_signals, knowledge, topic_override=topic_override)
+
+        log("Agent 2/5 (Competitor Analyst): Picking winning Reel format & angle...")
+        analysis = run_competitor_analyst(research, knowledge)
+
+        log("Agent 3/5 (Hook Writer): Crafting 5 scroll-stopping Hinglish hooks...")
+        hooks = run_hook_writer(research, analysis, knowledge)
+
+        log("Agent 4/5 (Script Writer): Writing full Reel script, B-roll cues & caption...")
+        script = run_script_writer(research, analysis, hooks, knowledge)
+
+        log("Agent 5/5 (Guardrail Reviewer): Auditing claims & brand voice...")
+        review = run_guardrail_reviewer(research, script, knowledge)
+
+        reel_id = state["next_id"]
+        state["next_id"] += 1
+        state["scripts_written"] += 1
+        state["last_run"] = datetime.now().isoformat(timespec="seconds")
+
+        is_auto = auto_approve and bool(review.get("passed", False))
+        target_dir = APPROVED_DIR if is_auto else PENDING_DIR
+        status_val = "approved" if is_auto else "pending"
+
+        reel_data = {
+            "id": reel_id,
+            "created_at": state["last_run"],
+            "status": status_val,
+            "demo_mode": is_demo_mode(),
+            "research": research,
+            "analysis": analysis,
+            "hooks": hooks,
+            "script": script,
+            "review": review,
+        }
+        if is_auto:
+            state["approved"] = state.get("approved", 0) + 1
+
+        base_name = f"reel_{reel_id:03d}"
+        if with_image:
+            log("Agent 6/7 (Image Generator): Creating 9:16 Reel cover image...")
+            img_path = generate_cover_image(script, target_dir / f"{base_name}_cover.png")
+            reel_data["cover_image"] = str(img_path) if img_path else None
+
+        if with_video:
+            log("Agent 6/7 (Video Generator): Creating 9:16 B-roll video clip...")
+            vid_path = generate_reel_clip(script, target_dir / f"{base_name}_clip.mp4")
+            reel_data["video_clip"] = str(vid_path) if vid_path else None
+
+        if with_mp4:
+            log("Agent 8 (Video Assembler): Rendering full 1080x1920 MP4 Reel...")
+            mp4_path = assemble_reel_mp4(reel_data, target_dir / f"{base_name}.mp4")
+            reel_data["mp4_video"] = str(mp4_path) if mp4_path else None
+
+        if is_auto and reel_data.get("mp4_video") and (is_cloudinary_configured() or is_r2_configured()) and is_instagram_configured():
+            log("Agent 9 (Auto-Publisher): Uploading MP4 & publishing to @piyushshri253...")
+            try:
+                public_url = upload_media_public(reel_data["mp4_video"])
+                caption = f"{script.get('caption', '')}\n\n{' '.join(script.get('hashtags', []))}".strip()
+                pub_res = publish_reel(public_url, caption)
+                reel_data["published_ig_id"] = pub_res.get("id")
+                reel_data["public_video_url"] = public_url
+            except Exception as exc:
+                reel_data["publish_error"] = str(exc)
+
+        json_path: Path = target_dir / f"{base_name}.json"
+        md_path: Path = target_dir / f"{base_name}.md"
+        json_path.write_text(json.dumps(reel_data, indent=2, ensure_ascii=False), encoding="utf-8")
+        md_path.write_text(render_reel_markdown(reel_data), encoding="utf-8")
+
+        created_reels.append(reel_data)
+        record_learning(reel_data)
+        save_state(state)
+
+    return created_reels

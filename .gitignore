@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+output/pending/
+output/approved/
+output/rejected/
+output/state.json
+output/memory.json
+*.mp4
+*.wav

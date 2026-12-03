@@ -1,0 +1,42 @@
+"""Agent 5: Quality & Guardrail Reviewer (What Pauses the Loop)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from src.knowledge_loader import format_knowledge_context
+from src.llm import call_llm_json, is_demo_mode
+
+
+def run_guardrail_reviewer(
+    research: dict[str, Any],
+    script: dict[str, Any],
+    knowledge: dict[str, str],
+) -> dict[str, Any]:
+    """Audit the script against rules.md and approvals.md before human review."""
+    if is_demo_mode():
+        return {
+            "score": 8,
+            "passed": True,
+            "flags": [],
+            "reviewer_notes": "Hook is crisp, Hinglish tone matches brand-voice, and no unverified claims detected.",
+        }
+
+    ctx = format_knowledge_context(knowledge, ["rules", "approvals", "brand-voice"])
+    prompt = f"""{ctx}
+
+SOURCE TOPIC: {research['selected_topic']}
+VERIFIED FACTS: {research.get('key_facts', [])}
+GENERATED SCRIPT:
+Title: {script.get('title')}
+Hook: {script.get('hook')}
+Scenes: {script.get('scenes')}
+Caption: {script.get('caption')}
+
+Audit this script strictly against RULES and APPROVALS.
+Return JSON with keys:
+- "score": integer 1-10
+- "passed": boolean (false if score < 7 or any risky/unverified claim exists)
+- "flags": list of strings (empty if none)
+- "reviewer_notes": string"""
+    return call_llm_json(prompt, system_role="You are the Guardrail & Quality Reviewer Agent.")

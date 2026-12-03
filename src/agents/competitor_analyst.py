@@ -1,0 +1,37 @@
+"""Agent 2: Competitor & Viral Pattern Analyst."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from src.knowledge_loader import format_knowledge_context
+from src.llm import call_llm_json, is_demo_mode
+
+
+def run_competitor_analyst(
+    research: dict[str, Any],
+    knowledge: dict[str, str],
+) -> dict[str, Any]:
+    """Choose the best Reel format and viral angle based on competitor patterns."""
+    if is_demo_mode():
+        return {
+            "chosen_format": "Tool / Workflow Breakdown (35s)",
+            "viral_angle": f"Show how '{research['selected_topic']}' saves real developer time with a 3-step visual breakdown.",
+            "visual_style": "Clean dark/light grid diagram + screen recording + bold 2-4 word Hinglish captions.",
+            "pacing_notes": "Zero intro fluff; hook in 0-3s, 3-step workflow in 3-28s, comment-CTA in 28-35s.",
+        }
+
+    ctx = format_knowledge_context(knowledge, ["rivals", "formats", "audience"])
+    prompt = f"""{ctx}
+
+SELECTED TOPIC:
+{research['selected_topic']}
+Why viral: {research['why_viral']}
+
+Analyze competitor patterns and choose the best Instagram Reel format and viral angle.
+Return JSON with keys:
+- "chosen_format": string
+- "viral_angle": string
+- "visual_style": string
+- "pacing_notes": string"""
+    return call_llm_json(prompt, system_role="You are the Competitor & Viral Pattern Analyst Agent.")

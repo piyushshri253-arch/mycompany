@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D AI Content Command Center • @piyushshri253</title>
+  <style>
+    :root {
+      --bg: #060414;
+      --violet: #8b5cf6;
+      --purple: #a855f7;
+      --pink: #d946ef;
+      --cyan: #60a5fa;
+      --green: #22c55e;
+      --glass: rgba(12, 9, 34, 0.86);
+      --border: rgba(167, 139, 250, 0.35);
+      --lavender: #c4b5fd;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at 50% 35%, #1a1045 0%, var(--bg) 75%);
+      color: #fff;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #canvas3d { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    #labels3d { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+    .label-3d {
+      pointer-events: auto; cursor: pointer;
+      background: rgba(10, 8, 28, 0.9); backdrop-filter: blur(8px);
+      border: 1px solid rgba(168, 85, 247, 0.55); border-radius: 999px;
+      padding: 4px 10px; font-size: 11px; font-weight: 700; color: #fff;
+      white-space: nowrap; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+      text-align: center; transition: 0.15s;
+    }
+    .label-3d:hover { border-color: var(--pink); transform: scale(1.06); }
+    .label-sub { display: block; font-size: 9.5px; color: #93c5fd; font-weight: 600; }
+
+    /* Top Bar */
+    .topbar {
+      position: fixed; top: 14px; left: 18px; right: 18px; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .brand-pill {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 16px; box-shadow: 0 0 28px rgba(139, 92, 246, 0.3);
+    }
+    .pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .tag {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      background: rgba(139, 92, 246, 0.24); color: var(--lavender); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .top-input {
+      background: var(--glass); border: 1px solid var(--border); color: #fff;
+      border-radius: 999px; padding: 8px 14px; font-size: 12px; width: 200px; outline: none;
+    }
+    .btn {
+      background: linear-gradient(135deg, var(--violet), var(--pink));
+      color: #fff; border: none; border-radius: 999px; padding: 8px 14px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 0 20px rgba(217, 70, 239, 0.45); transition: 0.15s; white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+    .btn.ghost { background: var(--glass); border: 1px solid var(--border); box-shadow: none; color: var(--lavender); }
+    .btn.mic-active { background: #ef4444; box-shadow: 0 0 20px rgba(239, 68, 68, 0.7); animation: pulse 1s infinite; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Bottom Dock */
+    .dock {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
+      display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+      background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 7px 14px; box-shadow: 0 10px 35px rgba(0, 0, 0, 0.7);
+    }
+    .dock-btn {
+      background: transparent; border: none; color: var(--lavender); font-size: 12px; font-weight: 600;
+      padding: 6px 11px; border-radius: 999px; cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .dock-btn:hover { background: rgba(139, 92, 246, 0.3); color: #fff; }
+    .dock-sep { width: 1px; height: 18px; background: var(--border); margin: 0 3px; }
+
+    /* Slide-over Drawer */
+    .drawer {
+      position: fixed; top: 70px; right: 18px; bottom: 76px; width: 450px; max-width: calc(100vw - 36px);
+      background: rgba(11, 9, 32, 0.95); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 18px; z-index: 50;
+      display: none; flex-direction: column; box-shadow: 0 0 50px rgba(0, 0, 0, 0.85);
+    }
+    .drawer.open { display: flex; }
+    .drawer-head { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .drawer-body { padding: 16px 18px; overflow-y: auto; flex: 1; font-size: 13px; line-height: 1.5; }
+    .card { background: rgba(25, 20, 62, 0.7); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .hook-box { background: rgba(96, 165, 250, 0.1); border-left: 3px solid var(--cyan); padding: 10px 12px; border-radius: 6px; margin: 10px 0; }
+    input.field, select.field { width: 100%; background: #08061a; border: 1px solid var(--border); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
+    pre.out { background: #08061a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; white-space: pre-wrap; font-family: inherit; font-size: 12.5px; color: var(--lavender); }
+    .toast { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--glass); border: 1px solid var(--pink); padding: 10px 18px; border-radius: 999px; font-size: 12px; display: none; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas3d"></div>
+  <div id="labels3d"></div>
+
+  <div class="topbar">
+    <div class="brand-pill">
+      <span class="pulse"></span>
+      <strong style="font-size:14px;">3D AI Content Command Center</strong>
+      <span class="tag">@piyushshri253</span>
+      <span id="modeTag" class="tag">Loading...</span>
+      <span id="statsTag" class="tag">0 Approved</span>
+    </div>
+    <div class="top-actions">
+      <input id="customTopic" class="top-input" type="text" placeholder="Auto-Research (or type topic)" />
+      <button id="autoBtn" class="btn" onclick="runPipeline(true)">⚡ Auto-Pilot (MP4)</button>
+      <button id="callMeetBtn" class="btn ghost" onclick="window.callMeetingRoom()">🔔 Call Meeting</button>
+      <button class="btn ghost" onclick="openDrawer('reels')">📂 Reels (<span id="qCount">0</span>)</button>
+    </div>
+  </div>
+
+  <div class="dock">
+    <button class="dock-btn" onclick="flyTo(-6, 4.5, -5.5)">Research</button>
+    <button class="dock-btn" onclick="flyTo(6, 4.5, -5.5)">Scripting</button>
+    <button class="dock-btn" onclick="flyTo(6, 4.5, 6)">Video Studio</button>
+    <button class="dock-btn" onclick="flyTo(-6, 4.5, 6)">Sales &amp; IG</button>
+    <button class="dock-btn" onclick="flyTo(0, 6.5, 11)">Overview</button>
+    <span class="dock-sep"></span>
+    <button class="dock-btn" onclick="openDrawer('reels')">Reels</button>
+    <button class="dock-btn" onclick="openDrawer('agenda')">📅 Agenda</button>
+    <button class="dock-btn" onclick="openDrawer('sales')">💼 Sales</button>
+    <button class="dock-btn" onclick="openDrawer('meeting')" style="color:#f0abfc;">🎙️ Meeting</button>
+    <button class="dock-btn" onclick="openDrawer('audit')">🛡️ Audit</button>
+  </div>
+
+  <div id="drawer" class="drawer">
+    <div class="drawer-head">
+      <strong id="drawerTitle">Panel</strong>
+      <button class="btn ghost" onclick="closeDrawer()" style="padding:4px 10px;">✕</button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    // --- 1. Real 3D Modern Office Scene Setup ---
+    const container = document.getElementById('canvas3d');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1021);
+    scene.fog = new THREE.FogExp2(0x0d1021, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 11.5, 16.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    document.getElementById('labels3d').appendChild(labelRenderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI / 2.15;
+    controls.minDistance = 5;
+    controls.maxDistance = 28;
+
+    // Warm Realistic Office Lighting + Shadows
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
+    const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.55);
+    sunLight.position.set(8, 16, 10);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    scene.add(sunLight);
+
+    const accentLight = new THREE.PointLight(0xa855f7, 8, 22);
+    accentLight.position.set(0, 4.5, 0);
+    scene.add(accentLight);
+
+    // Polished Modern Office Floor
+    const floorMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(26, 26),
+      new THREE.MeshStandardMaterial({ color: 0x16192c, roughness: 0.45, metalness: 0.15 })
+    );
+    floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    const grid = new THREE.GridHelper(26, 26, 0x4f46e5, 0x232744);
+    grid.position.y = 0.01;
+    scene.add(grid);
+
+    const animatedBots = [];
+    const pulses = [];
+    const agentsByKey = {};
+
+    function addLabel(obj, title, sub, drawerMode) {
+      const div = document.createElement('div');
+      div.className = 'label-3d';
+      div.innerHTML = `${title}<span class="label-sub">${sub}</span>`;
+      div.onclick = () => window.openDrawer(drawerMode);
+      const label = new CSS2DObject(div);
+      label.position.set(0, 2.38, 0);
+      obj.add(label);
+      return div;
+    }
+
+    function addOfficePlant(x, z) {
+      const plant = new THREE.Group();
+      plant.position.set(x, 0, z);
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.16, 0.38, 12),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })
+      );
+      pot.position.y = 0.19; pot.castShadow = true; plant.add(pot);
+      const leaves = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.32, 1),
+        new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 })
+      );
+      leaves.position.y = 0.56; leaves.castShadow = true; plant.add(leaves);
+      scene.add(plant);
+    }
+
+    function createCabin(x, z, w, d, colorHex) {
+      // Wooden/Carpeted Cabin Floor
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.1, d),
+        new THREE.MeshStandardMaterial({ color: 0x1f243d, roughness: 0.65 })
+      );
+      pad.position.set(x, 0.05, z);
+      pad.receiveShadow = true;
+      scene.add(pad);
+
+      // Clear Architectural Glass Walls + Aluminum Frame
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe, transparent: true, opacity: 0.14, roughness: 0.1, metalness: 0.1, side: THREE.DoubleSide
+      });
+      const wallH = 1.85;
+      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(w, wallH), glassMat);
+      backWall.position.set(x, wallH / 2 + 0.1, z - d / 2);
+      scene.add(backWall);
+
+      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(d, wallH), glassMat);
+      leftWall.rotation.y = Math.PI / 2;
+      leftWall.position.set(x - w / 2, wallH / 2 + 0.1, z);
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(d, wallH), glassMat);
+      rightWall.rotation.y = Math.PI / 2;
+      rightWall.position.set(x + w / 2, wallH / 2 + 0.1, z);
+      scene.add(rightWall);
+
+      const frame = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(w, wallH, d)),
+        new THREE.LineBasicMaterial({ color: colorHex })
+      );
+      frame.position.set(x, wallH / 2 + 0.1, z);
+      scene.add(frame);
+
+      addOfficePlant(x - w / 2 + 0.35, z - d / 2 + 0.35);
+    }
+
+    function createBot(key, x, z, suitHex, title, sub, drawerMode, skinHex = 0xf1c27d, hairHex = 0x1f1b18) {
+      const station = new THREE.Group();
+      station.position.set(x, 0, z);
+
+      // Walnut & Steel Executive Desk
+      const deskTop = new THREE.Mesh(
+        new THREE.BoxGeometry(1.55, 0.08, 0.78),
+        new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.45 })
+      );
+      deskTop.position.set(0, 0.72, -0.25); deskTop.castShadow = true; deskTop.receiveShadow = true;
+      station.add(deskTop);
+
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+      [-0.68, 0.68].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.65), legMat);
+        leg.position.set(lx, 0.36, -0.25); station.add(leg);
+      });
+
+      // Widescreen Monitor + Stand
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 0.18, 8), legMat);
+      stand.position.set(0, 0.84, -0.4); station.add(stand);
+      const monitor = new THREE.Mesh(
+        new THREE.BoxGeometry(0.84, 0.46, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.45 })
+      );
+      monitor.position.set(0, 1.08, -0.4); station.add(monitor);
+
+      // Ergonomic Swivel Office Chair
+      const chairSeat = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.08, 0.46),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+      );
+      chairSeat.position.set(0, 0.44, 0.38); station.add(chairSeat);
+      const chairBack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.52, 0.07),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+      );
+      chairBack.position.set(0, 0.72, 0.58); station.add(chairBack);
+      const chairStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.44, 8), legMat);
+      chairStem.position.set(0, 0.22, 0.38); station.add(chairStem);
+      scene.add(station);
+
+      // --- Realistic 3D Human Character ---
+      const actor = new THREE.Group();
+      actor.position.set(x, 0, z + 0.35);
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.6 });
+      const suitMat = new THREE.MeshStandardMaterial({ color: suitHex, roughness: 0.55 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.8 });
+
+      // Torso (Suit/Shirt + White Collar)
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.56, 12), suitMat);
+      torso.position.y = 0.96; torso.castShadow = true; actor.add(torso);
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      collar.position.y = 1.24; actor.add(collar);
+
+      // Neck & Rounded Human Head
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 10), skinMat);
+      neck.position.y = 1.3; actor.add(neck);
+
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 1.5;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 16), skinMat);
+      head.scale.set(0.95, 1.08, 0.98); head.castShadow = true;
+      headGroup.add(head);
+
+      // Hair Cap
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        hairMat
+      );
+      hair.position.set(0, 0.03, -0.02); hair.rotation.x = -0.18;
+      headGroup.add(hair);
+
+      // Real Eyes (White Sclera + Dark Pupils) + Eyebrows + Smile
+      [-0.075, 0.075].forEach(ex => {
+        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        sclera.position.set(ex, 0.02, 0.18); headGroup.add(sclera);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+        pupil.position.set(ex, 0.02, 0.202); headGroup.add(pupil);
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.014, 0.02), hairMat);
+        brow.position.set(ex, 0.068, 0.19); headGroup.add(brow);
+      });
+      const smile = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 0.02), new THREE.MeshBasicMaterial({ color: 0x991b1b }));
+      smile.position.set(0, -0.075, 0.195); headGroup.add(smile);
+      actor.add(headGroup);
+
+      // Articulated Arms (Suit sleeves + Skin hands)
+      const armGeo = new THREE.CylinderGeometry(0.065, 0.055, 0.46, 10);
+      const handGeo = new THREE.SphereGeometry(0.055, 10, 10);
+      const armL = new THREE.Group(); armL.position.set(-0.27, 1.18, 0);
+      const armLMesh = new THREE.Mesh(armGeo, suitMat); armLMesh.position.y = -0.2; armL.add(armLMesh);
+      const handL = new THREE.Mesh(handGeo, skinMat); handL.position.y = -0.45; armL.add(handL);
+      actor.add(armL);
+
+      const armR = new THREE.Group(); armR.position.set(0.27, 1.18, 0);
+      const armRMesh = new THREE.Mesh(armGeo, suitMat); armRMesh.position.y = -0.2; armR.add(armRMesh);
+      const handR = new THREE.Mesh(handGeo, skinMat); handR.position.y = -0.45; armR.add(handR);
+      actor.add(armR);
+
+      // Articulated Legs (Trousers + Shoes)
+      const legGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.58, 10);
+      const shoeGeo = new THREE.BoxGeometry(0.13, 0.08, 0.22);
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+
+      const legL = new THREE.Group(); legL.position.set(-0.11, 0.65, 0);
+      const legLMesh = new THREE.Mesh(legGeo, pantsMat); legLMesh.position.y = -0.29; legL.add(legLMesh);
+      const shoeL = new THREE.Mesh(shoeGeo, shoeMat); shoeL.position.set(0, -0.6, 0.04); legL.add(shoeL);
+      actor.add(legL);
+
+      const legR = new THREE.Group(); legR.position.set(0.11, 0.65, 0);
+      const legRMesh = new THREE.Mesh(legGeo, pantsMat); legRMesh.position.y = -0.29; legR.add(legRMesh);
+      const shoeR = new THREE.Mesh(shoeGeo, shoeMat); shoeR.position.set(0, -0.6, 0.04); legR.add(shoeR);
+      actor.add(legR);
+
+      // Carried Tablet / Document Folder when walking
+      const packet = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.2, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.6 })
+      );
+      packet.position.set(0, 0.96, 0.34);
+      packet.visible = false;
+      actor.add(packet);
+
+      const labelEl = addLabel(actor, title, sub, drawerMode);
+      scene.add(actor);
+
+      const record = {
+        key, actor, legL, legR, armL, armR, packet, labelEl, title, origSub: sub,
+        home: new THREE.Vector3(x, 0, z + 0.35),
+        phase: Math.random() * Math.PI * 2
+      };
+      animatedBots.push(record);
+      agentsByKey[key] = record;
+      return record;
+    }
+
+    function connectWire(x1, z1, x2, z2) {
+      const pts = [new THREE.Vector3(x1, 0.08, z1), new THREE.Vector3(x2, 0.08, z2)];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x6366f1 })));
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      scene.add(orb);
+      pulses.push({ orb, a: pts[0], b: pts[1], t: Math.random() });
+    }
+
+    // Center Brand Brain Conference / Meeting Room (with 9 conference seats!)
+    const brainGroup = new THREE.Group();
+    const confTable = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.55, 1.55, 0.12, 32),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.4 })
+    );
+    confTable.position.y = 0.68; brainGroup.add(confTable);
+    const brainCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.5, 1),
+      new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0xd946ef, emissiveIntensity: 0.75, wireframe: true })
+    );
+    brainCore.position.y = 1.45;
+    brainGroup.add(brainCore);
+
+    // Glowing Spotlight Ring for whichever agent is currently answering Sir
+    const speakerRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.35, 0.55, 24),
+      new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide })
+    );
+    speakerRing.rotation.x = -Math.PI / 2;
+    speakerRing.position.y = 0.04;
+    speakerRing.visible = false;
+    scene.add(speakerRing);
+
+    addLabel(brainGroup, '🏢 Meeting Room & Brain', 'Click Call Meeting', 'meeting');
+    scene.add(brainGroup);
+
+    // Chief of Staff Cabin
+    createCabin(0, -5.8, 3.4, 2.5, 0x60a5fa);
+    createBot('chief', 0, -5.8, 0x1d4ed8, '👔 Chief of Staff', 'Manager Cabin', 'reels', 0xf1c27d, 0x1c1917);
+    connectWire(0, -5.8, 0, 0);
+
+    // 4 Office Cabins with Realistic Human Specialists
+    createCabin(-6.0, -3.6, 5.6, 3.2, 0x8b5cf6);
+    createBot('trend', -7.3, -3.6, 0x0f766e, '🔍 Deep Researcher', 'HN • Reddit • Dev.to', 'signals', 0xe0ac69, 0x27272a);
+    createBot('spy', -4.7, -3.6, 0x4338ca, '🕵️ Competitor Spy', 'Agency Rivals', 'signals', 0xffdbac, 0x451a03);
+    connectWire(-6.0, -3.6, 0, 0);
+
+    createCabin(6.0, -3.6, 5.6, 3.2, 0xa855f7);
+    createBot('script', 4.7, -3.6, 0x7e22ce, '✍️ Script Writer', '35s Hinglish', 'reels', 0xf1c27d, 0x09090b);
+    createBot('guard', 7.3, -3.6, 0x334155, '🛡️ Guardrail', 'Auto-Approve', 'audit', 0xc68642, 0x18181b);
+    connectWire(6.0, -3.6, 0, 0);
+
+    createCabin(-6.0, 4.4, 5.6, 3.2, 0xec4899);
+    createBot('sales', -7.3, 4.4, 0xbe185d, '💼 Sales Closer', 'Cold Outreach', 'sales', 0xe0ac69, 0x1f1b18);
+    createBot('pub', -4.7, 4.4, 0x9d174d, '🚀 @piyushshri253', 'IG Connected', 'access', 0xf1c27d, 0x27272a);
+    connectWire(-6.0, 4.4, 0, 0);
+
+    createCabin(6.0, 4.4, 5.6, 3.2, 0x38bdf8);
+    createBot('tts', 4.7, 4.4, 0x0369a1, '🎙️ Voice Artist', 'Gemini TTS', 'studio', 0xffdbac, 0x3f2e21);
+    createBot('mp4', 7.3, 4.4, 0x0284c7, '🎬 Video Editor', '1080x1920 MP4', 'studio', 0xe0ac69, 0x18181b);
+    connectWire(6.0, 4.4, 0, 0);
+
+    // Walking Handoff Choreography Queue
+    const handoffScript = [
+      { from: 'trend', to: 'chief', msg: 'Walking to Chief -> Viral Topic' },
+      { from: 'chief', to: 'script', msg: 'Assigning Script -> Script Writer' },
+      { from: 'script', to: 'mp4', msg: 'Delivering Script -> Video Editor' },
+      { from: 'mp4', to: 'pub', msg: 'Sending 1080p MP4 -> @piyushshri253' },
+      { from: 'sales', to: 'pub', msg: 'Pitching Leads -> DM Closer' },
+    ];
+    let hIndex = 0;
+    let activeWalk = null;
+
+    // Meeting Room State & Agent-to-3D-Key Map
+    let meetingMode = false;
+    let activeSpeakerKey = null;
+    const meetingSeats = {};
+    const agentNameToKey = {
+      'Chief of Staff': 'chief',
+      'Deep Researcher': 'trend',
+      'Trend Scout': 'trend',
+      'Competitor Spy': 'spy',
+      'Script Writer': 'script',
+      'Video Studio': 'mp4',
+      'Sales & DM Closer': 'sales',
+      'Auto-Publisher': 'pub',
+    };
+
+    function assignMeetingSeats() {
+      const keys = Object.keys(agentsByKey);
+      keys.forEach((k, idx) => {
+        const angle = (idx / keys.length) * Math.PI * 2;
+        meetingSeats[k] = new THREE.Vector3(Math.cos(angle) * 2.35, 0, Math.sin(angle) * 2.35);
+      });
+    }
+    assignMeetingSeats();
+
+    window.callMeetingRoom = () => {
+      meetingMode = true;
+      activeWalk = null;
+      activeSpeakerKey = null;
+      speakerRing.visible = false;
+      Object.values(agentsByKey).forEach(a => {
+        a.packet.visible = false;
+        a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">Joining Meeting...</span>`;
+      });
+      targetCam = new THREE.Vector3(0, 8.2, 9.5);
+      window.openDrawer('meeting');
+    };
+
+    window.endMeetingRoom = () => {
+      meetingMode = false;
+      activeSpeakerKey = null;
+      speakerRing.visible = false;
+      Object.values(agentsByKey).forEach(a => {
+        a.labelEl.innerHTML = `${a.title}<span class="label-sub">${a.origSub}</span>`;
+      });
+      targetCam = new THREE.Vector3(0, 11.5, 16.5);
+      setTimeout(startNextWalk, 1500);
+    };
+
+    window.highlightSpeaker = (agentName) => {
+      activeSpeakerKey = agentNameToKey[agentName] || 'chief';
+      Object.values(agentsByKey).forEach(a => {
+        if (a.key === activeSpeakerKey) {
+          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#facc15;">🗣️ Answering Sir...</span>`;
+        } else if (meetingMode) {
+          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#93c5fd;">In Meeting</span>`;
+        }
+      });
+    };
+
+    function startNextWalk() {
+      if (meetingMode) return;
+      const step = handoffScript[hIndex % handoffScript.length];
+      hIndex++;
+      const a = agentsByKey[step.from];
+      const b = agentsByKey[step.to];
+      if (!a || !b) return;
+      const meetPos = b.home.clone().add(new THREE.Vector3(0, 0, 1.35));
+      a.packet.visible = true;
+      a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#f0abfc;">${step.msg}</span>`;
+      activeWalk = { actorObj: a, target: meetPos, stage: 'to', waitTimer: 0 };
+    }
+    setTimeout(startNextWalk, 1200);
+
+    let targetCam = null;
+    window.flyTo = (x, y, z) => { targetCam = new THREE.Vector3(x, y, z); };
+
+    function walkActorTowards(b, dest, t) {
+      const dir = dest.clone().sub(b.actor.position);
+      const dist = dir.length();
+      if (dist > 0.12) {
+        dir.normalize();
+        b.actor.position.addScaledVector(dir, 0.068);
+        b.actor.lookAt(b.actor.position.x + dir.x, 0, b.actor.position.z + dir.z);
+        const swing = Math.sin(t * 14) * 0.65;
+        b.legL.rotation.x = swing; b.legR.rotation.x = -swing;
+        b.armL.rotation.x = -swing * 0.7; b.armR.rotation.x = swing * 0.7;
+        b.actor.position.y = Math.abs(Math.sin(t * 14)) * 0.05;
+        return false;
+      }
+      b.legL.rotation.x = 0; b.legR.rotation.x = 0;
+      return true;
+    }
+
+    function animate(time) {
+      requestAnimationFrame(animate);
+      const t = time * 0.001;
+      brainCore.rotation.y = t * 0.6;
+      brainCore.position.y = 1.45 + Math.sin(t * 2) * 0.1;
+
+      if (meetingMode) {
+        animatedBots.forEach(b => {
+          const seat = meetingSeats[b.key];
+          const isSpeaker = b.key === activeSpeakerKey;
+          const targetPos = isSpeaker ? seat.clone().multiplyScalar(0.82) : seat;
+          const arrived = walkActorTowards(b, targetPos, t);
+          if (arrived) {
+            b.actor.lookAt(0, 0, 0);
+            if (isSpeaker) {
+              b.actor.position.y = 0.14 + Math.abs(Math.sin(t * 6)) * 0.06;
+              b.armR.rotation.x = -1.1 + Math.sin(t * 8) * 0.25;
+              b.armL.rotation.x = -0.5;
+              speakerRing.visible = true;
+              speakerRing.position.set(b.actor.position.x, 0.04, b.actor.position.z);
+            } else {
+              b.actor.position.y = 0;
+              b.armL.rotation.x = -0.25; b.armR.rotation.x = -0.25;
+            }
+          }
+        });
+      } else {
+        animatedBots.forEach(b => {
+          if (!activeWalk || activeWalk.actorObj !== b) {
+            if (b.actor.position.distanceTo(b.home) > 0.15) {
+              walkActorTowards(b, b.home, t);
+            } else {
+              b.actor.rotation.set(0, 0, 0);
+              b.actor.position.y = Math.sin(t * 2.2 + b.phase) * 0.02;
+              b.legL.rotation.x = 0; b.legR.rotation.x = 0;
+              b.armL.rotation.x = -0.35 + Math.sin(t * 5 + b.phase) * 0.06;
+              b.armR.rotation.x = -0.35 - Math.sin(t * 5 + b.phase) * 0.06;
+            }
+          }
+        });
+
+        if (activeWalk) {
+          const { actorObj, target, stage } = activeWalk;
+          const dest = stage === 'to' ? target : actorObj.home;
+          if (stage === 'wait') {
+            activeWalk.waitTimer += 1;
+            actorObj.legL.rotation.x = 0; actorObj.legR.rotation.x = 0;
+            actorObj.armL.rotation.x = -0.5; actorObj.armR.rotation.x = -0.5;
+            if (activeWalk.waitTimer > 65) {
+              actorObj.packet.visible = false;
+              activeWalk.stage = 'back';
+            }
+          } else {
+            const arrived = walkActorTowards(actorObj, dest, t);
+            if (arrived && stage === 'to') {
+              activeWalk.stage = 'wait';
+              activeWalk.waitTimer = 0;
+            } else if (arrived && stage === 'back') {
+              actorObj.actor.rotation.set(0, 0, 0);
+              actorObj.actor.position.copy(actorObj.home);
+              actorObj.labelEl.innerHTML = `${actorObj.title}<span class="label-sub">${actorObj.origSub}</span>`;
+              activeWalk = null;
+              setTimeout(startNextWalk, 800);
+            }
+          }
+        }
+      }
+
+      pulses.forEach(p => {
+        p.t = (p.t + 0.008) % 1;
+        p.orb.position.lerpVectors(p.a, p.b, p.t);
+      });
+      if (targetCam) {
+        camera.position.lerp(targetCam, 0.07);
+        if (camera.position.distanceTo(targetCam) < 0.15) targetCam = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+      labelRenderer.render(scene, camera);
+    }
+    animate(0);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+
+  <script>
+    let cachedStatus = null;
+    let voiceReplyEnabled = true;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 3200);
+    }
+
+    function speakText(text) {
+      if (!voiceReplyEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const clean = text.replace(/[*_`#]/g, '');
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'en-IN';
+      u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+    }
+
+    async function loadStatus() {
+      const res = await fetch('/api/status');
+      cachedStatus = await res.json();
+      const all = [...(cachedStatus.approved || []), ...(cachedStatus.pending || [])];
+      document.getElementById('modeTag').textContent = cachedStatus.demo_mode ? 'DEMO' : cachedStatus.model;
+      document.getElementById('qCount').textContent = all.length;
+      document.getElementById('statsTag').textContent = `${cachedStatus.approved_count} Auto-Approved`;
+    }
+
+    async function runPipeline(autoMode) {
+      const btn = document.getElementById('autoBtn');
+      btn.disabled = true; btn.textContent = '⏳ Running...';
+      try {
+        const topic = document.getElementById('customTopic').value.trim();
+        await fetch('/api/run', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ topic: topic || null, with_mp4: true, auto_approve: autoMode })
+        });
+        showToast('Auto-Pilot complete: MP4 Rendered & Auto-Approved!');
+        await loadStatus();
+        openDrawer('reels');
+      } finally {
+        btn.disabled = false; btn.textContent = '⚡ Auto-Pilot (MP4)';
+      }
+    }
+
+    async function openDrawer(mode) {
+      const d = document.getElementById('drawer');
+      const title = document.getElementById('drawerTitle');
+      const body = document.getElementById('drawerBody');
+      d.classList.add('open');
+
+      if (mode === 'reels') {
+        title.textContent = '📂 Auto-Approved & Pending Reels';
+        const all = [...(cachedStatus.approved || []), ...(cachedStatus.pending || [])].reverse();
+        body.innerHTML = all.map(r => `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>Reel #${String(r.id).padStart(3,'0')}: ${r.script.title}</strong>
+              <span class="tag">${r.status.toUpperCase()}</span>
+            </div>
+            <div style="font-size:11px;color:var(--lavender);margin-top:4px;">Score ${r.review.score}/10 ${r.mp4_video ? '• 🎬 MP4 Ready' : ''}</div>
+            <div class="hook-box"><strong>Hook:</strong> ${r.script.hook}</div>
+            <button class="btn ghost" onclick="runAB(${r.id})">🧪 A/B Variants</button>
+            <div id="ab-${r.id}" style="margin-top:8px;"></div>
+          </div>`).join('') || '<div class="card">No reels yet.</div>';
+      } else if (mode === 'meeting') {
+        title.textContent = '🎙️ Voice & Text Agent Meeting';
+        const agents = ['Chief of Staff', 'Deep Researcher', 'Trend Scout', 'Competitor Spy', 'Script Writer', 'Video Studio', 'Sales & DM Closer', 'Auto-Publisher'];
+        body.innerHTML = `
+          <div class="card">
+            <strong>Kis Agent se baat karni hai?</strong>
+            <select id="mAgent" class="field" style="margin-top:8px;">${agents.map(a => `<option value="${a}">${a}</option>`).join('')}</select>
+            <input id="mQ" class="field" value="Kya work chal raha hai aur aage ka schedule kya hai?" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button id="micBtn" class="btn" onclick="startVoiceInput()">🎤 Speak (Mic)</button>
+              <button class="btn ghost" onclick="askMeeting()">Send</button>
+              <button class="btn ghost" onclick="window.endMeetingRoom(); closeDrawer();">Dismiss Team</button>
+              <label style="font-size:11px;color:var(--lavender);display:flex;align-items:center;gap:4px;">
+                <input type="checkbox" checked onchange="voiceReplyEnabled = this.checked" /> 🔊 Voice Reply
+              </label>
+            </div>
+            <pre id="mOut" class="out" style="margin-top:10px;">🎤 Speak dabayein ya Send click karein...</pre>
+          </div>`;
+      } else if (mode === 'sales') {
+        title.textContent = '💼 Sales Pitch & IG Lead Closer';
+        body.innerHTML = `
+          <div class="card">
+            <strong>Cold Sales Pitch</strong>
+            <input id="pTarget" class="field" style="margin-top:8px;" placeholder="e.g. Dental Clinic, Real Estate" />
+            <button class="btn" onclick="genPitch()">Generate Pitch</button>
+            <pre id="pOut" class="out" style="margin-top:10px;">Pitch yahan aayega...</pre>
+          </div>
+          <div class="card">
+            <strong>@piyushshri253 Comment Auto-Reply</strong>
+            <input id="lMsg" class="field" style="margin-top:8px;" placeholder="e.g. WEB" />
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="genLead()">Generate Reply</button>
+              <button class="btn ghost" onclick="scanComments()">💬 Scan IG</button>
+            </div>
+            <pre id="lOut" class="out" style="margin-top:10px;">Reply yahan aayega...</pre>
+          </div>`;
+      } else if (mode === 'signals') {
+        title.textContent = '🔍 Deep Researcher & Live Signals';
+        body.innerHTML = `
+          <div class="card">
+            <strong>Deep Research Anything (Trends + Rivals + Niches)</strong>
+            <input id="drQ" class="field" style="margin-top:8px;" placeholder="e.g. SaaS MVP, Clinic Booking, Real Estate" />
+            <button class="btn" onclick="runDeepRes()">🔍 Run Deep Research</button>
+            <pre id="drOut" class="out" style="margin-top:10px;">Deep research report yahan aayega...</pre>
+          </div>
+          <div id="sigFeed">Fetching live signals...</div>`;
+        const d = await (await fetch('/api/signals')).json();
+        document.getElementById('sigFeed').innerHTML = d.signals.map(s => `<div class="card"><span class="tag">${s.source}</span><div style="margin-top:6px;font-weight:600;">${s.title}</div></div>`).join('');
+      } else if (mode === 'agenda') {
+        title.textContent = '📅 7-Day Content Agenda';
+        const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+        body.innerHTML = days.map((d, i) => {
+          const r = (cachedStatus.approved || [])[i];
+          return `<div class="card"><strong>${d} • 09:00 AM</strong><div style="color:var(--lavender);margin-top:4px;">${r ? `Reel #${String(r.id).padStart(3,'0')}: ${r.script.title} ✅` : 'Auto-Pilot Scheduled ⚡'}</div></div>`;
+        }).join('');
+      } else if (mode === 'audit') {
+        title.textContent = '🛡️ ECC Harness Audit';
+        const data = await (await fetch('/api/audit')).json();
+        body.innerHTML = `<div class="card"><strong>Health Score: ${data.score}</strong></div>` + data.checks.map(c => `<div class="card"><strong>${c.ok ? '✅' : '⚠️'} ${c.name}</strong><div style="color:var(--lavender);margin-top:4px;">${c.detail}</div></div>`).join('');
+      } else if (mode === 'brain') {
+        title.textContent = '🧠 Brand Brain (@piyushshri253)';
+        body.innerHTML = `<div class="card"><strong>Piyush Web Apps</strong><p style="color:var(--lavender);margin-top:6px;">Email: piyushshri253@gmail.com<br>Phone: +91 9205876880<br>11 Knowledge Files Active</p></div>`;
+      } else if (mode === 'studio') {
+        title.textContent = '🎬 3D Video Studio';
+        body.innerHTML = `<div class="card"><strong>Gemini TTS + FFmpeg 1080x1920</strong><br><button class="btn" style="margin-top:10px;" onclick="runPipeline(true)">⚡ Run Auto-Pilot Now</button></div>`;
+      } else if (mode === 'access') {
+        title.textContent = '🔑 @piyushshri253 Connection';
+        body.innerHTML = `<div class="card"><strong>Live Status</strong><p style="color:var(--lavender);margin-top:6px;">• Instagram API: <strong>${cachedStatus.ig_configured ? 'Connected ✅ (17841426559435418)' : 'Token Needed'}</strong><br>• Cloudinary: <strong>doirgvizk / agentcloud ✅</strong></p></div>`;
+      }
+    }
+    function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+
+    function startVoiceInput() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert('Voice recognition is browser mein supported nahi hai (Chrome/Edge use karein).'); return; }
+      const micBtn = document.getElementById('micBtn');
+      const rec = new SR();
+      rec.lang = 'en-IN';
+      rec.interimResults = false;
+      micBtn.classList.add('mic-active'); micBtn.textContent = '🎙️ Listening...';
+      rec.onresult = (e) => {
+        document.getElementById('mQ').value = e.results[0][0].transcript;
+        askMeeting();
+      };
+      rec.onend = () => { micBtn.classList.remove('mic-active'); micBtn.textContent = '🎤 Speak (Mic)'; };
+      rec.start();
+    }
+
+    async function askMeeting() {
+      const agent = document.getElementById('mAgent').value;
+      const question = document.getElementById('mQ').value.trim();
+      if (window.highlightSpeaker) window.highlightSpeaker(agent);
+      document.getElementById('mOut').textContent = `${agent} standing up & reporting...`;
+      const r = await fetch('/api/meeting', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ agent, question }) });
+      const reply = (await r.json()).reply;
+      document.getElementById('mOut').textContent = reply;
+      speakText(reply);
+    }
+
+    async function runAB(id) { const box = document.getElementById('ab-' + id); box.innerHTML = 'Generating...'; const d = await (await fetch('/api/ab-test', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) })).json(); box.innerHTML = (d.variants || []).map(v => `<div class="hook-box"><strong>${v.name}</strong> (${v.color_theme})<br>${v.hook}</div>`).join(''); }
+    async function runDeepRes() { const query = document.getElementById('drQ').value.trim(); document.getElementById('drOut').textContent = 'Researching HN, Reddit, Dev.to & Rivals...'; const d = await (await fetch('/api/deep-research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ query }) })).json(); document.getElementById('drOut').textContent = d.report; }
+    async function genPitch() { const target = document.getElementById('pTarget').value.trim() || 'Dental Clinic'; document.getElementById('pOut').textContent = 'Generating...'; const r = await fetch('/api/sales-pitch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ target }) }); document.getElementById('pOut').textContent = (await r.json()).reply; }
+    async function genLead() { const message = document.getElementById('lMsg').value.trim() || 'WEB'; document.getElementById('lOut').textContent = 'Generating...'; const r = await fetch('/api/lead-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message }) }); document.getElementById('lOut').textContent = (await r.json()).reply; }
+    async function scanComments() { document.getElementById('lOut').textContent = 'Scanning...'; const d = await (await fetch('/api/auto-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ live: false }) })).json(); document.getElementById('lOut').textContent = d.ok ? (d.items.length ? d.items.map(i => `@${i.username}: ${i.comment}\n-> ${i.reply}`).join('\n\n') : 'No unanswered comments.') : ('Error: ' + d.error); }
+
+    loadStatus();
+  </script>
+</body>
+</html>
