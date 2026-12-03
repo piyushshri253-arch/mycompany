@@ -9,6 +9,7 @@ import shutil
 from typing import Any
 
 from src.agents.ab_tester import generate_ab_variants
+from src.agents.deconstructor import deconstruct_viral_reel
 from src.agents.harness_audit import run_harness_audit
 from src.agents.lead_responder import generate_lead_reply, generate_sales_pitch
 from src.agents.meeting_room import AGENT_ROLES, ask_agent_in_meeting
@@ -114,6 +115,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 with_image=bool(body.get("with_image", False)),
                 with_mp4=bool(body.get("with_mp4", False)),
                 auto_approve=bool(body.get("auto_approve", False)),
+                language=body.get("language", "auto"),
             )
             self._send_json({"created": len(reels), "reels": reels})
             return
@@ -144,6 +146,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self.path == "/api/deep-research":
             report = run_deep_research(body.get("query") or "Web App Development & AI Automation")
             self._send_json({"report": report})
+            return
+
+        if self.path == "/api/deconstruct":
+            res = deconstruct_viral_reel(body.get("text") or "Replacing Excel & WhatsApp with Custom Web Apps")
+            self._send_json(res)
             return
 
         if self.path == "/api/approve":

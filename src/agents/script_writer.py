@@ -56,6 +56,7 @@ def run_script_writer(
             "hashtags": ["#AI", "#TechReels", "#Coding", "#Automation", "#DevelopersIndia", "#AIAgents"],
         }
 
+    lang = analysis.get("target_language", "hinglish")
     ctx = format_knowledge_context(knowledge, ["brand-voice", "formats", "offers", "scripts", "audience"])
     prompt = f"""{ctx}
 
@@ -64,8 +65,9 @@ KEY FACTS: {research.get('key_facts', [])}
 FORMAT: {analysis['chosen_format']}
 VISUAL STYLE: {analysis['visual_style']}
 CHOSEN HOOK: {hooks['best_hook']}
+TARGET LANGUAGE: {lang.upper()}
 
-Write a complete 30-45 second Hinglish Instagram Reel script.
+Write a complete 30-45 second Instagram Reel script strictly in {lang.upper()}.
 Return JSON with keys:
 - "title": string
 - "duration_seconds": integer

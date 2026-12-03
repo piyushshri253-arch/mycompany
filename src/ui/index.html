@@ -126,7 +126,14 @@
     </div>
     <div class="top-actions">
       <input id="customTopic" class="top-input" type="text" placeholder="Auto-Research (or type topic)" />
-      <button id="autoBtn" class="btn" onclick="runPipeline(true)">⚡ Auto-Pilot (MP4)</button>
+      <select id="langSel" class="top-input" style="width:115px;">
+        <option value="auto">🌐 Auto Lang</option>
+        <option value="hinglish">Hinglish</option>
+        <option value="hindi">Hindi</option>
+        <option value="english">English</option>
+      </select>
+      <button id="autoBtn" class="btn" onclick="runPipeline(true, false)">🚀 Post Reel Now</button>
+      <button id="gfxBtn" class="btn ghost" onclick="runPipeline(true, true)">🎨 Post Graphic Now</button>
       <button id="callMeetBtn" class="btn ghost" onclick="window.callMeetingRoom()">🔔 Call Meeting</button>
       <button class="btn ghost" onclick="openDrawer('reels')">📂 Reels (<span id="qCount">0</span>)</button>
     </div>
@@ -138,6 +145,10 @@
     <button class="dock-btn" onclick="flyTo(6, 4.5, 6)">Video Studio</button>
     <button class="dock-btn" onclick="flyTo(-6, 4.5, 6)">Sales &amp; IG</button>
     <button class="dock-btn" onclick="flyTo(0, 6.5, 11)">Overview</button>
+    <span class="dock-sep"></span>
+    <button class="dock-btn" onclick="window.triggerPunchIn()" style="color:#4ade80;">⏰ Punch-In</button>
+    <button class="dock-btn" onclick="window.triggerLunch()" style="color:#fbbf24;">🍽️ Lunch Time</button>
+    <button class="dock-btn" onclick="window.resumeWork()" style="color:#93c5fd;">💼 Work Mode</button>
     <span class="dock-sep"></span>
     <button class="dock-btn" onclick="openDrawer('reels')">Reels</button>
     <button class="dock-btn" onclick="openDrawer('agenda')">📅 Agenda</button>
@@ -161,14 +172,14 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
-    // --- 1. Real 3D Modern Office Scene Setup ---
+    // --- 1. Real Architectural 3D Office Environment ---
     const container = document.getElementById('canvas3d');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0d1021);
-    scene.fog = new THREE.FogExp2(0x0d1021, 0.018);
+    scene.background = new THREE.Color(0xdbeafe);
+    scene.fog = new THREE.FogExp2(0xdbeafe, 0.012);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 11.5, 16.5);
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 12.2, 17.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -185,32 +196,107 @@
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI / 2.15;
     controls.minDistance = 5;
-    controls.maxDistance = 28;
+    controls.maxDistance = 30;
 
-    // Warm Realistic Office Lighting + Shadows
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
-    const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.55);
-    sunLight.position.set(8, 16, 10);
+    // Natural Office Daylight + Warm Interior Lights
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.15));
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
+    sunLight.position.set(10, 18, 12);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.left = -15; sunLight.shadow.camera.right = 15;
+    sunLight.shadow.camera.top = 15; sunLight.shadow.camera.bottom = -15;
     scene.add(sunLight);
 
-    const accentLight = new THREE.PointLight(0xa855f7, 8, 22);
-    accentLight.position.set(0, 4.5, 0);
-    scene.add(accentLight);
+    // Procedural Warm Oak Wood Floor Texture
+    function makeWoodTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d6b48a';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y += 64) {
+        ctx.fillStyle = (y / 64) % 2 === 0 ? '#cfa97e' : '#dcc099';
+        ctx.fillRect(0, y, 512, 62);
+        ctx.fillStyle = '#a67c52';
+        ctx.fillRect(0, y + 62, 512, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 8);
+      return tex;
+    }
 
-    // Polished Modern Office Floor
     const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(26, 26),
-      new THREE.MeshStandardMaterial({ color: 0x16192c, roughness: 0.45, metalness: 0.15 })
+      new THREE.PlaneGeometry(24, 20),
+      new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.55, metalness: 0.05 })
     );
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
-    const grid = new THREE.GridHelper(26, 26, 0x4f46e5, 0x232744);
-    grid.position.y = 0.01;
-    scene.add(grid);
+    // Real Office Back & Side Walls + Large Glass Windows
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
+    const backWallMain = new THREE.Mesh(new THREE.BoxGeometry(24, 4.2, 0.25), wallMat);
+    backWallMain.position.set(0, 2.1, -9.8); backWallMain.receiveShadow = true; scene.add(backWallMain);
+
+    // Wooden Acoustic Slat Accent Panel + Agency TV Screen on Back Wall
+    const slatPanel = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 2.8, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x785233, roughness: 0.7 })
+    );
+    slatPanel.position.set(0, 2.0, -9.63); scene.add(slatPanel);
+    const wallTV = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 1.9, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x3b82f6, emissiveIntensity: 0.35 })
+    );
+    wallTV.position.set(0, 2.2, -9.56); scene.add(wallTV);
+
+    // Panoramic Side Windows
+    const winGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd, transparent: true, opacity: 0.35, roughness: 0.08, side: THREE.DoubleSide
+    });
+    const leftOfficeWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, 20), wallMat);
+    leftOfficeWall.position.set(-12, 2.1, 0); scene.add(leftOfficeWall);
+    const leftWindow = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), winGlass);
+    leftWindow.rotation.y = Math.PI / 2; leftWindow.position.set(-11.88, 2.2, 0); scene.add(leftWindow);
+
+    const rightOfficeWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, 20), wallMat);
+    rightOfficeWall.position.set(12, 2.1, 0); scene.add(rightOfficeWall);
+
+    // Soft Grey Carpet Rug under Central Meeting Room
+    const rug = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.6, 3.6, 0.03, 40),
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.95 })
+    );
+    rug.position.set(0, 0.02, 0); rug.receiveShadow = true; scene.add(rug);
+
+    // Office Entrance Gate + Biometric Punch-In Machine (Front Center-Right)
+    const gateGroup = new THREE.Group();
+    gateGroup.position.set(0, 0, 9.5);
+    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.5, 0.25), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    pillarL.position.set(-1.3, 1.25, 0); gateGroup.add(pillarL);
+    const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.5, 0.25), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    pillarR.position.set(1.3, 1.25, 0); gateGroup.add(pillarR);
+    const topArch = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.28, 0.3), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    topArch.position.set(0, 2.5, 0); gateGroup.add(topArch);
+
+    // Biometric Punch-In Machine on Right Pillar
+    const punchBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.16), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+    punchBox.position.set(1.3, 1.25, -0.22); gateGroup.add(punchBox);
+    const punchScreen = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.04), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    punchScreen.position.set(1.3, 1.32, -0.31); gateGroup.add(punchScreen);
+    scene.add(gateGroup);
+
+    // Cafeteria / Lunch Lounge Area (Front-Left Corner)
+    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.45, 0.95), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
+    sofaBase.position.set(-9.2, 0.23, 8.2); sofaBase.castShadow = true; scene.add(sofaBase);
+    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.55, 0.2), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }));
+    sofaBack.position.set(-9.2, 0.65, 8.6); scene.add(sofaBack);
+    const lunchTable = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x785233 }));
+    lunchTable.position.set(-9.2, 0.72, 6.6); lunchTable.castShadow = true; scene.add(lunchTable);
+    const lunchLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.25, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    lunchLeg.position.set(-9.2, 0.36, 6.6); scene.add(lunchLeg);
 
     const animatedBots = [];
     const pulses = [];
@@ -232,51 +318,51 @@
       plant.position.set(x, 0, z);
       const pot = new THREE.Mesh(
         new THREE.CylinderGeometry(0.22, 0.16, 0.38, 12),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
       );
       pot.position.y = 0.19; pot.castShadow = true; plant.add(pot);
       const leaves = new THREE.Mesh(
         new THREE.DodecahedronGeometry(0.32, 1),
-        new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 })
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 })
       );
       leaves.position.y = 0.56; leaves.castShadow = true; plant.add(leaves);
       scene.add(plant);
     }
 
     function createCabin(x, z, w, d, colorHex) {
-      // Wooden/Carpeted Cabin Floor
+      // Light Slate Carpet Tile inside each Glass Cabin
       const pad = new THREE.Mesh(
-        new THREE.BoxGeometry(w, 0.1, d),
-        new THREE.MeshStandardMaterial({ color: 0x1f243d, roughness: 0.65 })
+        new THREE.BoxGeometry(w, 0.06, d),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
       );
-      pad.position.set(x, 0.05, z);
+      pad.position.set(x, 0.03, z);
       pad.receiveShadow = true;
       scene.add(pad);
 
-      // Clear Architectural Glass Walls + Aluminum Frame
+      // Real Architectural Glass Partitions + Brushed Aluminum Trim
       const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe0f2fe, transparent: true, opacity: 0.14, roughness: 0.1, metalness: 0.1, side: THREE.DoubleSide
+        color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.1, side: THREE.DoubleSide
       });
-      const wallH = 1.85;
+      const wallH = 2.1;
       const backWall = new THREE.Mesh(new THREE.PlaneGeometry(w, wallH), glassMat);
-      backWall.position.set(x, wallH / 2 + 0.1, z - d / 2);
+      backWall.position.set(x, wallH / 2 + 0.06, z - d / 2);
       scene.add(backWall);
 
       const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(d, wallH), glassMat);
       leftWall.rotation.y = Math.PI / 2;
-      leftWall.position.set(x - w / 2, wallH / 2 + 0.1, z);
+      leftWall.position.set(x - w / 2, wallH / 2 + 0.06, z);
       scene.add(leftWall);
 
       const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(d, wallH), glassMat);
       rightWall.rotation.y = Math.PI / 2;
-      rightWall.position.set(x + w / 2, wallH / 2 + 0.1, z);
+      rightWall.position.set(x + w / 2, wallH / 2 + 0.06, z);
       scene.add(rightWall);
 
       const frame = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.BoxGeometry(w, wallH, d)),
-        new THREE.LineBasicMaterial({ color: colorHex })
+        new THREE.LineBasicMaterial({ color: 0x64748b })
       );
-      frame.position.set(x, wallH / 2 + 0.1, z);
+      frame.position.set(x, wallH / 2 + 0.06, z);
       scene.add(frame);
 
       addOfficePlant(x - w / 2 + 0.35, z - d / 2 + 0.35);
@@ -456,47 +542,51 @@
     addLabel(brainGroup, '🏢 Meeting Room & Brain', 'Click Call Meeting', 'meeting');
     scene.add(brainGroup);
 
-    // Chief of Staff Cabin
+    // Founder / CEO Cabin (Piyush)
     createCabin(0, -5.8, 3.4, 2.5, 0x60a5fa);
-    createBot('chief', 0, -5.8, 0x1d4ed8, '👔 Chief of Staff', 'Manager Cabin', 'reels', 0xf1c27d, 0x1c1917);
+    createBot('chief', 0, -5.8, 0x1d4ed8, '👔 Piyush (CEO)', 'Founder & Chief', 'reels', 0xf1c27d, 0x1c1917);
     connectWire(0, -5.8, 0, 0);
 
-    // 4 Office Cabins with Realistic Human Specialists
+    // 4 Office Cabins with Named Indian Team Members + Dedicated HR Cabin
     createCabin(-6.0, -3.6, 5.6, 3.2, 0x8b5cf6);
-    createBot('trend', -7.3, -3.6, 0x0f766e, '🔍 Deep Researcher', 'HN • Reddit • Dev.to', 'signals', 0xe0ac69, 0x27272a);
-    createBot('spy', -4.7, -3.6, 0x4338ca, '🕵️ Competitor Spy', 'Agency Rivals', 'signals', 0xffdbac, 0x451a03);
+    createBot('trend', -7.3, -3.6, 0x0f766e, '🔍 Ayush (Research)', 'Deep Researcher', 'signals', 0xe0ac69, 0x27272a);
+    createBot('spy', -4.7, -3.6, 0x4338ca, '🕵️ Riya (Rivals)', 'Competitor Spy', 'signals', 0xffdbac, 0x451a03);
     connectWire(-6.0, -3.6, 0, 0);
 
     createCabin(6.0, -3.6, 5.6, 3.2, 0xa855f7);
-    createBot('script', 4.7, -3.6, 0x7e22ce, '✍️ Script Writer', '35s Hinglish', 'reels', 0xf1c27d, 0x09090b);
-    createBot('guard', 7.3, -3.6, 0x334155, '🛡️ Guardrail', 'Auto-Approve', 'audit', 0xc68642, 0x18181b);
+    createBot('script', 4.7, -3.6, 0x7e22ce, '✍️ Kabir (Scripts)', 'Hooks & Guion', 'reels', 0xf1c27d, 0x09090b);
+    createBot('guard', 7.3, -3.6, 0x334155, '👩‍💼 Ananya (HR Cabin)', 'HR & Guardrails', 'audit', 0xc68642, 0x18181b);
     connectWire(6.0, -3.6, 0, 0);
 
     createCabin(-6.0, 4.4, 5.6, 3.2, 0xec4899);
-    createBot('sales', -7.3, 4.4, 0xbe185d, '💼 Sales Closer', 'Cold Outreach', 'sales', 0xe0ac69, 0x1f1b18);
-    createBot('pub', -4.7, 4.4, 0x9d174d, '🚀 @piyushshri253', 'IG Connected', 'access', 0xf1c27d, 0x27272a);
+    createBot('sales', -7.3, 4.4, 0xbe185d, '💼 Meera (Sales)', 'Client Pitch', 'sales', 0xe0ac69, 0x1f1b18);
+    createBot('pub', -4.7, 4.4, 0x9d174d, '🚀 Arjun (Publish)', '@piyushshri253', 'access', 0xf1c27d, 0x27272a);
     connectWire(-6.0, 4.4, 0, 0);
 
     createCabin(6.0, 4.4, 5.6, 3.2, 0x38bdf8);
-    createBot('tts', 4.7, 4.4, 0x0369a1, '🎙️ Voice Artist', 'Gemini TTS', 'studio', 0xffdbac, 0x3f2e21);
-    createBot('mp4', 7.3, 4.4, 0x0284c7, '🎬 Video Editor', '1080x1920 MP4', 'studio', 0xe0ac69, 0x18181b);
+    createBot('tts', 4.7, 4.4, 0x0369a1, '🎙️ Rohan (Voice)', 'Hindi/Hinglish TTS', 'studio', 0xffdbac, 0x3f2e21);
+    createBot('mp4', 7.3, 4.4, 0x0284c7, '🎬 Vikram (Editor)', '1080x1920 MP4', 'studio', 0xe0ac69, 0x18181b);
     connectWire(6.0, 4.4, 0, 0);
+
+    addLabel(gateGroup, '🚪 Gate & Punch-In', 'Biometric Attendance', 'audit');
+    addLabel(lunchTable, '🍽️ Cafeteria Lounge', 'Lunch Break Zone', 'agenda');
 
     // Walking Handoff Choreography Queue
     const handoffScript = [
-      { from: 'trend', to: 'chief', msg: 'Walking to Chief -> Viral Topic' },
-      { from: 'chief', to: 'script', msg: 'Assigning Script -> Script Writer' },
-      { from: 'script', to: 'mp4', msg: 'Delivering Script -> Video Editor' },
-      { from: 'mp4', to: 'pub', msg: 'Sending 1080p MP4 -> @piyushshri253' },
-      { from: 'sales', to: 'pub', msg: 'Pitching Leads -> DM Closer' },
+      { from: 'trend', to: 'chief', msg: 'Ayush -> Piyush (Viral Research)' },
+      { from: 'chief', to: 'script', msg: 'Piyush -> Kabir (Assigning Script)' },
+      { from: 'script', to: 'mp4', msg: 'Kabir -> Vikram (Delivering Script)' },
+      { from: 'mp4', to: 'pub', msg: 'Vikram -> Arjun (1080p MP4 Ready)' },
+      { from: 'sales', to: 'guard', msg: 'Meera -> Ananya HR (Pitch Check)' },
     ];
     let hIndex = 0;
     let activeWalk = null;
 
-    // Meeting Room State & Agent-to-3D-Key Map
-    let meetingMode = false;
+    // Office Modes: 'work' | 'meeting' | 'lunch' | 'punchin'
+    let officeMode = 'work';
     let activeSpeakerKey = null;
     const meetingSeats = {};
+    const lunchSeats = {};
     const agentNameToKey = {
       'Chief of Staff': 'chief',
       'Deep Researcher': 'trend',
@@ -508,17 +598,54 @@
       'Auto-Publisher': 'pub',
     };
 
-    function assignMeetingSeats() {
+    function assignSeats() {
       const keys = Object.keys(agentsByKey);
       keys.forEach((k, idx) => {
         const angle = (idx / keys.length) * Math.PI * 2;
         meetingSeats[k] = new THREE.Vector3(Math.cos(angle) * 2.35, 0, Math.sin(angle) * 2.35);
+        lunchSeats[k] = new THREE.Vector3(-9.2 + Math.cos(angle) * 1.85, 0, 6.6 + Math.sin(angle) * 1.85);
       });
     }
-    assignMeetingSeats();
+    assignSeats();
+
+    window.triggerPunchIn = () => {
+      officeMode = 'punchin';
+      activeWalk = null;
+      activeSpeakerKey = null;
+      speakerRing.visible = false;
+      Object.values(agentsByKey).forEach((a, i) => {
+        a.actor.position.set((i % 3 - 1) * 0.8, 0, 10.2 + Math.floor(i / 3) * 0.8);
+        a.punchedIn = false;
+        a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">Entering Gate...</span>`;
+      });
+      targetCam = new THREE.Vector3(2, 6.5, 14.5);
+    };
+
+    window.triggerLunch = () => {
+      officeMode = 'lunch';
+      activeWalk = null;
+      activeSpeakerKey = null;
+      speakerRing.visible = false;
+      Object.values(agentsByKey).forEach(a => {
+        a.packet.visible = false;
+        a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#fbbf24;">🍽️ Lunch Break</span>`;
+      });
+      targetCam = new THREE.Vector3(-6.5, 7.5, 13.5);
+    };
+
+    window.resumeWork = () => {
+      officeMode = 'work';
+      activeSpeakerKey = null;
+      speakerRing.visible = false;
+      Object.values(agentsByKey).forEach(a => {
+        a.labelEl.innerHTML = `${a.title}<span class="label-sub">${a.origSub}</span>`;
+      });
+      targetCam = new THREE.Vector3(0, 12.2, 17.5);
+      setTimeout(startNextWalk, 1500);
+    };
 
     window.callMeetingRoom = () => {
-      meetingMode = true;
+      officeMode = 'meeting';
       activeWalk = null;
       activeSpeakerKey = null;
       speakerRing.visible = false;
@@ -530,30 +657,21 @@
       window.openDrawer('meeting');
     };
 
-    window.endMeetingRoom = () => {
-      meetingMode = false;
-      activeSpeakerKey = null;
-      speakerRing.visible = false;
-      Object.values(agentsByKey).forEach(a => {
-        a.labelEl.innerHTML = `${a.title}<span class="label-sub">${a.origSub}</span>`;
-      });
-      targetCam = new THREE.Vector3(0, 11.5, 16.5);
-      setTimeout(startNextWalk, 1500);
-    };
+    window.endMeetingRoom = () => window.resumeWork();
 
     window.highlightSpeaker = (agentName) => {
       activeSpeakerKey = agentNameToKey[agentName] || 'chief';
       Object.values(agentsByKey).forEach(a => {
         if (a.key === activeSpeakerKey) {
           a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#facc15;">🗣️ Answering Sir...</span>`;
-        } else if (meetingMode) {
+        } else if (officeMode === 'meeting') {
           a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#93c5fd;">In Meeting</span>`;
         }
       });
     };
 
     function startNextWalk() {
-      if (meetingMode) return;
+      if (officeMode !== 'work') return;
       const step = handoffScript[hIndex % handoffScript.length];
       hIndex++;
       const a = agentsByKey[step.from];
@@ -592,7 +710,33 @@
       brainCore.rotation.y = t * 0.6;
       brainCore.position.y = 1.45 + Math.sin(t * 2) * 0.1;
 
-      if (meetingMode) {
+      if (officeMode === 'punchin') {
+        const punchSpot = new THREE.Vector3(0.8, 0, 9.0);
+        let allDone = true;
+        animatedBots.forEach(b => {
+          if (!b.punchedIn) {
+            allDone = false;
+            const atMachine = walkActorTowards(b, punchSpot, t);
+            if (atMachine) {
+              b.punchedIn = true;
+              b.labelEl.innerHTML = `${b.title}<span class="label-sub" style="color:#22c55e;">✅ Punched In</span>`;
+            }
+          } else {
+            const atDesk = walkActorTowards(b, b.home, t);
+            if (!atDesk) allDone = false;
+            else { b.actor.rotation.set(0, 0, 0); b.labelEl.innerHTML = `${b.title}<span class="label-sub">${b.origSub}</span>`; }
+          }
+        });
+        if (allDone) { officeMode = 'work'; setTimeout(startNextWalk, 1000); }
+      } else if (officeMode === 'lunch') {
+        animatedBots.forEach(b => {
+          const lSeat = lunchSeats[b.key];
+          if (walkActorTowards(b, lSeat, t)) {
+            b.actor.lookAt(-9.2, 0, 6.6);
+            b.actor.position.y = Math.sin(t * 3 + b.phase) * 0.02;
+          }
+        });
+      } else if (officeMode === 'meeting') {
         animatedBots.forEach(b => {
           const seat = meetingSeats[b.key];
           const isSpeaker = b.key === activeSpeakerKey;
@@ -705,20 +849,36 @@
       document.getElementById('statsTag').textContent = `${cachedStatus.approved_count} Auto-Approved`;
     }
 
-    async function runPipeline(autoMode) {
-      const btn = document.getElementById('autoBtn');
-      btn.disabled = true; btn.textContent = '⏳ Running...';
+    async function runPipeline(autoMode, isGraphic = false) {
+      const btn = isGraphic ? document.getElementById('gfxBtn') : document.getElementById('autoBtn');
+      btn.disabled = true; btn.textContent = '⏳ Creating & Publishing...';
       try {
         const topic = document.getElementById('customTopic').value.trim();
-        await fetch('/api/run', {
+        const language = document.getElementById('langSel').value;
+        const res = await fetch('/api/run', {
           method: 'POST', headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({ topic: topic || null, with_mp4: true, auto_approve: autoMode })
+          body: JSON.stringify({
+            topic: topic || null,
+            with_image: isGraphic,
+            with_mp4: !isGraphic,
+            auto_approve: autoMode,
+            language
+          })
         });
-        showToast('Auto-Pilot complete: MP4 Rendered & Auto-Approved!');
+        const data = await res.json();
+        const r = (data.reels || [])[0] || {};
+        if (r.published_ig_id) {
+          showToast(`Published Live to @piyushshri253! (ID: ${r.published_ig_id})`);
+        } else if (r.publish_error) {
+          showToast(`Created, but IG publish error: ${r.publish_error}`);
+        } else {
+          showToast('Created & Auto-Approved!');
+        }
         await loadStatus();
         openDrawer('reels');
       } finally {
-        btn.disabled = false; btn.textContent = '⚡ Auto-Pilot (MP4)';
+        btn.disabled = false;
+        btn.textContent = isGraphic ? '🎨 Post Graphic Now' : '🚀 Post Reel Now';
       }
     }
 
@@ -784,8 +944,11 @@
           <div class="card">
             <strong>Deep Research Anything (Trends + Rivals + Niches)</strong>
             <input id="drQ" class="field" style="margin-top:8px;" placeholder="e.g. SaaS MVP, Clinic Booking, Real Estate" />
-            <button class="btn" onclick="runDeepRes()">🔍 Run Deep Research</button>
-            <pre id="drOut" class="out" style="margin-top:10px;">Deep research report yahan aayega...</pre>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" onclick="runDeepRes()">🔍 Run Deep Research</button>
+              <button class="btn ghost" onclick="runDeconstruct()">🔬 Desmontar (5-Card Breakdown)</button>
+            </div>
+            <pre id="drOut" class="out" style="margin-top:10px;">Deep research ya Desmontar report yahan aayega...</pre>
           </div>
           <div id="sigFeed">Fetching live signals...</div>`;
         const d = await (await fetch('/api/signals')).json();
@@ -833,7 +996,34 @@
     async function askMeeting() {
       const agent = document.getElementById('mAgent').value;
       const question = document.getElementById('mQ').value.trim();
+      const q = question.toLowerCase();
       if (window.highlightSpeaker) window.highlightSpeaker(agent);
+
+      // Voice/Text Action Triggers directly inside the 3D Office
+      if (q.includes('graphic') || q.includes('photo') || q.includes('image')) {
+        if (q.includes('post') || q.includes('bna') || q.includes('create') || q.includes('dal')) {
+          document.getElementById('mOut').textContent = '🎨 Graphic create karke @piyushshri253 par post kar raha hoon...';
+          speakText('Ji Sir, turant research karke graphic bana raha hoon aur Instagram par post kar raha hoon.');
+          await runPipeline(true, true);
+          return;
+        }
+      }
+      if (q.includes('reel') || q.includes('video')) {
+        if (q.includes('post') || q.includes('bna') || q.includes('create') || q.includes('dal') || q.includes('upload')) {
+          document.getElementById('mOut').textContent = '🚀 Reel MP4 create karke @piyushshri253 par post kar raha hoon...';
+          speakText('Ji Sir, turant research karke MP4 Reel bana raha hoon aur Instagram par publish kar raha hoon.');
+          await runPipeline(true, false);
+          return;
+        }
+      }
+      if (q.includes('deep research') || (q.includes('research') && (q.includes('kro') || q.includes('karo') || q.includes('btao')))) {
+        document.getElementById('mOut').textContent = '🔍 Deep Researcher live trends scan kar raha hai...';
+        const dr = await (await fetch('/api/deep-research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ query: question }) })).json();
+        document.getElementById('mOut').textContent = dr.report;
+        speakText('Sir, Deep Research report ready hai. Top ideas screen par dikh rahe hain.');
+        return;
+      }
+
       document.getElementById('mOut').textContent = `${agent} standing up & reporting...`;
       const r = await fetch('/api/meeting', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ agent, question }) });
       const reply = (await r.json()).reply;
@@ -842,7 +1032,8 @@
     }
 
     async function runAB(id) { const box = document.getElementById('ab-' + id); box.innerHTML = 'Generating...'; const d = await (await fetch('/api/ab-test', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) })).json(); box.innerHTML = (d.variants || []).map(v => `<div class="hook-box"><strong>${v.name}</strong> (${v.color_theme})<br>${v.hook}</div>`).join(''); }
-    async function runDeepRes() { const query = document.getElementById('drQ').value.trim(); document.getElementById('drOut').textContent = 'Researching HN, Reddit, Dev.to & Rivals...'; const d = await (await fetch('/api/deep-research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ query }) })).json(); document.getElementById('drOut').textContent = d.report; }
+    async function runDeepRes() { const query = document.getElementById('drQ').value.trim(); document.getElementById('drOut').textContent = 'Researching IG/Web, HN, Reddit, Dev.to & Rivals...'; const d = await (await fetch('/api/deep-research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ query }) })).json(); document.getElementById('drOut').textContent = d.report; }
+    async function runDeconstruct() { const text = document.getElementById('drQ').value.trim() || 'Replacing Excel & WhatsApp with Custom Web Apps'; document.getElementById('drOut').textContent = 'Deconstructing viral structure into 5-card storyboard...'; const d = await (await fetch('/api/deconstruct', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text }) })).json(); document.getElementById('drOut').textContent = `HOOK: ${d.extracted_hook}\nWHY IT WORKS: ${d.why_it_works}\n\n` + (d.storyboard || []).map(c => `[${c.card}] ${c.text}\n   Visual: ${c.visual}`).join('\n'); }
     async function genPitch() { const target = document.getElementById('pTarget').value.trim() || 'Dental Clinic'; document.getElementById('pOut').textContent = 'Generating...'; const r = await fetch('/api/sales-pitch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ target }) }); document.getElementById('pOut').textContent = (await r.json()).reply; }
     async function genLead() { const message = document.getElementById('lMsg').value.trim() || 'WEB'; document.getElementById('lOut').textContent = 'Generating...'; const r = await fetch('/api/lead-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message }) }); document.getElementById('lOut').textContent = (await r.json()).reply; }
     async function scanComments() { document.getElementById('lOut').textContent = 'Scanning...'; const d = await (await fetch('/api/auto-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ live: false }) })).json(); document.getElementById('lOut').textContent = d.ok ? (d.items.length ? d.items.map(i => `@${i.username}: ${i.comment}\n-> ${i.reply}`).join('\n\n') : 'No unanswered comments.') : ('Error: ' + d.error); }

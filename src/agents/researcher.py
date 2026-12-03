@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 from typing import Any
+import urllib.parse
+import xml.etree.ElementTree as ET
 import httpx
 
+from src.config import IG_ACCESS_TOKEN, IG_USER_ID, KNOWLEDGE_DIR
 from src.knowledge_loader import format_knowledge_context, load_knowledge_base
 from src.llm import call_llm, call_llm_json, is_demo_mode
 
@@ -107,9 +110,80 @@ def _fetch_devto(limit: int = 8) -> list[TrendSignal]:
     return signals
 
 
+def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> list[TrendSignal]:
+    """Scan competitor IG accounts (business_discovery) & public IG viral reels."""
+    ig_signals: list[TrendSignal] = []
+
+    # 1. Try Instagram Graph API business_discovery for configured competitors
+    comp_file = KNOWLEDGE_DIR / "competitors.txt"
+    handles: list[str] = []
+    if comp_file.exists():
+        handles = [
+            line.strip().lstrip("@")
+            for line in comp_file.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+
+    if IG_ACCESS_TOKEN and IG_USER_ID and handles:
+        with httpx.Client(timeout=10.0) as client:
+            for handle in handles[:5]:
+                try:
+                    resp = client.get(
+                        f"https://graph.facebook.com/v21.0/{IG_USER_ID}",
+                        params={
+                            "fields": f"business_discovery.username({handle}){{username,followers_count,media.limit(3){{caption,like_count,comments_count,permalink,media_type}}}}",
+                            "access_token": IG_ACCESS_TOKEN,
+                        },
+                    )
+                    if not resp.is_success:
+                        continue
+                    bd = resp.json().get("business_discovery", {})
+                    for m in bd.get("media", {}).get("data", []):
+                        cap = (m.get("caption") or "").replace("\n", " ").strip()
+                        if cap:
+                            ig_signals.append(
+                                TrendSignal(
+                                    source=f"IG @{handle}",
+                                    title=cap[:140],
+                                    url=m.get("permalink", f"https://www.instagram.com/{handle}/"),
+                                    score=int(m.get("like_count", 0)),
+                                    comments=int(m.get("comments_count", 0)),
+                                )
+                            )
+                except Exception:
+                    continue
+
+    # 2. India-localized Google News RSS for viral Instagram Reels & SaaS/AI trends
+    try:
+        q_enc = urllib.parse.quote(f"instagram reels {query}")
+        rss_url = f"https://news.google.com/rss/search?q={q_enc}&hl=en-IN&gl=IN&ceid=IN:en"
+        with httpx.Client(timeout=8.0, follow_redirects=True) as client:
+            resp = client.get(rss_url)
+            if resp.is_success:
+                root = ET.fromstring(resp.text)
+                for item in root.findall(".//item")[:6]:
+                    title = (item.findtext("title") or "").strip()
+                    link = (item.findtext("link") or "").strip()
+                    if title:
+                        ig_signals.append(
+                            TrendSignal(
+                                source="IG/Web Trends (IN)",
+                                title=title[:140],
+                                url=link,
+                                score=400,
+                                comments=40,
+                            )
+                        )
+    except Exception:
+        pass
+
+    return ig_signals
+
+
 def fetch_live_signals() -> list[TrendSignal]:
-    """Collect and rank live Tech/AI/WebDev signals across HN, Reddit, and Dev.to."""
+    """Collect and rank live Tech/AI/WebDev + Instagram signals."""
     all_signals: list[TrendSignal] = []
+    all_signals.extend(fetch_instagram_viral_reels())
     all_signals.extend(_fetch_hacker_news(limit=25))
     all_signals.extend(_fetch_devto(limit=8))
     for sub in ("LocalLLaMA", "artificial", "SaaS"):
@@ -158,7 +232,7 @@ def run_researcher(
             ],
         }
 
-    ctx = format_knowledge_context(knowledge, ["audience", "brand-voice"])
+    ctx = format_knowledge_context(knowledge, ["audience", "brand-voice", "rivals", "offers"])
     signal_lines = "\n".join(
         f"- [{s.source}] {s.title} (score={s.score}, comments={s.comments}, url={s.url})"
         for s in signals[:8]
@@ -168,19 +242,22 @@ def run_researcher(
 LIVE TECH/AI SIGNALS:
 {signal_lines}
 
-Pick the SINGLE best topic for a 35-second Hinglish Instagram Reel for Indian developers & AI builders.
+IMPORTANT RULE: Piyush (@piyushshri253) wants **CLIENTS for Custom Web Apps, SaaS MVPs, and Business Automation**.
+Do NOT pick dry low-level coding news (like compilers or type checkers). Instead, pick or adapt the best signal into a **high-converting viral Instagram Reel topic** that Indian business owners, clinic/gym/real-estate founders, or startup founders will watch and comment `WEB` on (e.g., "AI Agent CRM vs Excel", "Before/After Custom Client Portal", "How a Custom Web App Saves 3 Hours Daily").
+
 Return JSON with keys:
-- "selected_topic": string
+- "selected_topic": string (business-outcome focused viral Reel topic)
 - "source": string
 - "source_url": string
 - "why_viral": string (1-2 sentences)
-- "key_facts": list of 3 short verified facts from the signal title/context"""
-    return call_llm_json(prompt, system_role="You are the Trend Researcher Agent.")
+- "key_facts": list of 3 short practical facts"""
+    return call_llm_json(prompt, system_role="You are the Viral Instagram Agency Researcher Agent.")
 
 
 def run_deep_research(query: str = "Web App Development & AI Automation for Businesses") -> str:
-    """Deep Researcher Agent: synthesizes live HN, Reddit, Dev.to + audience & rival insights."""
-    signals = fetch_live_signals()
+    """Deep Researcher Agent: synthesizes Instagram competitor reels + HN, Reddit, Dev.to."""
+    ig_signals = fetch_instagram_viral_reels(query)
+    signals = ig_signals + [s for s in fetch_live_signals() if not s.source.startswith("IG")]
     if is_demo_mode():
         top = "\n".join(f"- [{s.source}] {s.title}" for s in signals[:5])
         return (

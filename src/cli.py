@@ -12,6 +12,7 @@ from rich.prompt import Prompt
 from rich.table import Table
 
 from src.agents.ab_tester import generate_ab_variants
+from src.agents.deconstructor import deconstruct_viral_reel
 from src.agents.harness_audit import run_harness_audit
 from src.agents.lead_responder import generate_lead_reply, generate_sales_pitch
 from src.agents.meeting_room import ask_agent_in_meeting
@@ -42,7 +43,7 @@ def cmd_signals() -> None:
     console.print(table)
 
 
-def cmd_run(count: int, topic: str | None, with_image: bool, with_video: bool, with_mp4: bool, auto_approve: bool) -> None:
+def cmd_run(count: int, topic: str | None, with_image: bool, with_video: bool, with_mp4: bool, auto_approve: bool, language: str = "auto") -> None:
     """Run the multi-agent pipeline to generate pending or auto-approved Instagram Reels."""
     mode_label = "[yellow]DEMO MODE (no GEMINI_API_KEY set)[/yellow]" if is_demo_mode() else f"[green]GEMINI LIVE ({GEMINI_MODEL})[/green]"
     console.print(Panel(f"Starting Social Media Agent Force • {mode_label}", border_style="cyan"))
@@ -54,6 +55,7 @@ def cmd_run(count: int, topic: str | None, with_image: bool, with_video: bool, w
         with_video=with_video,
         with_mp4=with_mp4,
         auto_approve=auto_approve,
+        language=language,
         on_step=lambda msg: console.print(f"  [cyan]>[/cyan] {msg}"),
     )
 
@@ -199,6 +201,7 @@ def main() -> None:
     run_p.add_argument("--with-video", action="store_true", help="Generate 9:16 B-roll video clip")
     run_p.add_argument("--with-mp4", action="store_true", help="Render full 1080x1920 MP4 Reel")
     run_p.add_argument("--auto", action="store_true", help="Auto-approve if Guardrail passes (no manual prompt)")
+    run_p.add_argument("--lang", choices=["auto", "hinglish", "hindi", "english"], default="auto")
 
     lead_p = sub.add_parser("lead-reply", help="Generate a client DM/comment reply")
     lead_p.add_argument("message", type=str, help="Incoming client comment or DM")
@@ -226,6 +229,13 @@ def main() -> None:
     dr_p = sub.add_parser("research", help="Run Deep Researcher Agent across HN, Reddit & Dev.to")
     dr_p.add_argument("query", type=str, nargs="?", default="Web App Development & AI Automation for Businesses")
 
+    pn_p = sub.add_parser("post-now", help="Instantly research, create & publish a Reel or Graphic to Instagram")
+    pn_p.add_argument("--type", choices=["reel", "graphic"], default="reel", help="Publish MP4 Reel or Graphic Photo")
+    pn_p.add_argument("--topic", type=str, default=None, help="Optional topic override")
+
+    dec_p = sub.add_parser("deconstruct", help="Content-OS Desmontar: break a viral reel/topic into 5-card storyboard")
+    dec_p.add_argument("text", type=str, help="Viral reel caption, transcript, or topic")
+
     args = parser.parse_args()
     if args.command == "signals":
         cmd_signals()
@@ -237,6 +247,7 @@ def main() -> None:
             with_video=args.with_video,
             with_mp4=args.with_mp4,
             auto_approve=args.auto,
+            language=args.lang,
         )
     elif args.command == "auto-reply":
         items = auto_reply_to_leads(dry_run=not args.live)
@@ -262,6 +273,21 @@ def main() -> None:
     elif args.command == "research":
         rep = run_deep_research(args.query)
         console.print(Panel(rep, title="🔍 Deep Researcher Report", border_style="cyan"))
+    elif args.command == "post-now":
+        cmd_run(
+            count=1,
+            topic=args.topic,
+            with_image=(args.type == "graphic"),
+            with_video=False,
+            with_mp4=(args.type == "reel"),
+            auto_approve=True,
+        )
+    elif args.command == "deconstruct":
+        res = deconstruct_viral_reel(args.text)
+        lines = [f"Hook: {res['extracted_hook']}", f"Why it works: {res['why_it_works']}", ""]
+        for c in res.get("storyboard", []):
+            lines.append(f"[{c['card']}] {c['text']} (Visual: {c['visual']})")
+        console.print(Panel("\n".join(lines), title="🔬 Content-OS Desmontar (5-Card Storyboard)", border_style="magenta"))
     elif args.command == "lead-reply":
         cmd_lead_reply(message=args.message, channel=args.channel)
     elif args.command == "sales-pitch":

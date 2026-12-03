@@ -20,6 +20,7 @@ from src.integrations.instagram_api import (
     is_cloudinary_configured,
     is_instagram_configured,
     is_r2_configured,
+    publish_photo,
     publish_reel,
     upload_media_public,
 )
@@ -85,6 +86,7 @@ def run_pipeline(
     with_video: bool = False,
     with_mp4: bool = False,
     auto_approve: bool = False,
+    language: str = "auto",
     on_step: Callable[[str], None] | None = None,
 ) -> list[dict[str, Any]]:
     """Run the 5-agent pipeline and save pending reels for human approval."""
@@ -104,8 +106,8 @@ def run_pipeline(
         log(f"Agent 1/5 (Researcher): Selecting best viral topic (#{i + 1})...")
         research = run_researcher(selected_signals, knowledge, topic_override=topic_override)
 
-        log("Agent 2/5 (Competitor Analyst): Picking winning Reel format & angle...")
-        analysis = run_competitor_analyst(research, knowledge)
+        log("Agent 2/5 (Competitor Analyst): Picking winning Reel format, angle & language...")
+        analysis = run_competitor_analyst(research, knowledge, language=language)
 
         log("Agent 3/5 (Hook Writer): Crafting 5 scroll-stopping Hinglish hooks...")
         hooks = run_hook_writer(research, analysis, knowledge)
@@ -155,16 +157,26 @@ def run_pipeline(
             mp4_path = assemble_reel_mp4(reel_data, target_dir / f"{base_name}.mp4")
             reel_data["mp4_video"] = str(mp4_path) if mp4_path else None
 
-        if is_auto and reel_data.get("mp4_video") and (is_cloudinary_configured() or is_r2_configured()) and is_instagram_configured():
-            log("Agent 9 (Auto-Publisher): Uploading MP4 & publishing to @piyushshri253...")
-            try:
-                public_url = upload_media_public(reel_data["mp4_video"])
-                caption = f"{script.get('caption', '')}\n\n{' '.join(script.get('hashtags', []))}".strip()
-                pub_res = publish_reel(public_url, caption)
-                reel_data["published_ig_id"] = pub_res.get("id")
-                reel_data["public_video_url"] = public_url
-            except Exception as exc:
-                reel_data["publish_error"] = str(exc)
+        if is_auto and (is_cloudinary_configured() or is_r2_configured()) and is_instagram_configured():
+            caption = f"{script.get('caption', '')}\n\n{' '.join(script.get('hashtags', []))}".strip()
+            if reel_data.get("mp4_video"):
+                log("Agent 9 (Auto-Publisher): Uploading MP4 & publishing Reel to @piyushshri253...")
+                try:
+                    public_url = upload_media_public(reel_data["mp4_video"])
+                    pub_res = publish_reel(public_url, caption)
+                    reel_data["published_ig_id"] = pub_res.get("id")
+                    reel_data["public_video_url"] = public_url
+                except Exception as exc:
+                    reel_data["publish_error"] = str(exc)
+            elif reel_data.get("cover_image"):
+                log("Agent 9 (Auto-Publisher): Uploading Graphic & publishing Photo to @piyushshri253...")
+                try:
+                    public_url = upload_media_public(reel_data["cover_image"])
+                    pub_res = publish_photo(public_url, caption)
+                    reel_data["published_ig_id"] = pub_res.get("id")
+                    reel_data["public_image_url"] = public_url
+                except Exception as exc:
+                    reel_data["publish_error"] = str(exc)
 
         json_path: Path = target_dir / f"{base_name}.json"
         md_path: Path = target_dir / f"{base_name}.md"

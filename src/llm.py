@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from typing import Any
+import httpx
 
 from src.config import FORCE_DEMO_MODE, GEMINI_API_KEY, GEMINI_MODEL
 
 FALLBACK_MODELS = ("gemini-4-argon", "gemini-3.8-flash")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "").strip()
 
 
 def is_demo_mode() -> bool:
@@ -27,7 +30,17 @@ def _extract_json(text: str) -> Any:
 
 
 def call_llm(prompt: str, system_role: str = "") -> str:
-    """Call Gemini via google-genai interactions API with model fallback."""
+    """Call local Ollama (if OLLAMA_MODEL set) or Gemini via google-genai with fallback."""
+    if OLLAMA_MODEL:
+        full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
+        with httpx.Client(timeout=60.0) as client:
+            resp = client.post(
+                "http://127.0.0.1:11434/api/generate",
+                json={"model": OLLAMA_MODEL, "prompt": full_input, "stream": False},
+            )
+            resp.raise_for_status()
+            return (resp.json().get("response") or "").strip()
+
     if is_demo_mode():
         raise RuntimeError("LLM called in demo mode")
 

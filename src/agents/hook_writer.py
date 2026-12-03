@@ -29,14 +29,16 @@ def run_hook_writer(
             "hook_reason": "Calls out the developer's daily manual pain point in natural Hinglish within 3 seconds.",
         }
 
+    lang = analysis.get("target_language", "hinglish")
     ctx = format_knowledge_context(knowledge, ["hooks", "brand-voice", "audience"])
     prompt = f"""{ctx}
 
 TOPIC: {research['selected_topic']}
 ANGLE: {analysis['viral_angle']}
 FORMAT: {analysis['chosen_format']}
+TARGET LANGUAGE: {lang.upper()}
 
-Write 5 scroll-stopping 0-3 second Instagram Reel hooks in natural Hinglish (Hindi + English tech terms).
+Write 5 scroll-stopping 0-3 second Instagram Reel hooks strictly in {lang.upper()}.
 Then pick the single strongest hook.
 Return JSON with keys:
 - "candidates": list of 5 strings

@@ -178,6 +178,31 @@ def publish_reel(video_public_url: str, caption: str) -> dict[str, Any]:
         return pub_resp.json()
 
 
+def publish_photo(image_public_url: str, caption: str) -> dict[str, Any]:
+    """Publish a single Graphic/Photo post via Instagram Graph API."""
+    if not is_instagram_configured():
+        raise RuntimeError("Instagram Graph API configured nahi hai.")
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    with httpx.Client(timeout=30.0) as client:
+        create_resp = client.post(
+            f"{base}/{IG_USER_ID}/media",
+            data={
+                "image_url": image_public_url,
+                "caption": caption,
+                "access_token": IG_ACCESS_TOKEN,
+            },
+        )
+        create_resp.raise_for_status()
+        creation_id = create_resp.json()["id"]
+
+        pub_resp = client.post(
+            f"{base}/{IG_USER_ID}/media_publish",
+            data={"creation_id": creation_id, "access_token": IG_ACCESS_TOKEN},
+        )
+        pub_resp.raise_for_status()
+        return pub_resp.json()
+
+
 def reply_to_comment(comment_id: str, message: str) -> dict[str, Any]:
     """Reply to an Instagram comment via Graph API."""
     if not is_instagram_configured():
