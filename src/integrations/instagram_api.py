@@ -244,18 +244,19 @@ def auto_reply_to_leads(dry_run: bool = False) -> list[dict[str, str]]:
     with httpx.Client(timeout=20.0) as client:
         media_resp = client.get(
             f"{base}/{IG_USER_ID}/media",
-            params={"fields": "id,caption", "limit": 5, "access_token": IG_ACCESS_TOKEN},
+            params={"fields": "id,caption", "limit": 10, "access_token": IG_ACCESS_TOKEN},
         )
         media_resp.raise_for_status()
         for post in media_resp.json().get("data", []):
             c_resp = client.get(
                 f"{base}/{post['id']}/comments",
-                params={"fields": "id,text,username,replies{id}", "access_token": IG_ACCESS_TOKEN},
+                params={"fields": "id,text,username,replies{id,username}", "access_token": IG_ACCESS_TOKEN},
             )
             if not c_resp.is_success:
                 continue
             for comment in c_resp.json().get("data", []):
-                if comment.get("replies", {}).get("data"):
+                replies = comment.get("replies", {}).get("data") or []
+                if any(r.get("username") == "piyushshri253" for r in replies):
                     continue
                 text = (comment.get("text") or "").strip()
                 username = comment.get("username", "user")
