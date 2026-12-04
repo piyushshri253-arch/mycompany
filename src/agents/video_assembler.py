@@ -346,10 +346,10 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
             capture_output=True, text=True, timeout=20,
         )
 
-    # 2. Cut + overlay EACH scene individually (~60MB peak RAM, 4x faster on cloud) then concat with -c copy
+    # 2. Cut + overlay EACH scene individually (~65MB peak RAM on Render Free) then concat with -c copy
     import os as _os
     is_cloud_free = bool(_os.getenv("RENDER"))
-    target_w, target_h = (720, 1280) if is_cloud_free else (1080, 1920)
+    target_w, target_h = (540, 960) if is_cloud_free else (1080, 1920)
     used_clips: set[Path] = set()
     final_segments: list[Path] = []
 
@@ -360,7 +360,6 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         caption_txt = scene.get("spoken") or scene.get("on_screen_text") or "Custom Web App"
         _render_scene_overlay(theme, scene, caption_txt, t1 / total_dur, ov_path, scene_idx=idx)
         if is_cloud_free:
-            # Pre-scale overlay PNG once in Pillow (instant, zero ffmpeg filter RAM overhead)
             im_ov = Image.open(ov_path).resize((target_w, target_h), Image.Resampling.BILINEAR)
             im_ov.save(ov_path)
 
@@ -370,14 +369,14 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         offset = ((reel_id * 2.3 + idx * 3.1) % max_offset) if max_offset > 1.0 else 0.0
 
         vf_base = f"scale={target_w}:{target_h}:force_original_aspect_ratio=increase,crop={target_w}:{target_h}"
+        x264_low_ram = ["-threads", "1", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-x264-params", "rc-lookahead=5:bframes=0", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out)]
         if clip_src and clip_src.exists():
             cmd_seg = [
                 ffmpeg, "-y", "-ss", f"{offset:.2f}", "-stream_loop", "-1", "-i", str(clip_src),
                 "-i", str(ov_path),
                 "-t", f"{seg_dur:.2f}", "-r", "24" if is_cloud_free else "30",
                 "-filter_complex", f"[0:v]{vf_base}[b];[b][1:v]overlay=0:0[v]",
-                "-map", "[v]", "-threads", "2",
-                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out),
+                "-map", "[v]", *x264_low_ram,
             ]
         else:
             c_rgb = theme["card_bg"][:3]
@@ -387,8 +386,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
                 "-i", str(ov_path),
                 "-t", f"{seg_dur:.2f}",
                 "-filter_complex", "[0:v][1:v]overlay=0:0[v]",
-                "-map", "[v]", "-threads", "2",
-                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out),
+                "-map", "[v]", *x264_low_ram,
             ]
         subprocess.run(cmd_seg, capture_output=True, text=True, timeout=45)
         if seg_out.exists() and seg_out.stat().st_size > 5000:
