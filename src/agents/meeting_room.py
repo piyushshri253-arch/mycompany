@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 import re
 import subprocess
 from typing import Any
-from zoneinfo import ZoneInfo
+
+IST = timezone(timedelta(hours=5, minutes=30))
 
 from src.config import APPROVED_DIR, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
 from src.integrations.instagram_api import is_cloudinary_configured, is_instagram_configured
@@ -190,7 +191,7 @@ def update_task(task_id: int, status: str, result: str = "") -> dict[str, Any] |
 def _collect_live_snapshot() -> dict[str, Any]:
     """Gather real IST time, slot status (PASSED vs UPCOMING), actual MP4/PNG files, and sales logs."""
     state = load_state()
-    now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+    now_ist = datetime.now(IST)
     today_str = now_ist.strftime("%Y-%m-%d")
     now_min = now_ist.hour * 60 + now_ist.minute
 

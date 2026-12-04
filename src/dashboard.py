@@ -283,9 +283,9 @@ def _background_comment_poller() -> None:
                 auto_reply_dms(dry_run=False)
                 plan = load_latest_plan()
                 if plan:
-                    from zoneinfo import ZoneInfo
+                    from datetime import timedelta, timezone
 
-                    now = datetime.now(ZoneInfo("Asia/Kolkata"))
+                    now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
                     today = now.strftime("%Y-%m-%d")
                     changed = False
                     for slot in plan.get("slots", []):
