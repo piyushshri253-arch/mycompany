@@ -17,7 +17,7 @@ from src.llm import call_llm_json, is_demo_mode
 
 EMAIL_LOG_FILE = OUTPUT_DIR / "email_log.json"
 EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
-BAD_DOMAINS = ("example.com", "sentry.io", "wixpress.com", "schema.org", "w3.org", "googleapis.com")
+BAD_DOMAINS = ("example.com", "sentry.io", "wixpress.com", "schema.org", "w3.org", "googleapis.com", "duckduckgo.com", "noreply", "error-lite")
 
 
 def is_smtp_configured() -> bool:
