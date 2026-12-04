@@ -90,7 +90,17 @@ def run_pipeline(
     on_step: Callable[[str], None] | None = None,
 ) -> list[dict[str, Any]]:
     """Run the 5-agent pipeline and save pending reels for human approval."""
+    from src.config import OUTPUT_DIR
+    log_path = OUTPUT_DIR / "last_run_log.txt"
+    log_lines: list[str] = []
+
     def log(msg: str) -> None:
+        line = f"[{datetime.now().strftime('%H:%M:%S')}] {msg}"
+        log_lines.append(line)
+        try:
+            log_path.write_text("\n".join(log_lines[-30:]), encoding="utf-8")
+        except Exception:
+            pass
         if on_step:
             on_step(msg)
 

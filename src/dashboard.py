@@ -110,6 +110,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "model": GEMINI_MODEL,
                 "ig_configured": is_instagram_configured(),
                 "groq_configured": bool(GROQ_API_KEY),
+                "last_run_log": (OUTPUT_DIR / "last_run_log.txt").read_text(encoding="utf-8") if (OUTPUT_DIR / "last_run_log.txt").exists() else "",
             })
             return
 
