@@ -18,7 +18,7 @@ from src.agents.meeting_room import AGENT_ROLES, handle_meet_message, load_meeti
 from src.agents.researcher import fetch_live_signals, run_deep_research
 from src.agents.style_cloner import clone_creator_style, load_editing_style
 from src.config import APPROVED_DIR, GEMINI_MODEL, GROQ_API_KEY, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
-from src.integrations.instagram_api import auto_reply_dms, auto_reply_to_leads, is_instagram_configured
+from src.integrations.instagram_api import auto_reply_dms, auto_reply_to_leads, discover_high_engagement_prospects, is_instagram_configured
 from src.llm import is_demo_mode
 from src.pipeline import load_state, render_reel_markdown, run_pipeline, save_state
 
@@ -274,6 +274,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self.path == "/api/lead-reply":
             reply = generate_lead_reply(body.get("message", "WEB"))
             self._send_json({"reply": reply})
+            return
+
+        if self.path == "/api/find-prospects":
+            items = discover_high_engagement_prospects()
+            self._send_json({"ok": True, "prospects": items})
             return
 
         self._send_json({"error": "Not found"}, status=404)

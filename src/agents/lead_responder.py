@@ -81,3 +81,35 @@ Write a short, non-spammy, high-converting cold outreach DM (under 80 words) in 
 2. Offer a free 2-min custom Web App prototype/audit (no hard sell).
 3. End with a soft question + Piyush's contact (piyushshri253@gmail.com / 9205876880)."""
     return call_llm(prompt, system_role="You are Piyush's Outbound Sales Pitch Agent.")
+
+
+def generate_pro_english_outreach(
+    username: str,
+    bio: str = "",
+    reel_caption: str = "",
+) -> dict[str, str]:
+    """Generate a tailored, professional English Reel comment, Cold DM, and Cold Email for a niche prospect."""
+    from src.llm import call_llm_json
+
+    if is_demo_mode():
+        return {
+            "reel_comment": "Great breakdown! Automating this workflow with a custom web portal saves teams hours every week.",
+            "cold_dm": f"Hi @{username}, loved your recent Reel on {reel_caption[:40] or 'growth'}. I build custom Web Apps & AI automation portals for businesses looking to scale without manual ops. Happy to share a quick 2-min mockup tailored for your team—open to taking a look?",
+            "email_subject": f"Quick workflow automation idea for {username}",
+            "email_body": f"Hi {username} team,\n\nI came across your recent Reel and noticed you're scaling fast. I help businesses replace manual spreadsheets and fragmented tools with custom Web Apps and AI lead automation.\n\nWould you be open to a quick 10-minute walkthrough of a tailored prototype?\n\nBest,\nPiyush\npiyushshri253@gmail.com | +91 9205876880",
+        }
+
+    prompt = f"""You are Dev, Senior B2B Sales Strategist for Piyush (@piyushshri253 — Custom Web Apps, SaaS MVPs & AI Automation).
+
+PROSPECT PROFILE: @{username}
+BIO: {bio[:250] or 'Business / Creator in tech or service niche'}
+HIGH-ENGAGEMENT REEL CAPTION: {reel_caption[:300] or 'Business growth & operations'}
+
+Write 100% crisp, natural, executive **ENGLISH** outreach (NO spammy buzzwords, NO Hinglish):
+1. "reel_comment": Thoughtful, value-adding 1-2 line comment referencing their Reel so viewers & the creator check @piyushshri253's profile (no pushy links).
+2. "cold_dm": Personalized 3-line Instagram DM offering a free 2-min custom Web App / AI automation audit.
+3. "email_subject": Short curiosity-driven B2B email subject.
+4. "email_body": Professional 60-word cold email with Piyush's contact (piyushshri253@gmail.com | +91 9205876880).
+
+Return ONLY JSON with keys: "reel_comment", "cold_dm", "email_subject", "email_body"."""
+    return call_llm_json(prompt, system_role="You are a B2B SaaS & Web App Sales Strategist writing in fluent English.")

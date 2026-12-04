@@ -367,3 +367,78 @@ def auto_reply_dms(dry_run: bool = False) -> list[dict[str, str]]:
     except Exception:
         pass
     return results
+
+
+def discover_high_engagement_prospects() -> list[dict[str, Any]]:
+    """Find niche IG accounts & high-engagement Reels, extract public emails, and generate Pro English outreach."""
+    from pathlib import Path as _P
+    import re as _re
+    from src.agents.lead_responder import generate_pro_english_outreach
+    from src.config import KNOWLEDGE_DIR
+
+    handles: list[str] = []
+    for fname in ("prospects.txt", "competitors.txt"):
+        fp = KNOWLEDGE_DIR / fname
+        if fp.exists():
+            for line in fp.read_text(encoding="utf-8").splitlines():
+                h = line.strip().lstrip("@")
+                if h and not h.startswith("#") and h not in handles:
+                    handles.append(h)
+
+    prospects: list[dict[str, Any]] = []
+    if is_instagram_configured() and handles:
+        base = _get_graph_base(IG_ACCESS_TOKEN)
+        with httpx.Client(timeout=12.0) as client:
+            for handle in handles[:6]:
+                try:
+                    resp = client.get(
+                        f"{base}/{IG_USER_ID}",
+                        params={
+                            "fields": f"business_discovery.username({handle}){{username,followers_count,biography,website,media.limit(5){{caption,like_count,comments_count,media_type,permalink}}}}",
+                            "access_token": IG_ACCESS_TOKEN,
+                        },
+                    )
+                    if not resp.is_success:
+                        continue
+                    bd = resp.json().get("business_discovery", {})
+                    bio = bd.get("biography") or ""
+                    emails = _re.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", bio)
+                    media = bd.get("media", {}).get("data", [])
+                    media.sort(key=lambda m: int(m.get("like_count") or 0) + int(m.get("comments_count") or 0) * 3, reverse=True)
+                    top_m = media[0] if media else {}
+                    cap = (top_m.get("caption") or "").replace("\n", " ").strip()
+                    pitch = generate_pro_english_outreach(handle, bio=bio, reel_caption=cap)
+                    prospects.append({
+                        "username": handle,
+                        "followers": bd.get("followers_count", 0),
+                        "website": bd.get("website") or "",
+                        "email": emails[0] if emails else "",
+                        "top_reel_url": top_m.get("permalink") or f"https://www.instagram.com/{handle}/",
+                        "likes": int(top_m.get("like_count") or 0),
+                        "comments": int(top_m.get("comments_count") or 0),
+                        "caption_preview": cap[:120],
+                        **pitch,
+                    })
+                except Exception:
+                    continue
+
+    # Fallback niche prospect templates if business_discovery returned 0 (e.g. private/creator accounts)
+    if not prospects:
+        for niche_name, sample_cap in (
+            ("Dental & Aesthetic Clinics", "Managing 40+ daily patient bookings and WhatsApp reminders manually"),
+            ("Real Estate Developers", "Tracking site visits and property leads across spreadsheets"),
+            ("D2C & E-Commerce Founders", "Scaling online orders and automating customer follow-ups"),
+        ):
+            pitch = generate_pro_english_outreach(niche_name, bio=niche_name, reel_caption=sample_cap)
+            prospects.append({
+                "username": niche_name,
+                "followers": "-",
+                "website": "",
+                "email": "",
+                "top_reel_url": "https://www.instagram.com/explore/tags/webapp/",
+                "likes": "-",
+                "comments": "-",
+                "caption_preview": sample_cap,
+                **pitch,
+            })
+    return prospects
