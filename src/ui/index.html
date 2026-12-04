@@ -812,6 +812,16 @@
             <pre id="lOut" class="out" style="margin-top:10px;">Reply yahan aayega...</pre>
           </div>
           <div class="card">
+            <strong>📧 Email Marketing Agent (Dev — Pro English Outreach)</strong>
+            <input id="emNiche" class="field" style="margin-top:8px;" placeholder="Target Niche (e.g. Dental Clinics India, Real Estate)" value="Dental Clinics India" />
+            <input id="emTo" class="field" placeholder="Recipient Email (khali chhodein toh khud search karega)" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn ghost" onclick="runEmailAgent(false)">✍️ Find Email & Draft</button>
+              <button class="btn" onclick="runEmailAgent(true)">🚀 Send Cold Email Live</button>
+            </div>
+            <pre id="emOut" class="out" style="margin-top:10px;">Email campaign draft / status yahan aayega...</pre>
+          </div>
+          <div class="card">
             <strong>🎯 Sales Prospect & Viral Reel Finder (Pro English Outreach)</strong>
             <div style="font-size:11px;color:#94a3b8;margin:6px 0;">High-engagement niche Reels scan karke tailored English Reel Comment, Cold DM aur Email pitch banata hai.</div>
             <button class="btn" onclick="findProspects()">🔍 Find Clients & Viral Reels</button>
@@ -1031,6 +1041,21 @@
     async function genPitch() { const target = document.getElementById('pTarget').value.trim() || 'Dental Clinic'; document.getElementById('pOut').textContent = 'Generating...'; const r = await fetch('/api/sales-pitch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ target }) }); document.getElementById('pOut').textContent = (await r.json()).reply; }
     async function genLead() { const message = document.getElementById('lMsg').value.trim() || 'WEB'; document.getElementById('lOut').textContent = 'Generating...'; const r = await fetch('/api/lead-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message }) }); document.getElementById('lOut').textContent = (await r.json()).reply; }
     async function scanComments(liveMode = false) { document.getElementById('lOut').textContent = liveMode ? 'Sending live replies to comments & DMs...' : 'Scanning...'; const d = await (await fetch('/api/auto-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ live: liveMode }) })).json(); document.getElementById('lOut').textContent = d.ok ? (d.items.length ? d.items.map(i => `@${i.username}: ${i.comment}\n-> ${i.reply}`).join('\n\n') : 'No unanswered comments or DMs right now.') : ('Error: ' + d.error); }
+    async function runEmailAgent(sendLive = false) {
+      const niche = document.getElementById('emNiche').value.trim() || 'Dental Clinics India';
+      const to_email = document.getElementById('emTo').value.trim();
+      const out = document.getElementById('emOut');
+      out.textContent = sendLive ? 'Discovering lead & sending email via Gmail SMTP...' : 'Searching niche emails & drafting English pitch...';
+      const d = await (await fetch('/api/email-campaign', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ niche, to_email, send: sendLive })
+      })).json();
+      let txt = `To: ${d.to_email || '(No public email found — enter email manually)'}\n`;
+      if (d.discovered && d.discovered.length) txt += `Discovered: ${d.discovered.map(x => x.email).join(', ')}\n`;
+      if (d.draft) txt += `\nSubject: ${d.draft.subject}\n\n${d.draft.body}\n`;
+      if (d.send_result) txt += `\nSend Status: ${d.send_result.ok ? 'SENT ✅' : d.send_result.error}`;
+      out.textContent = txt;
+    }
     async function findProspects() {
       const box = document.getElementById('prospOut');
       box.innerHTML = 'Scanning high-engagement Reels & generating English pitches...';

@@ -12,6 +12,7 @@ from datetime import datetime
 from src.agents.ab_tester import generate_ab_variants
 from src.agents.algo_strategist import PLAN_FILE, compute_algo_strategy, load_latest_plan, sync_windows_schedule
 from src.agents.deconstructor import deconstruct_viral_reel
+from src.agents.email_marketer import draft_email_campaign, find_lead_emails, is_smtp_configured, load_email_log, send_cold_email
 from src.agents.harness_audit import run_harness_audit
 from src.agents.lead_responder import generate_lead_reply, generate_sales_pitch
 from src.agents.meeting_room import AGENT_ROLES, handle_meet_message, load_meeting_history, load_tasks, update_task
@@ -130,7 +131,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self.path == "/api/tasks":
             sales_file = OUTPUT_DIR / "sales_log.json"
             sales_log = json.loads(sales_file.read_text(encoding="utf-8")) if sales_file.exists() else []
-            self._send_json({"tasks": load_tasks(), "history": load_meeting_history()[-12:], "sales_log": sales_log[-15:]})
+            self._send_json({
+                "tasks": load_tasks(),
+                "history": load_meeting_history()[-12:],
+                "sales_log": sales_log[-15:],
+                "email_log": load_email_log()[-15:],
+                "smtp_configured": is_smtp_configured(),
+            })
             return
 
         self._send_json({"error": "Not found"}, status=404)
@@ -279,6 +286,29 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self.path == "/api/find-prospects":
             items = discover_high_engagement_prospects()
             self._send_json({"ok": True, "prospects": items})
+            return
+
+        if self.path == "/api/email-campaign":
+            niche = (body.get("niche") or "Dental & Service Businesses").strip()
+            to_email = (body.get("to_email") or "").strip()
+            send_live = bool(body.get("send", False))
+            discovered = []
+            if not to_email:
+                discovered = find_lead_emails(niche, limit=3)
+                if discovered:
+                    to_email = discovered[0]["email"]
+            draft = draft_email_campaign(niche, to_email=to_email)
+            send_res = None
+            if send_live and to_email:
+                send_res = send_cold_email(to_email, draft.get("subject", ""), draft.get("body", ""), niche=niche)
+            self._send_json({
+                "ok": True,
+                "to_email": to_email,
+                "discovered": discovered,
+                "draft": draft,
+                "send_result": send_res,
+                "smtp_configured": is_smtp_configured(),
+            })
             return
 
         self._send_json({"error": "Not found"}, status=404)

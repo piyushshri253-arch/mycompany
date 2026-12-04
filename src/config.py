@@ -29,6 +29,8 @@ R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "").strip()
 R2_PUBLIC_BASE_URL = os.getenv("R2_PUBLIC_BASE_URL", "").strip().rstrip("/")
 CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
 CLOUDINARY_UPLOAD_PRESET = os.getenv("CLOUDINARY_UPLOAD_PRESET", "").strip()
+SMTP_EMAIL = os.getenv("SMTP_EMAIL", "piyushshri253@gmail.com").strip()
+SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").strip()
 FORCE_DEMO_MODE = os.getenv("DEMO_MODE", "0").strip() == "1"
 
 for directory in (OUTPUT_DIR, PENDING_DIR, APPROVED_DIR, REJECTED_DIR):
