@@ -36,13 +36,16 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
         messages.append({"role": "system", "content": system_role})
     messages.append({"role": "user", "content": prompt})
     with httpx.Client(timeout=40.0) as client:
-        resp = client.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
-            json={"model": GROQ_MODEL, "messages": messages, "temperature": 0.6},
-        )
+        for gm in (GROQ_MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"):
+            resp = client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+                json={"model": gm, "messages": messages, "temperature": 0.6},
+            )
+            if resp.is_success:
+                return (resp.json()["choices"][0]["message"]["content"] or "").strip()
         resp.raise_for_status()
-        return (resp.json()["choices"][0]["message"]["content"] or "").strip()
+        return ""
 
 
 def call_llm(prompt: str, system_role: str = "") -> str:
