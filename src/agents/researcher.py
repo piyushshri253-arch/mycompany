@@ -9,9 +9,35 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 import httpx
 
-from src.config import IG_ACCESS_TOKEN, IG_USER_ID, KNOWLEDGE_DIR
+from src.config import APPROVED_DIR, IG_ACCESS_TOKEN, IG_USER_ID, KNOWLEDGE_DIR, PENDING_DIR
 from src.knowledge_loader import format_knowledge_context, load_knowledge_base
 from src.llm import call_llm, call_llm_json, is_demo_mode
+
+NICHE_ANGLES = [
+    "AI WhatsApp Auto-Reply & Lead Qualification Web App for D2C/Local Brands",
+    "Custom Clinic / Dental Appointment & Patient Reminder SaaS Portal",
+    "Real Estate Site-Visit & Auto-Followup CRM Web App",
+    "24/7 AI Voice Receptionist + Booking Dashboard for Service Businesses",
+    "Automated GST Invoicing & Payment Tracking Web App (Zero Manual Billing)",
+    "Custom E-Commerce Storefront with 0% Platform Commission vs High-Fee Apps",
+    "Coaching & EdTech Student Portal with Automated Homework & Fee Reminders",
+    "Founder Live Revenue, Ad-Spend & Lead Attribution SaaS Dashboard",
+]
+
+
+def _get_recent_reel_titles(limit: int = 8) -> list[str]:
+    """Return recent reel titles so Researcher NEVER repeats the same topic in a loop."""
+    titles: list[str] = []
+    files = sorted(list(PENDING_DIR.glob("reel_*.json")) + list(APPROVED_DIR.glob("reel_*.json")))
+    for p in files[-limit:]:
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            t = d.get("script", {}).get("title") or d.get("research", {}).get("selected_topic")
+            if t:
+                titles.append(t)
+        except Exception:
+            pass
+    return titles
 
 AI_KEYWORDS = (
     "ai", "llm", "agent", "agents", "gpt", "claude", "gemini", "model",
@@ -267,14 +293,23 @@ def run_researcher(
         f"- [{s.source}] {s.title} (score={s.score}, comments={s.comments}, url={s.url})"
         for s in signals[:10]
     )
+    recent_titles = _get_recent_reel_titles()
+    suggested_niche = NICHE_ANGLES[len(recent_titles) % len(NICHE_ANGLES)]
     deep_block = f"\nDEEP RESEARCH REPORT (MUST USE THIS FOR TOPIC, HOOK & PAIN POINTS):\n{deep_report[:1800]}\n" if deep_report else ""
     prompt = f"""{ctx}
 
-LIVE INSTAGRAM COMPETITOR & TECH/AI SIGNALS:
+LIVE INSTAGRAM COMPETITOR & AI SIGNALS:
 {signal_lines}
 {deep_block}
-IMPORTANT RULE: Piyush (@piyushshri253) wants **CLIENTS for Custom Web Apps, SaaS MVPs, and Business Automation**.
-Use the Deep Research Report & Instagram competitor signals above to pick the highest-converting Reel/Graphic topic that Indian business owners will watch and comment `WEB` on.
+ALREADY MADE REELS (STRICTLY DO NOT REPEAT THESE TOPICS OR 'EXCEL VS WEB APP' AGAIN):
+{recent_titles}
+
+FRESH NICHE / AI ANGLE FOR THIS RUN:
+"{suggested_niche}"
+
+IMPORTANT RULE: Piyush (@piyushshri253) builds **Custom Web Apps, AI Agents, and SaaS Automation**.
+Pick a **100% FRESH, SPECIFIC** viral Reel/Graphic topic blending the live AI/Instagram trends above with the Fresh Niche ("{suggested_niche}").
+Do NOT write another generic "Excel vs Web App" script! Make it specific to today's AI trend + niche.
 
 Return JSON with keys:
 - "selected_topic": string (business-outcome focused viral Reel topic)

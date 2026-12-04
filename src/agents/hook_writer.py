@@ -38,7 +38,14 @@ ANGLE: {analysis['viral_angle']}
 FORMAT: {analysis['chosen_format']}
 TARGET LANGUAGE: {lang.upper()}
 
-Write 5 scroll-stopping 0-3 second Instagram Reel hooks strictly in {lang.upper()}.
+Write 5 scroll-stopping 0-3 second Instagram Reel hooks strictly in {lang.upper()}, using 5 DIFFERENT angles:
+1. Contrarian / Myth-Buster (e.g. why generic websites fail to convert leads)
+2. Real AI Trend / Tool Breakdown (what's viral in AI right now for businesses)
+3. Specific Niche Case Study (e.g. Clinic, Real Estate, D2C, Coaching)
+4. Financial / Time Loss Callout (specific revenue or hours lost without automation)
+5. Behind-the-Scenes Build ("Dekho 48 ghante mein yeh AI system kaise bana...")
+
+CRITICAL: NEVER use cliché hooks like "Agar aapka business abhi bhi Excel par chal raha hai". Make the hook fresh and punchy!
 Then pick the single strongest hook.
 Return JSON with keys:
 - "candidates": list of 5 strings
