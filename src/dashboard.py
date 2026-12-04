@@ -14,7 +14,7 @@ from src.agents.algo_strategist import PLAN_FILE, compute_algo_strategy, load_la
 from src.agents.deconstructor import deconstruct_viral_reel
 from src.agents.harness_audit import run_harness_audit
 from src.agents.lead_responder import generate_lead_reply, generate_sales_pitch
-from src.agents.meeting_room import AGENT_ROLES, handle_meet_message, load_tasks, update_task
+from src.agents.meeting_room import AGENT_ROLES, handle_meet_message, load_meeting_history, load_tasks, update_task
 from src.agents.researcher import fetch_live_signals, run_deep_research
 from src.agents.style_cloner import clone_creator_style, load_editing_style
 from src.config import APPROVED_DIR, GEMINI_MODEL, GROQ_API_KEY, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
@@ -127,7 +127,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/tasks":
-            self._send_json({"tasks": load_tasks()})
+            self._send_json({"tasks": load_tasks(), "history": load_meeting_history()[-12:]})
             return
 
         self._send_json({"error": "Not found"}, status=404)

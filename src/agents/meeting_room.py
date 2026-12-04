@@ -13,6 +13,7 @@ from src.llm import call_llm, is_demo_mode
 from src.pipeline import load_state
 
 TASKS_FILE = OUTPUT_DIR / "tasks.json"
+HISTORY_FILE = OUTPUT_DIR / "meeting_history.json"
 
 TEAM_DIRECTORY: list[dict[str, Any]] = [
     {
@@ -81,6 +82,24 @@ def load_tasks() -> list[dict[str, Any]]:
 def save_tasks(tasks: list[dict[str, Any]]) -> None:
     TASKS_FILE.parent.mkdir(parents=True, exist_ok=True)
     TASKS_FILE.write_text(json.dumps(tasks[-50:], indent=2), encoding="utf-8")
+
+
+def load_meeting_history() -> list[dict[str, str]]:
+    """Load persistent Google Meet conversation history across reloads."""
+    if HISTORY_FILE.exists():
+        try:
+            return json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return []
+
+
+def append_meeting_history(role: str, text: str) -> list[dict[str, str]]:
+    hist = load_meeting_history()
+    hist.append({"role": role, "text": text, "time": datetime.now().strftime("%H:%M")})
+    HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
+    HISTORY_FILE.write_text(json.dumps(hist[-40:], indent=2), encoding="utf-8")
+    return hist
 
 
 def record_task(assigned_to: str, task_text: str, status: str = "assigned", result: str = "") -> dict[str, Any]:
@@ -335,10 +354,27 @@ def handle_meet_message(
     if history:
         hist_text = "\n".join(f"{m['role']}: {m['text']}" for m in history[-6:])
 
+    live_signals_block = ""
+    if any(k in speaker for k in ("Riya", "Ayush")):
+        try:
+            from src.agents.researcher import fetch_live_signals
+
+            sigs = fetch_live_signals()[:5]
+            live_signals_block = "\nLIVE REAL SIGNALS RIGHT NOW:\n" + "\n".join(
+                f"- [{s.source}] {s.title}" for s in sigs
+            )
+        except Exception:
+            pass
+
     prompt = f"""You are **{speaker}** ({role}) inside a live Google Meet call with CEO **Sir (Piyush)**.
 IMPORTANT: ONLY YOU ({speaker}) are speaking right now. Other team members (including HR if you are not HR) are silent.
 
-REAL-TIME ASSIGNED TASK BOARD (Use this if Sir asks what tasks he gave or asks for a report):
+STRICT HONESTY RULE (MANDATORY):
+- NEVER make fake future promises like "30 min mein PDF dungi", "kal deck bhej dungi", "report final touch mein hai", or "spreadsheet bana raha hoon".
+- Only state what actually exists RIGHT NOW in REAL-TIME ASSIGNED TASK BOARD, LIVE SYSTEM STATE, or LIVE REAL SIGNALS below!
+- If Sir asks for competitor/research report, quote the exact live signals & Reel topics directly right here in your answer.
+
+REAL-TIME ASSIGNED TASK BOARD:
 {tasks_summary}
 
 LIVE SYSTEM STATE:
@@ -348,6 +384,7 @@ LIVE SYSTEM STATE:
 - Scheduled Slots Today: {snap['schedule_plan'].get('slots') if snap['schedule_plan'] else 'Not set'}
 - Latest Reels: {snap['latest_reels']}
 - Publish Errors: {snap['publish_errors'] or 'None'}
+{live_signals_block}
 
 RECENT MEET CHAT:
 {hist_text}
@@ -355,9 +392,7 @@ RECENT MEET CHAT:
 CEO PIYUSH SAID TO YOU:
 "{question}"
 
-Reply concisely in Hinglish starting with "Sir," strictly in character as {speaker}.
-- If Sir forgot what task he gave or asks for a report, read the exact Task IDs, statuses, and results from REAL-TIME ASSIGNED TASK BOARD above.
-- Keep reply under 75 words."""
+Reply concisely in Hinglish starting with "Sir," strictly in character as {speaker}. Keep reply under 80 words."""
     try:
         reply = call_llm(prompt, system_role=f"You are {speaker} in a live Google Meet with CEO Piyush.")
     except Exception as exc:
@@ -366,6 +401,8 @@ Reply concisely in Hinglish starting with "Sir," strictly in character as {speak
             f"Live Reels: {snap['scripts_written']} scripts ({snap['approved_count']} approved, {snap['pending_count']} pending).\n"
             f"Tasks:\n{tasks_summary}"
         )
+    append_meeting_history("🧑‍💼 Sir", question)
+    saved_hist = append_meeting_history(speaker, reply)
     return {
         "speaker": speaker,
         "reply": reply,
@@ -375,6 +412,7 @@ Reply concisely in Hinglish starting with "Sir," strictly in character as {speak
         "focused_person": speaker,
         "task_id": task_id,
         "tasks": snap["tasks"],
+        "history": saved_hist[-12:],
     }
 
 

@@ -1146,6 +1146,11 @@
       try {
         const d = await (await fetch('/api/tasks')).json();
         renderTasksList(d.tasks || []);
+        if (d.history && d.history.length) {
+          meetingHistory = d.history;
+          const mOut = document.getElementById('mOut');
+          if (mOut) mOut.textContent = meetingHistory.slice(-8).map(m => `${m.role}: ${m.text}`).join('\n\n');
+        }
       } catch (e) {}
     }
 
