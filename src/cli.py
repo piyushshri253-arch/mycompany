@@ -12,14 +12,16 @@ from rich.prompt import Prompt
 from rich.table import Table
 
 from src.agents.ab_tester import generate_ab_variants
+from src.agents.algo_strategist import compute_algo_strategy, sync_windows_schedule
 from src.agents.deconstructor import deconstruct_viral_reel
 from src.agents.harness_audit import run_harness_audit
 from src.agents.lead_responder import generate_lead_reply, generate_sales_pitch
 from src.agents.meeting_room import ask_agent_in_meeting
 from src.agents.researcher import fetch_live_signals, run_deep_research
+from src.agents.style_cloner import clone_creator_style
 from src.config import APPROVED_DIR, GEMINI_MODEL, PENDING_DIR, REJECTED_DIR
 from src.dashboard import serve_dashboard
-from src.integrations.instagram_api import auto_reply_to_leads, discover_instagram_accounts
+from src.integrations.instagram_api import auto_reply_dms, auto_reply_to_leads, discover_instagram_accounts
 from src.llm import is_demo_mode
 from src.pipeline import load_state, render_reel_markdown, run_pipeline, save_state
 
@@ -236,6 +238,12 @@ def main() -> None:
     dec_p = sub.add_parser("deconstruct", help="Content-OS Desmontar: break a viral reel/topic into 5-card storyboard")
     dec_p.add_argument("text", type=str, help="Viral reel caption, transcript, or topic")
 
+    algo_p = sub.add_parser("algo-plan", help="Let Algo Strategist decide today's Reels/Graphics count & times")
+    algo_p.add_argument("--execute", action="store_true", help="Automatically create & publish today's decided posts")
+
+    cs_p = sub.add_parser("clone-style", help="Download & clone a creator's editing style via yt-dlp")
+    cs_p.add_argument("source", type=str, help="Reference Reel/Short URL or style description")
+
     args = parser.parse_args()
     if args.command == "signals":
         cmd_signals()
@@ -251,12 +259,13 @@ def main() -> None:
         )
     elif args.command == "auto-reply":
         items = auto_reply_to_leads(dry_run=not args.live)
-        console.print(f"[green]Processed {len(items)} comment(s).[/green]")
+        dms = auto_reply_dms(dry_run=not args.live)
+        console.print(f"[green]Processed {len(items)} comment(s) and {len(dms)} DM(s).[/green]")
         for it in items:
             console.print(Panel(f"@{it['username']}: {it['comment']}\n\nReply: {it['reply']}", title=it["status"].upper()))
     elif args.command == "meeting":
-        report = ask_agent_in_meeting(args.agent, args.question)
-        console.print(Panel(report, title=f"🎙️ Meeting Report: {args.agent}", border_style="magenta"))
+        res = ask_agent_in_meeting(args.agent, args.question)
+        console.print(Panel(res["reply"], title=f"🎙️ Meeting Report: {args.agent}", border_style="magenta"))
     elif args.command == "audit":
         res = run_harness_audit()
         table = Table(title=f"🛡️ Harness Audit ({res['score']})")
@@ -288,6 +297,29 @@ def main() -> None:
         for c in res.get("storyboard", []):
             lines.append(f"[{c['card']}] {c['text']} (Visual: {c['visual']})")
         console.print(Panel("\n".join(lines), title="🔬 Content-OS Desmontar (5-Card Storyboard)", border_style="magenta"))
+    elif args.command == "algo-plan":
+        plan = compute_algo_strategy()
+        synced = sync_windows_schedule(plan)
+        slot_lines = [
+            f"• {s['time']} — [{s['type'].upper()}] {s['reason']}"
+            for s in plan.get("slots", [])
+        ]
+        if synced:
+            slot_lines.append("\nWindows Tasks Synced: " + ", ".join(synced))
+        console.print(Panel(
+            f"Reels Today: {plan.get('reels_per_day')} | Graphics Today: {plan.get('graphics_per_day')}\n"
+            f"Notes: {plan.get('algo_notes')}\n\n" + "\n".join(slot_lines),
+            title="📊 Instagram Algorithm Strategist Plan",
+            border_style="green",
+        ))
+        if args.execute:
+            if plan.get("reels_per_day", 0) > 0:
+                cmd_run(count=int(plan["reels_per_day"]), topic=None, with_image=False, with_video=False, with_mp4=True, auto_approve=True, language="auto")
+            if plan.get("graphics_per_day", 0) > 0:
+                cmd_run(count=int(plan["graphics_per_day"]), topic=None, with_image=True, with_video=False, with_mp4=False, auto_approve=True, language="auto")
+    elif args.command == "clone-style":
+        st = clone_creator_style(args.source)
+        console.print(Panel(f"Style: {st.get('style_name')}\nCut: {st.get('cut_seconds')}s | Words/Caption: {st.get('words_per_caption')}\nNotes: {st.get('notes')}", title="🎬 Editing Style Cloned & Saved", border_style="magenta"))
     elif args.command == "lead-reply":
         cmd_lead_reply(message=args.message, channel=args.channel)
     elif args.command == "sales-pitch":

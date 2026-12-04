@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "assigned_to": "Kabir (Scripts)",
+    "task": "Kabir kal ke liye 2 SaaS scripts ready rakho",
+    "status": "assigned",
+    "created_at": "2026-12-04 14:38:07",
+    "completed_at": null,
+    "result": ""
+  },
+  {
+    "id": 2,
+    "assigned_to": "Vikram (Editor)",
+    "task": "instagram par publish krna krta video and post",
+    "status": "done",
+    "created_at": "2026-12-04 14:39:23",
+    "completed_at": "2026-12-04 14:42:46",
+    "result": "Reel #014 created (Scale Beyond WhatsApp & Excel with a Custom Web App)"
+  }
+]

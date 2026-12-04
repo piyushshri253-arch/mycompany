@@ -58,21 +58,35 @@ def run_script_writer(
 
     lang = analysis.get("target_language", "hinglish")
     ctx = format_knowledge_context(knowledge, ["brand-voice", "formats", "offers", "scripts", "audience"])
+    comp_insight = research.get("competitor_insight", "")
+    broll_hints = research.get("broll_keywords", [])
     prompt = f"""{ctx}
 
 TOPIC: {research['selected_topic']}
+COMPETITOR INSIGHT: {comp_insight}
 KEY FACTS: {research.get('key_facts', [])}
+B-ROLL VISUAL HINTS: {broll_hints}
 FORMAT: {analysis['chosen_format']}
 VISUAL STYLE: {analysis['visual_style']}
 CHOSEN HOOK: {hooks['best_hook']}
 TARGET LANGUAGE: {lang.upper()}
 
-Write a complete 30-45 second Instagram Reel script strictly in {lang.upper()}.
+Write a complete 25-35 second Instagram Reel script strictly in {lang.upper()} (4-5 tight scenes).
+CRITICAL: Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene (no generic unrelated industry names!).
 Return JSON with keys:
 - "title": string
-- "duration_seconds": integer
+- "duration_seconds": integer (25-35)
+- "visual_theme": one of ["cyber_neon", "editorial_gold", "terminal_emerald", "minimal_light", "sunset_founder", "royal_saas"]
 - "hook": string
-- "scenes": list of objects, each with "time", "spoken", "on_screen_text", "visual"
+- "scenes": list of 4-5 objects, each with:
+  - "time": string (e.g. "0-4s")
+  - "spoken": string (exact voiceover sentence, 10-18 words)
+  - "on_screen_text": string (3-5 punchy words summarizing spoken line)
+  - "visual": string (scene visual description)
+  - "broll_query": string (3-4 word English B-roll video search query matching this scene, e.g. "stressed businessman laptop office")
+  - "card_badge": string (2-3 uppercase words, e.g. "OLD PROCESS")
+  - "card_title": string (3-5 words matching this scene's spoken point)
+  - "card_metric": string (short stat/outcome like "3 hrs/day wasted" or "Comment WEB")
 - "caption": string (ready to paste on Instagram)
 - "hashtags": list of 6-8 hashtag strings"""
     return call_llm_json(prompt, system_role="You are the Instagram Reel Script Writer Agent.")

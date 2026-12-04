@@ -160,7 +160,7 @@ def publish_reel(video_public_url: str, caption: str) -> dict[str, Any]:
         create_resp.raise_for_status()
         creation_id = create_resp.json()["id"]
 
-        for _ in range(15):
+        for _ in range(24):
             status_resp = client.get(
                 f"{base}/{creation_id}",
                 params={"fields": "status_code", "access_token": IG_ACCESS_TOKEN},
@@ -168,7 +168,7 @@ def publish_reel(video_public_url: str, caption: str) -> dict[str, Any]:
             status_resp.raise_for_status()
             if status_resp.json().get("status_code") == "FINISHED":
                 break
-            time.sleep(5)
+            time.sleep(2.5)
 
         pub_resp = client.post(
             f"{base}/{IG_USER_ID}/media_publish",
@@ -217,12 +217,27 @@ def reply_to_comment(comment_id: str, message: str) -> dict[str, Any]:
         return resp.json()
 
 
+def send_dm_for_comment(comment_id: str, message: str) -> dict[str, Any]:
+    """Send a private DM to a user who commented on a post (requires instagram_manage_messages)."""
+    if not is_instagram_configured():
+        raise RuntimeError("Instagram Graph API configured nahi hai.")
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    with httpx.Client(timeout=15.0) as client:
+        resp = client.post(
+            f"{base}/{IG_USER_ID}/messages",
+            json={"recipient": {"comment_id": comment_id}, "message": {"text": message}},
+            params={"access_token": IG_ACCESS_TOKEN},
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+
 def auto_reply_to_leads(dry_run: bool = False) -> list[dict[str, str]]:
-    """Scan recent @piyushshri253 posts for comments and auto-reply to client leads."""
+    """Scan @piyushshri253 comments: post short 1-line public reply + send full sales pitch in private DM."""
     if not is_instagram_configured():
         raise RuntimeError("Instagram Graph API configured nahi hai.")
 
-    from src.agents.lead_responder import generate_lead_reply
+    from src.agents.lead_responder import generate_lead_reply, generate_short_comment_ack
 
     base = _get_graph_base(IG_ACCESS_TOKEN)
     results: list[dict[str, str]] = []
@@ -243,16 +258,71 @@ def auto_reply_to_leads(dry_run: bool = False) -> list[dict[str, str]]:
                 if comment.get("replies", {}).get("data"):
                     continue
                 text = (comment.get("text") or "").strip()
+                username = comment.get("username", "user")
                 if not text:
                     continue
-                reply_text = generate_lead_reply(text, channel="comment")
+                public_ack = generate_short_comment_ack(text, username=username)
+                dm_pitch = generate_lead_reply(text, channel="dm")
+                dm_status = "preview"
                 if not dry_run:
-                    reply_to_comment(comment["id"], reply_text)
+                    reply_to_comment(comment["id"], public_ack)
+                    try:
+                        send_dm_for_comment(comment["id"], dm_pitch)
+                        dm_status = "dm_sent"
+                    except Exception as exc:
+                        dm_status = f"dm_err: {exc}"
                 results.append({
                     "comment_id": comment["id"],
-                    "username": comment.get("username", "user"),
+                    "username": username,
                     "comment": text,
-                    "reply": reply_text,
+                    "reply": f"[Public] {public_ack}\n[Private DM ({dm_status})] {dm_pitch}",
                     "status": "preview" if dry_run else "replied",
                 })
+    return results
+
+
+def auto_reply_dms(dry_run: bool = False) -> list[dict[str, str]]:
+    """Read @piyushshri253 DM inbox conversations and auto-reply to client messages."""
+    if not is_instagram_configured():
+        return []
+
+    from src.agents.lead_responder import generate_lead_reply
+
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    results: list[dict[str, str]] = []
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            conv_resp = client.get(
+                f"{base}/{IG_USER_ID}/conversations",
+                params={"fields": "id,messages.limit(3){id,message,from,created_time}", "access_token": IG_ACCESS_TOKEN},
+            )
+            if not conv_resp.is_success:
+                return results
+            for conv in conv_resp.json().get("data", []):
+                msgs = conv.get("messages", {}).get("data", [])
+                if not msgs:
+                    continue
+                latest = msgs[0]
+                sender = latest.get("from", {})
+                sender_id = str(sender.get("id", ""))
+                if not sender_id or sender_id == str(IG_USER_ID):
+                    continue
+                text = (latest.get("message") or "").strip()
+                if not text:
+                    continue
+                reply_text = generate_lead_reply(text, channel="dm")
+                if not dry_run:
+                    client.post(
+                        f"{base}/{IG_USER_ID}/messages",
+                        json={"recipient": {"id": sender_id}, "message": {"text": reply_text}},
+                        params={"access_token": IG_ACCESS_TOKEN},
+                    )
+                results.append({
+                    "sender": sender.get("username") or sender_id,
+                    "message": text,
+                    "reply": reply_text,
+                    "status": "preview" if dry_run else "dm_replied",
+                })
+    except Exception:
+        pass
     return results

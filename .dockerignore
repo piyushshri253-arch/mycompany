@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+output/pending/_build_*
+output/approved/_build_*
+output/broll/_raw_*
+.env

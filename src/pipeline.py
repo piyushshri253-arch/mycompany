@@ -98,7 +98,7 @@ def run_pipeline(
     state = load_state()
 
     log("Agent 1/5 (Researcher): Fetching live Tech/AI signals...")
-    signals: list[TrendSignal] = fetch_live_signals()
+    signals: list[TrendSignal] = [] if topic_override else fetch_live_signals()
 
     created_reels: list[dict[str, Any]] = []
     for i in range(count):

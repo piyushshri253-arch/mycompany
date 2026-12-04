@@ -7,7 +7,7 @@ from src.llm import call_llm, is_demo_mode
 
 
 def generate_lead_reply(client_message: str, channel: str = "dm") -> str:
-    """Generate a tailored Hinglish/English reply to qualify a Web App client lead."""
+    """Generate a tailored Hinglish/English DM reply to qualify a Web App client lead."""
     if is_demo_mode():
         return (
             "Hey! Thanks for reaching out 🙌\n"
@@ -23,11 +23,27 @@ def generate_lead_reply(client_message: str, channel: str = "dm") -> str:
 INCOMING CLIENT MESSAGE ({channel.upper()}):
 "{client_message}"
 
-Write a warm, concise, high-converting reply in natural Hinglish (matching brand-voice):
-1. Thank them and acknowledge their message.
+Write a warm, concise, high-converting private DM reply in natural Hinglish (matching brand-voice):
+1. Thank them and acknowledge their comment/message.
 2. Ask 2 short qualifying questions (business type + key features/timeline).
-3. Offer a free 15-min Web App Blueprint / Quote call and include contact (piyushshri253@gmail.com / 9205876880) if appropriate."""
+3. Offer a free 15-min Web App Blueprint / Quote call and include contact (piyushshri253@gmail.com / 9205876880)."""
     return call_llm(prompt, system_role="You are Piyush's Client Lead Qualification Agent.")
+
+
+def generate_short_comment_ack(comment_text: str, username: str = "") -> str:
+    """Generate a short, natural 1-line public comment reply (no phone/email, points to DM)."""
+    if is_demo_mode():
+        return f"Thanks @{username}! 🙌 Check your DM — maine details share kar di hain 📩"
+
+    prompt = f"""A user (@{username}) commented on Piyush's Instagram post:
+"{comment_text}"
+
+Write a VERY SHORT, natural, friendly 1-line public Instagram comment reply (max 12 words).
+Rules:
+- Acknowledge what they said naturally.
+- Tell them to check their DM ("Check your DM 📩").
+- NEVER include phone numbers, emails, or a long sales pitch in the public comment."""
+    return call_llm(prompt, system_role="You are Piyush's Social Media Engagement Agent.")
 
 
 def generate_sales_pitch(target_business: str) -> str:

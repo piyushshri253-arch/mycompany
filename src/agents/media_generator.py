@@ -11,8 +11,9 @@ from src.llm import is_demo_mode
 
 
 def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
-    """Generate a 1080x1080 Instagram Graphic / Cover using Nano Banana 2.1 or Pillow fallback."""
-    if not is_demo_mode():
+    """Generate a crisp 1080x1080 Instagram Graphic / Cover instantly via Pillow (or AI if USE_AI_IMAGE=1)."""
+    import os
+    if os.getenv("USE_AI_IMAGE", "0") == "1" and not is_demo_mode():
         try:
             from google import genai
 

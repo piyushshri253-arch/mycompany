@@ -1,12 +1,8 @@
-# Daily 100% Autonomous Script for Windows Task Scheduler
-$ProjectDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectDir = "C:\Users\MORENA\.gemini\antigravity\scratch\social-media-agent-force"
 Set-Location $ProjectDir
+$LogFile = Join-Path $ProjectDir "output\daily.log"
 
-# 1. Auto-Research + Auto-Script + Auto-Render MP4 + Auto-Approve (no manual wait)
-& ".\.venv\Scripts\python.exe" -m src.cli run --count 1 --with-mp4 --auto
+"=== Daily Algo Planner: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ===" | Out-File -FilePath $LogFile -Append -Encoding utf8
 
-# 2. Scan @piyushshri253 comments & auto-reply to client leads
-& ".\.venv\Scripts\python.exe" -m src.cli auto-reply --live
-
-# 3. Print daily status
-& ".\.venv\Scripts\python.exe" -m src.cli status
+# Algo Strategist checks @piyushshri253 & syncs exact slot times in Windows Task Scheduler
+& ".\.venv\Scripts\python.exe" -m src.cli algo-plan 2>&1 | Out-File -FilePath $LogFile -Append -Encoding utf8

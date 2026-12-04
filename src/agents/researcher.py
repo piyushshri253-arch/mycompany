@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
+import json
 from typing import Any
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -153,55 +154,61 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
                 except Exception:
                     continue
 
-    # 2. India-localized Google News RSS for viral Instagram Reels & SaaS/AI trends
-    try:
-        q_enc = urllib.parse.quote(f"instagram reels {query}")
-        rss_url = f"https://news.google.com/rss/search?q={q_enc}&hl=en-IN&gl=IN&ceid=IN:en"
-        with httpx.Client(timeout=8.0, follow_redirects=True) as client:
-            resp = client.get(rss_url)
-            if resp.is_success:
-                root = ET.fromstring(resp.text)
-                for item in root.findall(".//item")[:6]:
-                    title = (item.findtext("title") or "").strip()
-                    link = (item.findtext("link") or "").strip()
-                    if title:
-                        ig_signals.append(
-                            TrendSignal(
-                                source="IG/Web Trends (IN)",
-                                title=title[:140],
-                                url=link,
-                                score=400,
-                                comments=40,
+    # 2. India-localized Google News RSS for viral Instagram Reels & SaaS/AI competitor content
+    for rss_query in (f"instagram reels {query}", "site:instagram.com/reel web app business automation", "instagram reels saas founder india"):
+        try:
+            q_enc = urllib.parse.quote(rss_query)
+            rss_url = f"https://news.google.com/rss/search?q={q_enc}&hl=en-IN&gl=IN&ceid=IN:en"
+            with httpx.Client(timeout=8.0, follow_redirects=True) as client:
+                resp = client.get(rss_url)
+                if resp.is_success:
+                    root = ET.fromstring(resp.text)
+                    for item in root.findall(".//item")[:4]:
+                        title = (item.findtext("title") or "").strip()
+                        link = (item.findtext("link") or "").strip()
+                        if title:
+                            ig_signals.append(
+                                TrendSignal(
+                                    source="IG Competitor / Trends",
+                                    title=title[:140],
+                                    url=link,
+                                    score=1200,
+                                    comments=90,
+                                )
                             )
-                        )
-    except Exception:
-        pass
+        except Exception:
+            pass
 
     return ig_signals
 
 
 def fetch_live_signals() -> list[TrendSignal]:
-    """Collect and rank live Tech/AI/WebDev + Instagram signals."""
-    all_signals: list[TrendSignal] = []
-    all_signals.extend(fetch_instagram_viral_reels())
-    all_signals.extend(_fetch_hacker_news(limit=25))
-    all_signals.extend(_fetch_devto(limit=8))
+    """Collect and rank live Instagram competitor reels + Tech/AI/WebDev signals."""
+    ig_signals = fetch_instagram_viral_reels()
+    other_signals: list[TrendSignal] = []
+    other_signals.extend(_fetch_hacker_news(limit=25))
+    other_signals.extend(_fetch_devto(limit=8))
     for sub in ("LocalLLaMA", "artificial", "SaaS"):
-        all_signals.extend(_fetch_reddit(sub, limit=6))
+        other_signals.extend(_fetch_reddit(sub, limit=6))
 
+    all_signals = ig_signals + other_signals
     if not all_signals:
         all_signals.append(
             TrendSignal(
                 source="FallbackSignal",
-                title="Open-source multi-agent workflows for developer automation",
-                url="https://news.ycombinator.com/",
+                title="Custom Web App vs Excel for growing Indian businesses",
+                url="https://www.instagram.com/",
                 score=100,
                 comments=25,
             )
         )
 
-    all_signals.sort(key=lambda s: s.score + s.comments * 2, reverse=True)
-    return all_signals[:10]
+    # Prioritize Instagram competitor signals first, then sort by engagement score
+    all_signals.sort(
+        key=lambda s: (1 if s.source.startswith("IG") else 0, s.score + s.comments * 2),
+        reverse=True,
+    )
+    return all_signals[:12]
 
 
 def run_researcher(
@@ -209,13 +216,20 @@ def run_researcher(
     knowledge: dict[str, str],
     topic_override: str | None = None,
 ) -> dict[str, Any]:
-    """Select the best trending topic for an Instagram Reel."""
+    """Select the best trending topic from IG competitors & live signals for an Instagram Reel."""
     if topic_override:
         return {
             "selected_topic": topic_override,
             "source": "User Topic",
             "source_url": "",
-            "why_viral": "User-requested custom topic tailored for Tech/AI audience.",
+            "why_viral": "User-requested custom topic tailored for Web App & AI Automation audience.",
+            "competitor_insight": "Top agency reels show concrete Before/After dashboards with strong Hindi/Hinglish hooks.",
+            "broll_keywords": [
+                "business owner working laptop office",
+                "modern web dashboard analytics screen",
+                "startup team meeting office",
+                "entrepreneur smartphone notification",
+            ],
             "key_facts": [topic_override],
         }
 
@@ -226,6 +240,13 @@ def run_researcher(
             "source": top_signal.source,
             "source_url": top_signal.url,
             "why_viral": f"High engagement on {top_signal.source} ({top_signal.score} upvotes, {top_signal.comments} comments).",
+            "competitor_insight": f"Adapted from competitor signal on {top_signal.source}.",
+            "broll_keywords": [
+                "business owner working laptop office",
+                "modern web dashboard analytics screen",
+                "startup team meeting office",
+                "entrepreneur smartphone notification",
+            ],
             "key_facts": [
                 f"Trending on {top_signal.source}: {top_signal.title}",
                 f"Engagement: {top_signal.score} score / {top_signal.comments} comments",
@@ -235,23 +256,25 @@ def run_researcher(
     ctx = format_knowledge_context(knowledge, ["audience", "brand-voice", "rivals", "offers"])
     signal_lines = "\n".join(
         f"- [{s.source}] {s.title} (score={s.score}, comments={s.comments}, url={s.url})"
-        for s in signals[:8]
+        for s in signals[:10]
     )
     prompt = f"""{ctx}
 
-LIVE TECH/AI SIGNALS:
+LIVE INSTAGRAM COMPETITOR & TECH/AI SIGNALS:
 {signal_lines}
 
 IMPORTANT RULE: Piyush (@piyushshri253) wants **CLIENTS for Custom Web Apps, SaaS MVPs, and Business Automation**.
-Do NOT pick dry low-level coding news (like compilers or type checkers). Instead, pick or adapt the best signal into a **high-converting viral Instagram Reel topic** that Indian business owners, clinic/gym/real-estate founders, or startup founders will watch and comment `WEB` on (e.g., "AI Agent CRM vs Excel", "Before/After Custom Client Portal", "How a Custom Web App Saves 3 Hours Daily").
+Study the Instagram competitor signals above first (`IG @...` / `IG Competitor`). Pick or adapt the strongest competitor-backed viral Reel topic that Indian business owners, clinic/gym/real-estate founders, or startup founders will watch and comment `WEB` on (e.g., "AI Agent CRM vs Excel", "Before/After Custom Client Portal", "How a Custom Web App Saves 3 Hours Daily").
 
 Return JSON with keys:
 - "selected_topic": string (business-outcome focused viral Reel topic)
 - "source": string
 - "source_url": string
 - "why_viral": string (1-2 sentences)
+- "competitor_insight": string (what IG competitors do on this topic and how Piyush beats them)
+- "broll_keywords": list of 4 short 3-4 word visual B-roll search queries matching each part of the topic (e.g. ["stressed founder laptop", "dark saas analytics screen", "team collaboration office", "happy client phone"])
 - "key_facts": list of 3 short practical facts"""
-    return call_llm_json(prompt, system_role="You are the Viral Instagram Agency Researcher Agent.")
+    return call_llm_json(prompt, system_role="You are the Viral Instagram Competitor & Trend Researcher Agent.")
 
 
 def run_deep_research(query: str = "Web App Development & AI Automation for Businesses") -> str:
@@ -270,16 +293,29 @@ def run_deep_research(query: str = "Web App Development & AI Automation for Busi
     knowledge = load_knowledge_base()
     ctx = format_knowledge_context(knowledge, ["agency-profile", "audience", "rivals", "offers"])
     signal_lines = "\n".join(f"- [{s.source}] {s.title} (score={s.score})" for s in signals[:10])
+
+    ref_file = KNOWLEDGE_DIR / "reference_reels.json"
+    ref_lines = ""
+    if ref_file.exists():
+        refs = json.loads(ref_file.read_text(encoding="utf-8"))
+        ref_lines = "\n".join(
+            f"- {r['creator']} ({r['url']}): {r['style']} | Hook: \"{r['hook']}\" | Why viral: {r['why_viral']}"
+            for r in refs
+        )
+
     prompt = f"""{ctx}
 
-LIVE MULTI-SOURCE SIGNALS (HackerNews, Reddit, Dev.to):
+VERIFIED VIRAL INSTAGRAM REFERENCE REELS:
+{ref_lines}
+
+LIVE MULTI-SOURCE SIGNALS (IG/Web Trends, HackerNews, Reddit, Dev.to):
 {signal_lines}
 
 DEEP RESEARCH QUERY: "{query}"
 
 Prepare a crisp, actionable Deep Research Report in Hinglish covering:
-1. **Top 3 Viral Content Ideas** (combining live trends + Web App client demand)
+1. **Top 3 Viral Content Ideas** (cite matching Reference Reel URLs from above as visual/format inspiration!)
 2. **Competitor Gap** (what other agencies miss that Piyush can win on)
 3. **Target Business Niches to Pitch This Week** (e.g. Clinics, Real Estate, D2C)
-4. **Recommended Hook & CTA**"""
+4. **Recommended Hook, Style & CTA**"""
     return call_llm(prompt, system_role="You are the Deep Researcher Agent.")

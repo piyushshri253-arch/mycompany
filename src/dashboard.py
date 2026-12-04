@@ -8,14 +8,17 @@ from pathlib import Path
 import shutil
 from typing import Any
 
+from datetime import datetime
 from src.agents.ab_tester import generate_ab_variants
+from src.agents.algo_strategist import PLAN_FILE, compute_algo_strategy, load_latest_plan, sync_windows_schedule
 from src.agents.deconstructor import deconstruct_viral_reel
 from src.agents.harness_audit import run_harness_audit
 from src.agents.lead_responder import generate_lead_reply, generate_sales_pitch
-from src.agents.meeting_room import AGENT_ROLES, ask_agent_in_meeting
+from src.agents.meeting_room import AGENT_ROLES, handle_meet_message, load_tasks, update_task
 from src.agents.researcher import fetch_live_signals, run_deep_research
-from src.config import APPROVED_DIR, GEMINI_MODEL, PENDING_DIR, REJECTED_DIR
-from src.integrations.instagram_api import auto_reply_to_leads, is_instagram_configured
+from src.agents.style_cloner import clone_creator_style, load_editing_style
+from src.config import APPROVED_DIR, GEMINI_MODEL, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
+from src.integrations.instagram_api import auto_reply_dms, auto_reply_to_leads, is_instagram_configured
 from src.llm import is_demo_mode
 from src.pipeline import load_state, render_reel_markdown, run_pipeline, save_state
 
@@ -73,6 +76,21 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.wfile.write(html)
             return
 
+        if self.path.startswith("/media/"):
+            rel = self.path.removeprefix("/media/").lstrip("/")
+            target = (OUTPUT_DIR / rel).resolve()
+            if OUTPUT_DIR.resolve() in target.parents and target.exists() and target.is_file():
+                data = target.read_bytes()
+                ctype = "video/mp4" if target.suffix.lower() == ".mp4" else "image/png"
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            self._send_json({"error": "Media not found"}, status=404)
+            return
+
         if self.path == "/api/status":
             pending = [
                 json.loads(p.read_text(encoding="utf-8"))
@@ -103,20 +121,47 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json(run_harness_audit())
             return
 
+        if self.path == "/api/algo-plan":
+            self._send_json(load_latest_plan() or compute_algo_strategy())
+            return
+
+        if self.path == "/api/tasks":
+            self._send_json({"tasks": load_tasks()})
+            return
+
         self._send_json({"error": "Not found"}, status=404)
 
     def do_POST(self) -> None:
         body = self._read_json()
 
         if self.path == "/api/run":
-            reels = run_pipeline(
-                count=1,
-                topic_override=body.get("topic"),
-                with_image=bool(body.get("with_image", False)),
-                with_mp4=bool(body.get("with_mp4", False)),
-                auto_approve=bool(body.get("auto_approve", False)),
-                language=body.get("language", "auto"),
-            )
+            def _exec_run() -> list[dict[str, Any]]:
+                reels = run_pipeline(
+                    count=1,
+                    topic_override=body.get("topic"),
+                    with_image=bool(body.get("with_image", False)),
+                    with_mp4=bool(body.get("with_mp4", False)),
+                    auto_approve=bool(body.get("auto_approve", False)),
+                    language=body.get("language", "auto"),
+                )
+                if body.get("task_id") and reels:
+                    r0 = reels[0]
+                    pub = r0.get("published_ig_id") or r0.get("instagram_post_id")
+                    err = r0.get("publish_error")
+                    summary = f"Reel #{r0['id']:03d} ({r0.get('script', {}).get('title', '')})"
+                    if pub:
+                        summary += f" -> Published IG ID {pub}"
+                    elif err:
+                        summary += f" -> Publish Error: {err}"
+                    update_task(int(body["task_id"]), "done" if not err else "failed", summary)
+                return reels
+
+            if body.get("async"):
+                threading.Thread(target=_exec_run, daemon=True).start()
+                self._send_json({"ok": True, "queued": True, "task_id": body.get("task_id")})
+                return
+
+            reels = _exec_run()
             self._send_json({"created": len(reels), "reels": reels})
             return
 
@@ -129,10 +174,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/meeting":
-            agent_name = body.get("agent", "Chief of Staff")
-            question = body.get("question", "Kya work chal raha hai aur kya schedule hai?")
-            reply = ask_agent_in_meeting(agent_name, question)
-            self._send_json({"agent": agent_name, "reply": reply, "agents": list(AGENT_ROLES.keys())})
+            question = body.get("question", "Kya work chal raha hai?")
+            participants = body.get("participants") or ["Ananya (HR)"]
+            focused_person = body.get("focused_person", "Ananya (HR)")
+            history = body.get("history") or []
+            res = handle_meet_message(question, participants=participants, focused_person=focused_person, history=history)
+            self._send_json(res)
             return
 
         if self.path == "/api/ab-test":
@@ -150,6 +197,31 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         if self.path == "/api/deconstruct":
             res = deconstruct_viral_reel(body.get("text") or "Replacing Excel & WhatsApp with Custom Web Apps")
+            self._send_json(res)
+            return
+
+        if self.path == "/api/algo-plan":
+            plan = compute_algo_strategy()
+            sync_windows_schedule(plan)
+            self._send_json(plan)
+            return
+
+        if self.path == "/api/set-slot":
+            time_24 = (body.get("time") or "18:30").strip()
+            post_type = "graphic" if body.get("type") == "graphic" else "reel"
+            plan = load_latest_plan() or compute_algo_strategy()
+            hh, mm = map(int, time_24.split(":"))
+            ampm = "AM" if hh < 12 else "PM"
+            h12 = hh % 12 or 12
+            label = f"{h12:02d}:{mm:02d} {ampm} IST"
+            plan["slots"] = [{"time": label, "type": post_type, "reason": "Custom time set by CEO Piyush."}]
+            PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+            synced = sync_windows_schedule(plan)
+            self._send_json({"ok": True, "plan": plan, "synced": synced})
+            return
+
+        if self.path == "/api/clone-style":
+            res = clone_creator_style(body.get("url") or "Fast-cut dark SaaS showcase with bold yellow 3-word captions")
             self._send_json(res)
             return
 
@@ -187,9 +259,51 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 import os
+import threading
+import time
+
+def _background_comment_poller() -> None:
+    """Poll @piyushshri253 comments & DMs every 90s and execute due Algo Plan slots."""
+    while True:
+        try:
+            if is_instagram_configured():
+                auto_reply_to_leads(dry_run=False)
+                auto_reply_dms(dry_run=False)
+                plan = load_latest_plan()
+                if plan:
+                    now = datetime.now()
+                    today = now.strftime("%Y-%m-%d")
+                    changed = False
+                    for slot in plan.get("slots", []):
+                        if slot.get("posted_date") == today:
+                            continue
+                        import re as _re
+                        m = _re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", slot.get("time", ""), _re.IGNORECASE)
+                        if not m:
+                            continue
+                        hh, mm = int(m.group(1)), int(m.group(2))
+                        ampm = (m.group(3) or "").upper()
+                        if ampm == "PM" and hh < 12:
+                            hh += 12
+                        elif ampm == "AM" and hh == 12:
+                            hh = 0
+                        diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
+                        if 0 <= diff_min <= 10:
+                            is_gfx = slot.get("type") == "graphic"
+                            run_pipeline(count=1, with_image=is_gfx, with_mp4=not is_gfx, auto_approve=True)
+                            slot["posted_date"] = today
+                            changed = True
+                    if changed:
+                        PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+        time.sleep(60)
+
 
 def serve_dashboard(host: str | None = None, port: int = 8765) -> None:
-    """Start the local or cloud Web Dashboard server."""
+    """Start the local or cloud Web Dashboard server + 90s IG Comment Auto-Replier."""
+    t = threading.Thread(target=_background_comment_poller, daemon=True)
+    t.start()
     bind_host = host or ("0.0.0.0" if os.getenv("PORT") else "127.0.0.1")
     server = ThreadingHTTPServer((bind_host, port), DashboardHandler)
     print(f"Social Media Agent Force Dashboard running at http://{bind_host}:{port}")

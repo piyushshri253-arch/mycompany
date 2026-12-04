@@ -1,0 +1,91 @@
+"""Agent 11: Reference Reel Style Cloner (yt-dlp + FFmpeg + Gemini Transcription & Style DNA)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+from typing import Any
+
+from src.config import KNOWLEDGE_DIR, OUTPUT_DIR
+from src.llm import call_llm_json, is_demo_mode
+
+STYLE_FILE = KNOWLEDGE_DIR / "editing_style.json"
+REF_DIR = OUTPUT_DIR / "styles"
+REF_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def load_editing_style() -> dict[str, Any]:
+    """Load saved creator editing style DNA, or return default."""
+    if STYLE_FILE.exists():
+        try:
+            return json.loads(STYLE_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "style_name": "Piyush Agency Rapid-Cut",
+        "cut_seconds": 1.6,
+        "caption_color": "&H0015CCFA",
+        "words_per_caption": 3,
+        "zoom_motion": True,
+        "notes": "Fast cuts, bold yellow kinetic captions, dark blurred studio backdrop.",
+    }
+
+
+def download_reference_reel(url: str) -> Path:
+    """Download a reference Instagram Reel or YouTube Short using yt-dlp."""
+    out_tpl = str(REF_DIR / "ref_%(id)s.%(ext)s")
+    proc = subprocess.run(
+        ["yt-dlp", "-f", "mp4/best", "-o", out_tpl, "--no-playlist", url],
+        capture_output=True, text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"yt-dlp download failed: {proc.stderr[:300]}")
+    files = sorted(REF_DIR.glob("ref_*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not files:
+        raise RuntimeError("Downloaded MP4 not found.")
+    return files[0]
+
+
+def clone_creator_style(url_or_description: str) -> dict[str, Any]:
+    """Download (if URL) + analyze creator editing style & save to knowledge/editing_style.json."""
+    video_path: Path | None = None
+    meta_info = url_or_description
+
+    if url_or_description.startswith("http"):
+        try:
+            video_path = download_reference_reel(url_or_description)
+            meta_info = f"Downloaded video: {video_path.name} from {url_or_description}"
+        except Exception as exc:
+            meta_info = f"Reference URL: {url_or_description} (download note: {exc})"
+
+    if is_demo_mode():
+        style = {
+            "style_name": "Cloned Creator Style",
+            "source": url_or_description,
+            "cut_seconds": 1.4,
+            "caption_color": "&H0015CCFA",
+            "words_per_caption": 3,
+            "zoom_motion": True,
+            "notes": f"Cloned fast-cut style from {meta_info}",
+        }
+        STYLE_FILE.write_text(json.dumps(style, indent=2), encoding="utf-8")
+        return style
+
+    prompt = f"""Analyze this creator reference for automated video editing:
+{meta_info}
+
+Generate a reusable Editing Style DNA config for FFmpeg + Motion Graphics.
+Return JSON with keys:
+- "style_name": string
+- "cut_seconds": number (e.g. 1.2 to 2.5)
+- "caption_color": string (ASS BGR hex like "&H0015CCFA" for yellow or "&H00FFFFFF" for white)
+- "words_per_caption": integer (2 to 4)
+- "zoom_motion": boolean
+- "notes": string (summary of pacing, transitions, and captions)"""
+    style = call_llm_json(prompt, system_role="You are the AI Video Style Cloner Agent.")
+    style["source"] = url_or_description
+    if video_path:
+        style["downloaded_file"] = str(video_path)
+    STYLE_FILE.write_text(json.dumps(style, indent=2, ensure_ascii=False), encoding="utf-8")
+    return style

@@ -515,21 +515,42 @@
       pulses.push({ orb, a: pts[0], b: pts[1], t: Math.random() });
     }
 
-    // Center Brand Brain Conference / Meeting Room (with 9 conference seats!)
+    // Center Conference Meeting Room (White Table + Projector Screen Stand + Spotlight Ring)
     const brainGroup = new THREE.Group();
     const confTable = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.55, 1.55, 0.12, 32),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.4 })
+      new THREE.BoxGeometry(3.1, 0.1, 1.7),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
     );
-    confTable.position.y = 0.68; brainGroup.add(confTable);
+    confTable.position.y = 0.72; confTable.castShadow = true; brainGroup.add(confTable);
+    [-1.2, 1.2].forEach(lx => {
+      const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 8), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+      tLeg.position.set(lx, 0.36, 0); brainGroup.add(tLeg);
+    });
+
+    // Projector / Whiteboard Presentation Screen at Front of Meeting Room
+    const projBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 1.45, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 0.25 })
+    );
+    projBoard.position.set(0, 1.65, -2.0); projBoard.castShadow = true; brainGroup.add(projBoard);
+    const projFrame = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(2.64, 1.49, 0.08)),
+      new THREE.LineBasicMaterial({ color: 0x1e293b })
+    );
+    projFrame.position.copy(projBoard.position); brainGroup.add(projFrame);
+    [-1.0, 1.0].forEach(px => {
+      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      stand.position.set(px, 0.8, -2.0); brainGroup.add(stand);
+    });
+
     const brainCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.5, 1),
+      new THREE.IcosahedronGeometry(0.28, 1),
       new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0xd946ef, emissiveIntensity: 0.75, wireframe: true })
     );
-    brainCore.position.y = 1.45;
+    brainCore.position.set(0, 1.05, 0);
     brainGroup.add(brainCore);
 
-    // Glowing Spotlight Ring for whichever agent is currently answering Sir
+    // Glowing Spotlight Ring for whichever agent is currently presenting
     const speakerRing = new THREE.Mesh(
       new THREE.RingGeometry(0.35, 0.55, 24),
       new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide })
@@ -539,7 +560,7 @@
     speakerRing.visible = false;
     scene.add(speakerRing);
 
-    addLabel(brainGroup, '🏢 Meeting Room & Brain', 'Click Call Meeting', 'meeting');
+    addLabel(brainGroup, '🏢 Meeting Room & Whiteboard', 'Click Call Meeting', 'meeting');
     scene.add(brainGroup);
 
     // Founder / CEO Cabin (Piyush)
@@ -588,13 +609,21 @@
     const meetingSeats = {};
     const lunchSeats = {};
     const agentNameToKey = {
+      'Ananya (HR)': 'chief',
       'Chief of Staff': 'chief',
+      'Ayush (Research)': 'trend',
       'Deep Researcher': 'trend',
       'Trend Scout': 'trend',
+      'Riya (Rivals)': 'spy',
       'Competitor Spy': 'spy',
+      'Kabir (Scripts)': 'script',
       'Script Writer': 'script',
+      'Vikram (Editor)': 'mp4',
       'Video Studio': 'mp4',
+      'Rohan (Voice)': 'clip',
+      'Meera (Sales)': 'sales',
       'Sales & DM Closer': 'sales',
+      'Arjun (Publish)': 'pub',
       'Auto-Publisher': 'pub',
     };
 
@@ -647,11 +676,15 @@
     window.callMeetingRoom = () => {
       officeMode = 'meeting';
       activeWalk = null;
-      activeSpeakerKey = null;
-      speakerRing.visible = false;
+      activeSpeakerKey = 'chief';
+      speakerRing.visible = true;
       Object.values(agentsByKey).forEach(a => {
         a.packet.visible = false;
-        a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">Joining Meeting...</span>`;
+        if (a.key === 'chief') {
+          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">In Google Meet</span>`;
+        } else {
+          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#94a3b8;">At Desk</span>`;
+        }
       });
       targetCam = new THREE.Vector3(0, 8.2, 9.5);
       window.openDrawer('meeting');
@@ -663,9 +696,9 @@
       activeSpeakerKey = agentNameToKey[agentName] || 'chief';
       Object.values(agentsByKey).forEach(a => {
         if (a.key === activeSpeakerKey) {
-          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#facc15;">🗣️ Answering Sir...</span>`;
-        } else if (officeMode === 'meeting') {
-          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#93c5fd;">In Meeting</span>`;
+          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#facc15;">🗣️ Speaking...</span>`;
+        } else if (officeMode === 'meeting' && window.meetParticipants && window.meetParticipants.some(p => agentNameToKey[p] === a.key)) {
+          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">In Google Meet</span>`;
         }
       });
     };
@@ -737,22 +770,29 @@
           }
         });
       } else if (officeMode === 'meeting') {
+        const presenterSpot = new THREE.Vector3(1.55, 0, -1.65);
+        const joinedKeys = new Set((window.meetParticipants || ['Ananya (HR)']).map(p => agentNameToKey[p]).filter(Boolean));
         animatedBots.forEach(b => {
+          if (!joinedKeys.has(b.key)) {
+            if (walkActorTowards(b, b.home, t)) b.actor.rotation.set(0, 0, 0);
+            return;
+          }
           const seat = meetingSeats[b.key];
           const isSpeaker = b.key === activeSpeakerKey;
-          const targetPos = isSpeaker ? seat.clone().multiplyScalar(0.82) : seat;
+          const targetPos = isSpeaker ? presenterSpot : seat;
           const arrived = walkActorTowards(b, targetPos, t);
           if (arrived) {
-            b.actor.lookAt(0, 0, 0);
+            b.actor.lookAt(0, 0, isSpeaker ? 1.5 : 0);
             if (isSpeaker) {
-              b.actor.position.y = 0.14 + Math.abs(Math.sin(t * 6)) * 0.06;
-              b.armR.rotation.x = -1.1 + Math.sin(t * 8) * 0.25;
-              b.armL.rotation.x = -0.5;
+              b.actor.position.y = 0.08 + Math.abs(Math.sin(t * 5)) * 0.04;
+              b.armL.rotation.z = 0.75 + Math.sin(t * 4) * 0.15;
+              b.armR.rotation.x = -0.7 + Math.sin(t * 6) * 0.2;
               speakerRing.visible = true;
               speakerRing.position.set(b.actor.position.x, 0.04, b.actor.position.z);
             } else {
               b.actor.position.y = 0;
-              b.armL.rotation.x = -0.25; b.armR.rotation.x = -0.25;
+              b.armL.rotation.z = 0;
+              b.armL.rotation.x = -0.3; b.armR.rotation.x = -0.3;
             }
           }
         });
@@ -823,6 +863,10 @@
   <script>
     let cachedStatus = null;
     let voiceReplyEnabled = true;
+    let meetingHistory = [];
+    window.meetParticipants = ['Ananya (HR)'];
+    let focusedPerson = 'Ananya (HR)';
+    let currentMeetSpeaker = 'Ananya (HR)';
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -849,7 +893,7 @@
       document.getElementById('statsTag').textContent = `${cachedStatus.approved_count} Auto-Approved`;
     }
 
-    async function runPipeline(autoMode, isGraphic = false) {
+    async function runPipeline(autoMode, isGraphic = false, taskId = null) {
       const btn = isGraphic ? document.getElementById('gfxBtn') : document.getElementById('autoBtn');
       btn.disabled = true; btn.textContent = '⏳ Creating & Publishing...';
       try {
@@ -862,10 +906,21 @@
             with_image: isGraphic,
             with_mp4: !isGraphic,
             auto_approve: autoMode,
-            language
+            language,
+            task_id: taskId,
+            async: true
           })
         });
         const data = await res.json();
+        if (data.queued) {
+          showToast('🚀 Fast render + IG live publish background mein start ho gaya!');
+          const poller = setInterval(async () => {
+            await loadStatus();
+            if (typeof refreshMeetTasks === 'function') await refreshMeetTasks();
+          }, 5000);
+          setTimeout(() => clearInterval(poller), 45000);
+          return;
+        }
         const r = (data.reels || [])[0] || {};
         if (r.published_ig_id) {
           showToast(`Published Live to @piyushshri253! (ID: ${r.published_ig_id})`);
@@ -889,37 +944,55 @@
       d.classList.add('open');
 
       if (mode === 'reels') {
-        title.textContent = '📂 Auto-Approved & Pending Reels';
+        title.textContent = '📂 Reels & Media Preview';
         const all = [...(cachedStatus.approved || []), ...(cachedStatus.pending || [])].reverse();
-        body.innerHTML = all.map(r => `
+        body.innerHTML = all.map(r => {
+          const mp4Rel = r.mp4_video ? r.mp4_video.split('output')[1].replace(/\\/g, '/') : '';
+          const imgRel = r.cover_image ? r.cover_image.split('output')[1].replace(/\\/g, '/') : '';
+          return `
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong>Reel #${String(r.id).padStart(3,'0')}: ${r.script.title}</strong>
               <span class="tag">${r.status.toUpperCase()}</span>
             </div>
             <div style="font-size:11px;color:var(--lavender);margin-top:4px;">Score ${r.review.score}/10 ${r.mp4_video ? '• 🎬 MP4 Ready' : ''}</div>
+            ${mp4Rel ? `<video controls style="width:100%;max-height:320px;border-radius:10px;margin:10px 0;background:#000;" src="/media${mp4Rel}"></video>` : ''}
+            ${imgRel ? `<img style="width:100%;border-radius:10px;margin:10px 0;" src="/media${imgRel}" />` : ''}
             <div class="hook-box"><strong>Hook:</strong> ${r.script.hook}</div>
             <button class="btn ghost" onclick="runAB(${r.id})">🧪 A/B Variants</button>
             <div id="ab-${r.id}" style="margin-top:8px;"></div>
-          </div>`).join('') || '<div class="card">No reels yet.</div>';
+          </div>`;
+        }).join('') || '<div class="card">No reels yet.</div>';
       } else if (mode === 'meeting') {
-        title.textContent = '🎙️ Voice & Text Agent Meeting';
-        const agents = ['Chief of Staff', 'Deep Researcher', 'Trend Scout', 'Competitor Spy', 'Script Writer', 'Video Studio', 'Sales & DM Closer', 'Auto-Publisher'];
+        title.textContent = '📹 Google Meet — Piyush Agency Call';
         body.innerHTML = `
           <div class="card">
-            <strong>Kis Agent se baat karni hai?</strong>
-            <select id="mAgent" class="field" style="margin-top:8px;">${agents.map(a => `<option value="${a}">${a}</option>`).join('')}</select>
-            <input id="mQ" class="field" value="Kya work chal raha hai aur aage ka schedule kya hai?" />
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong>👥 In Call (<span id="meetCount">${window.meetParticipants.length + 1}</span>)</strong>
+              <span style="font-size:11px;color:var(--mint);">Talking to: <b id="focusTag">${focusedPerson}</b></span>
+            </div>
+            <div id="meetGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-bottom:10px;"></div>
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">
+              💡 HR se bolein: <i>"Kabir aur Vikram ko bulao"</i> ya <i>"poori team join karwao"</i> — ya kisi tile par click karke direct baat karein.
+            </div>
+            <input id="mQ" class="field" placeholder="e.g. HR, Kabir ko bulao / Vikram urgent reel banao / Maine kya task diya tha?" />
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button id="micBtn" class="btn" onclick="startVoiceInput()">🎤 Speak (Mic)</button>
+              <button id="micBtn" class="btn" onclick="startVoiceInput()">🎤 Speak</button>
               <button class="btn ghost" onclick="askMeeting()">Send</button>
-              <button class="btn ghost" onclick="window.endMeetingRoom(); closeDrawer();">Dismiss Team</button>
+              <button class="btn ghost" onclick="askQuick('Maine kya task diya tha? Real time report do')">📋 Task Report</button>
+              <button class="btn ghost" onclick="window.endMeetingRoom(); closeDrawer();">Leave Call</button>
               <label style="font-size:11px;color:var(--lavender);display:flex;align-items:center;gap:4px;">
-                <input type="checkbox" checked onchange="voiceReplyEnabled = this.checked" /> 🔊 Voice Reply
+                <input type="checkbox" checked onchange="voiceReplyEnabled = this.checked" /> 🔊 Voice
               </label>
             </div>
-            <pre id="mOut" class="out" style="margin-top:10px;">🎤 Speak dabayein ya Send click karein...</pre>
+            <pre id="mOut" class="out" style="margin-top:10px;">Ananya (HR): Namaste Sir! Meeting ready hai. Kis member ya team ko join karwana hai?</pre>
+          </div>
+          <div class="card">
+            <strong>📋 Real-Time Assigned Tasks Report</strong>
+            <div id="mTasks" style="margin-top:8px;font-size:12px;color:#cbd5e1;">Loading tasks...</div>
           </div>`;
+        renderMeetGrid();
+        refreshMeetTasks();
       } else if (mode === 'sales') {
         title.textContent = '💼 Sales Pitch & IG Lead Closer';
         body.innerHTML = `
@@ -954,12 +1027,26 @@
         const d = await (await fetch('/api/signals')).json();
         document.getElementById('sigFeed').innerHTML = d.signals.map(s => `<div class="card"><span class="tag">${s.source}</span><div style="margin-top:6px;font-weight:600;">${s.title}</div></div>`).join('');
       } else if (mode === 'agenda') {
-        title.textContent = '📅 7-Day Content Agenda';
-        const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-        body.innerHTML = days.map((d, i) => {
-          const r = (cachedStatus.approved || [])[i];
-          return `<div class="card"><strong>${d} • 09:00 AM</strong><div style="color:var(--lavender);margin-top:4px;">${r ? `Reel #${String(r.id).padStart(3,'0')}: ${r.script.title} ✅` : 'Auto-Pilot Scheduled ⚡'}</div></div>`;
-        }).join('');
+        title.textContent = '📊 Algo Strategist & Weekly Agenda';
+        body.innerHTML = 'Checking @piyushshri253 & Instagram algorithm...';
+        const plan = await (await fetch('/api/algo-plan')).json();
+        const slotsHtml = (plan.slots || []).map(s => `<div class="hook-box"><strong>${s.time} • ${s.type.toUpperCase()}</strong><br>${s.reason}</div>`).join('');
+        body.innerHTML = `
+          <div class="card">
+            <strong>Today's Algo Plan (${plan.day || 'Today'})</strong>
+            <div style="color:var(--lavender);margin:6px 0;">Reels: <strong>${plan.reels_per_day}</strong> • Graphics: <strong>${plan.graphics_per_day}</strong></div>
+            <div style="font-size:12px;color:var(--lavender);">${plan.algo_notes || ''}</div>
+            ${slotsHtml}
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center;">
+              <input id="slotTime" type="time" class="field" style="width:130px;margin:0;" value="18:30" />
+              <select id="slotType" class="field" style="width:110px;margin:0;">
+                <option value="reel">Reel MP4</option>
+                <option value="graphic">Graphic</option>
+              </select>
+              <button class="btn" onclick="saveSlot()">⏰ Set Time</button>
+              <button class="btn ghost" onclick="refreshAlgo()">🔄 Auto Algo</button>
+            </div>
+          </div>`;
       } else if (mode === 'audit') {
         title.textContent = '🛡️ ECC Harness Audit';
         const data = await (await fetch('/api/audit')).json();
@@ -968,8 +1055,15 @@
         title.textContent = '🧠 Brand Brain (@piyushshri253)';
         body.innerHTML = `<div class="card"><strong>Piyush Web Apps</strong><p style="color:var(--lavender);margin-top:6px;">Email: piyushshri253@gmail.com<br>Phone: +91 9205876880<br>11 Knowledge Files Active</p></div>`;
       } else if (mode === 'studio') {
-        title.textContent = '🎬 3D Video Studio';
-        body.innerHTML = `<div class="card"><strong>Gemini TTS + FFmpeg 1080x1920</strong><br><button class="btn" style="margin-top:10px;" onclick="runPipeline(true)">⚡ Run Auto-Pilot Now</button></div>`;
+        title.textContent = '🎬 3D Video Studio & Style Cloner';
+        body.innerHTML = `
+          <div class="card">
+            <strong>Clone Creator Editing Style (yt-dlp + FFmpeg)</strong>
+            <input id="styleUrl" class="field" style="margin-top:8px;" placeholder="Paste Instagram Reel / YouTube Short URL" />
+            <button class="btn" onclick="cloneStyle()">🎬 Download &amp; Clone Style</button>
+            <pre id="styleOut" class="out" style="margin-top:10px;">Style DNA saved to knowledge/editing_style.json</pre>
+          </div>
+          <div class="card"><strong>Word-by-Word Captions + Rapid-Cut MP4</strong><br><button class="btn" style="margin-top:10px;" onclick="runPipeline(true, false)">🚀 Post Reel Now</button></div>`;
       } else if (mode === 'access') {
         title.textContent = '🔑 @piyushshri253 Connection';
         body.innerHTML = `<div class="card"><strong>Live Status</strong><p style="color:var(--lavender);margin-top:6px;">• Instagram API: <strong>${cachedStatus.ig_configured ? 'Connected ✅ (17841426559435418)' : 'Token Needed'}</strong><br>• Cloudinary: <strong>doirgvizk / agentcloud ✅</strong></p></div>`;
@@ -993,47 +1087,120 @@
       rec.start();
     }
 
+    function renderMeetGrid() {
+      const grid = document.getElementById('meetGrid');
+      const cnt = document.getElementById('meetCount');
+      const ft = document.getElementById('focusTag');
+      if (!grid) return;
+      if (cnt) cnt.textContent = window.meetParticipants.length + 1;
+      if (ft) ft.textContent = focusedPerson;
+
+      const ceoTile = `<div style="background:rgba(30,41,59,0.85);border:2px solid #6366f1;border-radius:10px;padding:8px;text-align:center;">
+        <div style="font-size:20px;">🧑‍💼</div>
+        <div style="font-size:11px;font-weight:700;color:#fff;">Piyush (CEO)</div>
+        <div style="font-size:10px;color:#93c5fd;">Host</div>
+      </div>`;
+
+      const memberTiles = window.meetParticipants.map(p => {
+        const isSpeaking = p === currentMeetSpeaker;
+        const isFocused = p === focusedPerson;
+        const border = isSpeaking ? '2px solid #4ade80;box-shadow:0 0 12px rgba(74,222,128,0.45)' : (isFocused ? '2px solid #38bdf8' : '1px solid rgba(148,163,184,0.28)');
+        const sub = isSpeaking ? '<span style="color:#4ade80;">🗣️ Speaking</span>' : (isFocused ? '<span style="color:#38bdf8;">🎯 Focused</span>' : '<span style="color:#94a3b8;">Listening</span>');
+        return `<div onclick="focusMeetMember('${p}')" style="cursor:pointer;background:rgba(15,23,42,0.9);border:${border};border-radius:10px;padding:8px;text-align:center;">
+          <div style="font-size:20px;">${p.includes('HR') ? '👩‍💼' : '🤖'}</div>
+          <div style="font-size:11px;font-weight:700;color:#f8fafc;">${p}</div>
+          <div style="font-size:10px;">${sub}</div>
+        </div>`;
+      }).join('');
+      grid.innerHTML = ceoTile + memberTiles;
+    }
+
+    function focusMeetMember(name) {
+      focusedPerson = name;
+      currentMeetSpeaker = name;
+      renderMeetGrid();
+      if (window.highlightSpeaker) window.highlightSpeaker(name);
+      showToast(`Ab aap directly ${name} se baat kar rahe hain`);
+    }
+
+    function renderTasksList(tasks) {
+      const el = document.getElementById('mTasks');
+      if (!el) return;
+      if (!tasks || !tasks.length) { el.innerHTML = 'Abhi koi task assign nahi hua hai.'; return; }
+      el.innerHTML = tasks.slice().reverse().slice(0, 6).map(t => {
+        const badgeColor = t.status === 'done' ? '#4ade80' : (t.status === 'running' ? '#facc15' : '#38bdf8');
+        return `<div style="padding:6px 8px;border-left:3px solid ${badgeColor};background:rgba(15,23,42,0.65);border-radius:6px;margin-bottom:6px;">
+          <div><b>#${t.id}</b> <span style="color:${badgeColor};text-transform:uppercase;font-size:10px;">[${t.status}]</span> • <b>${t.assigned_to}</b></div>
+          <div style="color:#e2e8f0;margin-top:2px;">${t.task}</div>
+          ${t.result ? `<div style="color:#86efac;font-size:11px;margin-top:2px;">✅ ${t.result}</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    async function refreshMeetTasks() {
+      try {
+        const d = await (await fetch('/api/tasks')).json();
+        renderTasksList(d.tasks || []);
+      } catch (e) {}
+    }
+
+    function askQuick(txt) {
+      const el = document.getElementById('mQ');
+      if (el) { el.value = txt; askMeeting(); }
+    }
+
     async function askMeeting() {
-      const agent = document.getElementById('mAgent').value;
-      const question = document.getElementById('mQ').value.trim();
-      const q = question.toLowerCase();
-      if (window.highlightSpeaker) window.highlightSpeaker(agent);
+      const qEl = document.getElementById('mQ');
+      const question = qEl.value.trim();
+      if (!question) return;
+      qEl.value = '';
+      meetingHistory.push({ role: '🧑‍💼 Sir', text: question });
 
-      // Voice/Text Action Triggers directly inside the 3D Office
-      if (q.includes('graphic') || q.includes('photo') || q.includes('image')) {
-        if (q.includes('post') || q.includes('bna') || q.includes('create') || q.includes('dal')) {
-          document.getElementById('mOut').textContent = '🎨 Graphic create karke @piyushshri253 par post kar raha hoon...';
-          speakText('Ji Sir, turant research karke graphic bana raha hoon aur Instagram par post kar raha hoon.');
-          await runPipeline(true, true);
-          return;
-        }
-      }
-      if (q.includes('reel') || q.includes('video')) {
-        if (q.includes('post') || q.includes('bna') || q.includes('create') || q.includes('dal') || q.includes('upload')) {
-          document.getElementById('mOut').textContent = '🚀 Reel MP4 create karke @piyushshri253 par post kar raha hoon...';
-          speakText('Ji Sir, turant research karke MP4 Reel bana raha hoon aur Instagram par publish kar raha hoon.');
-          await runPipeline(true, false);
-          return;
-        }
-      }
-      if (q.includes('deep research') || (q.includes('research') && (q.includes('kro') || q.includes('karo') || q.includes('btao')))) {
-        document.getElementById('mOut').textContent = '🔍 Deep Researcher live trends scan kar raha hai...';
-        const dr = await (await fetch('/api/deep-research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ query: question }) })).json();
-        document.getElementById('mOut').textContent = dr.report;
-        speakText('Sir, Deep Research report ready hai. Top ideas screen par dikh rahe hain.');
-        return;
-      }
+      document.getElementById('mOut').textContent = `${focusedPerson} listening & checking real-time state...`;
+      const r = await fetch('/api/meeting', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          question,
+          participants: window.meetParticipants,
+          focused_person: focusedPerson,
+          history: meetingHistory
+        })
+      });
+      const resData = await r.json();
+      window.meetParticipants = resData.participants || window.meetParticipants;
+      focusedPerson = resData.focused_person || focusedPerson;
+      currentMeetSpeaker = resData.speaker || focusedPerson;
 
-      document.getElementById('mOut').textContent = `${agent} standing up & reporting...`;
-      const r = await fetch('/api/meeting', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ agent, question }) });
-      const reply = (await r.json()).reply;
-      document.getElementById('mOut').textContent = reply;
+      if (window.highlightSpeaker) window.highlightSpeaker(currentMeetSpeaker);
+      renderMeetGrid();
+      renderTasksList(resData.tasks || []);
+
+      const reply = resData.reply;
+      meetingHistory.push({ role: currentMeetSpeaker, text: reply });
+      document.getElementById('mOut').textContent = meetingHistory.slice(-6).map(m => `${m.role}: ${m.text}`).join('\n\n');
       speakText(reply);
+
+      if (resData.action === 'show_media') {
+        await openDrawer('reels');
+      } else if (resData.action === 'post_reel') {
+        await runPipeline(true, false, resData.task_id);
+        await refreshMeetTasks();
+      } else if (resData.action === 'post_graphic') {
+        await runPipeline(true, true, resData.task_id);
+        await refreshMeetTasks();
+      } else if (resData.action === 'run_algo') {
+        await refreshAlgo();
+      } else if (resData.action === 'deep_research') {
+        await openDrawer('signals');
+      }
     }
 
     async function runAB(id) { const box = document.getElementById('ab-' + id); box.innerHTML = 'Generating...'; const d = await (await fetch('/api/ab-test', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) })).json(); box.innerHTML = (d.variants || []).map(v => `<div class="hook-box"><strong>${v.name}</strong> (${v.color_theme})<br>${v.hook}</div>`).join(''); }
     async function runDeepRes() { const query = document.getElementById('drQ').value.trim(); document.getElementById('drOut').textContent = 'Researching IG/Web, HN, Reddit, Dev.to & Rivals...'; const d = await (await fetch('/api/deep-research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ query }) })).json(); document.getElementById('drOut').textContent = d.report; }
     async function runDeconstruct() { const text = document.getElementById('drQ').value.trim() || 'Replacing Excel & WhatsApp with Custom Web Apps'; document.getElementById('drOut').textContent = 'Deconstructing viral structure into 5-card storyboard...'; const d = await (await fetch('/api/deconstruct', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text }) })).json(); document.getElementById('drOut').textContent = `HOOK: ${d.extracted_hook}\nWHY IT WORKS: ${d.why_it_works}\n\n` + (d.storyboard || []).map(c => `[${c.card}] ${c.text}\n   Visual: ${c.visual}`).join('\n'); }
+    async function refreshAlgo() { await fetch('/api/algo-plan', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' }); openDrawer('agenda'); }
+    async function saveSlot() { const time = document.getElementById('slotTime').value; const type = document.getElementById('slotType').value; await fetch('/api/set-slot', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ time, type }) }); showToast(`Scheduled ${type} at ${time}!`); openDrawer('agenda'); }
+    async function cloneStyle() { const url = document.getElementById('styleUrl').value.trim(); document.getElementById('styleOut').textContent = 'Downloading & cloning style via yt-dlp...'; const d = await (await fetch('/api/clone-style', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ url }) })).json(); document.getElementById('styleOut').textContent = `Style: ${d.style_name}\nWords/Caption: ${d.words_per_caption}\nNotes: ${d.notes}`; }
     async function genPitch() { const target = document.getElementById('pTarget').value.trim() || 'Dental Clinic'; document.getElementById('pOut').textContent = 'Generating...'; const r = await fetch('/api/sales-pitch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ target }) }); document.getElementById('pOut').textContent = (await r.json()).reply; }
     async function genLead() { const message = document.getElementById('lMsg').value.trim() || 'WEB'; document.getElementById('lOut').textContent = 'Generating...'; const r = await fetch('/api/lead-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message }) }); document.getElementById('lOut').textContent = (await r.json()).reply; }
     async function scanComments() { document.getElementById('lOut').textContent = 'Scanning...'; const d = await (await fetch('/api/auto-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ live: false }) })).json(); document.getElementById('lOut').textContent = d.ok ? (d.items.length ? d.items.map(i => `@${i.username}: ${i.comment}\n-> ${i.reply}`).join('\n\n') : 'No unanswered comments.') : ('Error: ' + d.error); }
