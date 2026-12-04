@@ -202,70 +202,70 @@ def _render_scene_overlay(
     caption_chunk: str,
     progress_ratio: float,
     out_png: Path,
+    scene_idx: int = 0,
 ) -> None:
-    """Render a transparent 1080x1920 RGBA overlay matching the theme, scene card, and live caption."""
+    """Render Faceless Shorts style overlay: sleek 3D tilted scene card + large outlined 3-word captions."""
+    from src.agents.media_generator import _perspective_coeffs
+
     img = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
     f_badge = _load_font(26, bold=True)
     f_title = _load_font(44, bold=True)
-    f_metric = _load_font(34, bold=True)
-    f_cap = _load_font(42, bold=True)
+    f_metric = _load_font(36, bold=True)
+    f_cap = _load_font(66, bold=True)
 
-    # Top progress bar
-    draw.rectangle([60, 110, 1020, 120], fill=(255, 255, 255, 65))
-    fill_w = int(60 + (960 * max(0.05, min(1.0, progress_ratio))))
-    draw.rectangle([60, 110, fill_w, 120], fill=(*theme["accent"], 245))
+    # Sleek top progress bar
+    draw.rectangle([50, 95, 1030, 104], fill=(255, 255, 255, 55))
+    fill_w = int(50 + (980 * max(0.05, min(1.0, progress_ratio))))
+    draw.rectangle([50, 95, fill_w, 104], fill=(*theme["accent"], 250))
 
-    # Extract scene-specific card content (strictly matched to spoken script)
-    badge = (scene.get("card_badge") or "KEY INSIGHT").upper()[:24]
-    title = (scene.get("card_title") or scene.get("on_screen_text") or "Custom Web App")[:46]
-    metric = (scene.get("card_metric") or "")[:32]
-    layout = theme["layout"]
+    # Build a crisp flat card (820x340) and warp it in 3D perspective (alternating tilt per scene!)
+    badge = (scene.get("card_badge") or "KEY INSIGHT").upper()[:22]
+    title = (scene.get("card_title") or scene.get("on_screen_text") or "Custom Web App")[:42]
+    metric = (scene.get("card_metric") or "")[:30]
 
-    # Card coordinates vary per visual theme so each reel design looks distinct
-    if layout in ("top_banner", "terminal"):
-        cx0, cy0, cx1, cy1 = 70, 210, 1010, 560
-    elif layout in ("toast", "light_card"):
-        cx0, cy0, cx1, cy1 = 80, 1020, 1000, 1340
-    else:
-        cx0, cy0, cx1, cy1 = 75, 240, 1005, 590
+    cw, ch = 840, 330
+    card = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(card)
+    cd.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=30, fill=theme["card_bg"], outline=(*theme["accent"], 245), width=5)
+    cd.rounded_rectangle([28, 26, 340, 74], radius=14, fill=(*theme["accent"], 245))
+    badge_fg = (12, 16, 28) if theme["accent"] != (99, 102, 241) else (255, 255, 255)
+    cd.text((48, 34), badge, fill=badge_fg, font=f_badge)
 
-    # Soft shadow + themed card
-    draw.rounded_rectangle([cx0 + 10, cy0 + 12, cx1 + 10, cy1 + 12], radius=28, fill=(0, 0, 0, 140))
-    draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=26, fill=theme["card_bg"], outline=(*theme["accent"], 235), width=4)
-
-    if layout == "terminal":
-        for i, col in enumerate(((239, 68, 68), (245, 158, 11), (34, 197, 94))):
-            draw.ellipse([cx0 + 28 + i * 30, cy0 + 24, cx0 + 46 + i * 30, cy0 + 42], fill=col)
-        draw.text((cx0 + 135, cy0 + 20), f"$ {badge.lower()}", fill=theme["accent"], font=f_badge)
-        ty = cy0 + 78
-    else:
-        draw.rounded_rectangle([cx0 + 28, cy0 + 26, cx0 + 340, cy0 + 72], radius=14, fill=(*theme["accent"], 235))
-        badge_fg = (12, 16, 28) if theme["accent"] != (99, 102, 241) else (255, 255, 255)
-        draw.text((cx0 + 46, cy0 + 34), badge, fill=badge_fg, font=f_badge)
-        ty = cy0 + 96
-
+    ty = 96
     for line in textwrap.wrap(title, width=26)[:2]:
-        draw.text((cx0 + 32, ty), line, fill=theme["text_main"], font=f_title)
+        cd.text((32, ty), line, fill=theme["text_main"], font=f_title)
         ty += 56
-
     if metric:
-        draw.text((cx0 + 32, ty + 14), metric, fill=theme["accent"], font=f_metric)
+        cd.text((32, ty + 16), metric, fill=theme["accent"], font=f_metric)
 
-    # Live synced bold caption pill at lower third (matches exact words spoken at this timestamp)
+    # Diagonal glass specular shine on card
+    cd.polygon([(0, 0), (260, 0), (110, ch), (0, ch)], fill=(255, 255, 255, 20))
+
+    src_quad = [(0.0, 0.0), (float(cw), 0.0), (float(cw), float(ch)), (0.0, float(ch))]
+    dst_quad = (
+        [(110.0, 220.0), (965.0, 185.0), (975.0, 540.0), (100.0, 515.0)]
+        if scene_idx % 2 == 0
+        else [(115.0, 185.0), (970.0, 220.0), (980.0, 515.0), (105.0, 540.0)]
+    )
+    coeffs = _perspective_coeffs(src_quad, dst_quad)
+    warped = card.transform((1080, 1920), Image.Transform.PERSPECTIVE, coeffs, resample=Image.Resampling.BICUBIC)
+    img = Image.alpha_composite(img, warped)
+    draw = ImageDraw.Draw(img)
+
+    # Large 3-word kinetic Hormozi/Faceless Shorts captions with thick black outline + accent highlight
     if caption_chunk:
-        cap_lines = textwrap.wrap(caption_chunk.upper(), width=24)[:2]
-        line_h = 54
-        box_h = 44 + len(cap_lines) * line_h
-        by0 = 1480 - (box_h // 2)
-        by1 = by0 + box_h
-        draw.rounded_rectangle([68, by0, 1012, by1], radius=24, fill=theme["cap_bg"], outline=(*theme["accent"], 200), width=3)
-        cy = by0 + 22
-        for cl in cap_lines:
-            bb = draw.textbbox((0, 0), cl, font=f_cap)
-            draw.text(((1080 - (bb[2] - bb[0])) // 2, cy), cl, fill=theme["cap_fg"], font=f_cap)
-            cy += line_h
+        words = caption_chunk.upper().split()
+        lines = textwrap.wrap(" ".join(words), width=16)[:2]
+        cy = 1360
+        for l_idx, cl in enumerate(lines):
+            bb = draw.textbbox((0, 0), cl, font=f_cap, stroke_width=8)
+            tw = bb[2] - bb[0]
+            tx = (1080 - tw) // 2
+            col = theme["cap_fg"] if (l_idx == len(lines) - 1) else (255, 255, 255)
+            draw.text((tx, cy), cl, fill=col, font=f_cap, stroke_width=8, stroke_fill=(8, 10, 18))
+            cy += 82
 
     img.save(out_png)
 
@@ -372,18 +372,18 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     # 3. Render phrase-synced transparent PNG overlays across EVERY scene's exact timestamp
     overlay_items: list[tuple[Path, float, float]] = []
     ov_idx = 0
-    for scene, t0, t1 in scene_timings:
+    for s_idx, (scene, t0, t1) in enumerate(scene_timings):
         words = [w for w in (scene.get("spoken") or "").split() if w.strip()]
         if not words:
             words = [scene.get("on_screen_text") or "Custom Web App"]
-        chunk_size = 5
+        chunk_size = 3
         chunks = [" ".join(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
         chunk_dur = (t1 - t0) / max(1, len(chunks))
         for c_i, chunk_text in enumerate(chunks):
             c0 = t0 + c_i * chunk_dur
             c1 = t0 + (c_i + 1) * chunk_dur
             ov_path = work_dir / f"ov_{ov_idx:03d}.png"
-            _render_scene_overlay(theme, scene, chunk_text, c1 / total_dur, ov_path)
+            _render_scene_overlay(theme, scene, chunk_text, c1 / total_dur, ov_path, scene_idx=s_idx)
             overlay_items.append((ov_path, c0, c1))
             ov_idx += 1
 
