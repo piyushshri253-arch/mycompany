@@ -141,7 +141,18 @@ def _generate_scene_audio(spoken_text: str, out_mp3: Path, language: str = "hing
 
 
 def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[Path]) -> Path | None:
-    """Pick or dynamically fetch a distinct 1080x1920 B-roll clip matching the scene query."""
+    """Pick or dynamically fetch a distinct vertical B-roll clip matching the scene query."""
+    import os as _os
+    cloud_dir = OUTPUT_DIR / "broll_cloud"
+    if _os.getenv("RENDER") and cloud_dir.exists():
+        cloud_pool = sorted(p for p in cloud_dir.glob("*.mp4") if p.stat().st_size > 20_000)
+        if cloud_pool:
+            unused = [p for p in cloud_pool if p not in used_clips]
+            candidates = unused if unused else cloud_pool
+            chosen = candidates[(reel_id + scene_idx) % len(candidates)]
+            used_clips.add(chosen)
+            return chosen
+
     broll_dir = OUTPUT_DIR / "broll"
     broll_dir.mkdir(parents=True, exist_ok=True)
     ffmpeg = _find_bin("ffmpeg")
@@ -368,14 +379,14 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         max_offset = max(0.0, src_dur - seg_dur - 0.5)
         offset = ((reel_id * 2.3 + idx * 3.1) % max_offset) if max_offset > 1.0 else 0.0
 
-        vf_base = f"scale={target_w}:{target_h}:force_original_aspect_ratio=increase,crop={target_w}:{target_h}"
+        filter_seg = "[0:v][1:v]overlay=0:0[v]" if is_cloud_free else f"[0:v]scale={target_w}:{target_h}:force_original_aspect_ratio=increase,crop={target_w}:{target_h}[b];[b][1:v]overlay=0:0[v]"
         x264_low_ram = ["-threads", "1", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-x264-params", "rc-lookahead=5:bframes=0", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out)]
         if clip_src and clip_src.exists():
             cmd_seg = [
                 ffmpeg, "-y", "-ss", f"{offset:.2f}", "-stream_loop", "-1", "-i", str(clip_src),
                 "-i", str(ov_path),
                 "-t", f"{seg_dur:.2f}", "-r", "24" if is_cloud_free else "30",
-                "-filter_complex", f"[0:v]{vf_base}[b];[b][1:v]overlay=0:0[v]",
+                "-filter_complex", filter_seg,
                 "-map", "[v]", *x264_low_ram,
             ]
         else:
