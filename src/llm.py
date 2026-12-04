@@ -63,6 +63,10 @@ def call_llm(prompt: str, system_role: str = "") -> str:
     if is_demo_mode():
         raise RuntimeError("LLM called in demo mode")
 
+    # On Render/cloud where Gemini blocks datacenter IPs, use Groq directly if configured
+    if os.getenv("RENDER") and GROQ_API_KEY:
+        return _call_groq(prompt, system_role=system_role)
+
     last_err: Exception | None = None
     if GEMINI_API_KEY:
         from google import genai

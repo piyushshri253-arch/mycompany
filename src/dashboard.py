@@ -17,7 +17,7 @@ from src.agents.lead_responder import generate_lead_reply, generate_sales_pitch
 from src.agents.meeting_room import AGENT_ROLES, handle_meet_message, load_tasks, update_task
 from src.agents.researcher import fetch_live_signals, run_deep_research
 from src.agents.style_cloner import clone_creator_style, load_editing_style
-from src.config import APPROVED_DIR, GEMINI_MODEL, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
+from src.config import APPROVED_DIR, GEMINI_MODEL, GROQ_API_KEY, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
 from src.integrations.instagram_api import auto_reply_dms, auto_reply_to_leads, is_instagram_configured
 from src.llm import is_demo_mode
 from src.pipeline import load_state, render_reel_markdown, run_pipeline, save_state
@@ -109,6 +109,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "demo_mode": is_demo_mode(),
                 "model": GEMINI_MODEL,
                 "ig_configured": is_instagram_configured(),
+                "groq_configured": bool(GROQ_API_KEY),
             })
             return
 
