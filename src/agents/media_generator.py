@@ -1,30 +1,162 @@
-"""Agent 6: Creative Multi-Layout 1080x1080 SaaS Graphic Studio & Reel Clip Generator."""
+"""Agent 6: Creative 3D Perspective SaaS Graphic Studio & Reel Clip Generator."""
 
 from __future__ import annotations
 
 import base64
 import hashlib
 from pathlib import Path
+import shutil
+import subprocess
 import textwrap
 from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from src.config import GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_VIDEO_MODEL
+from src.config import GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_VIDEO_MODEL, OUTPUT_DIR
 from src.llm import is_demo_mode
 
+THEMES_3D = [
+    {"name": "cyber_cyan", "bg": (8, 13, 28), "orb1": (14, 116, 144), "orb2": (109, 40, 217), "accent": (34, 211, 238), "accent2": (168, 85, 247)},
+    {"name": "emerald_saas", "bg": (6, 20, 18), "orb1": (16, 185, 129), "orb2": (14, 165, 233), "accent": (52, 211, 153), "accent2": (56, 189, 248)},
+    {"name": "sunset_founder", "bg": (22, 10, 24), "orb1": (225, 29, 72), "orb2": (245, 158, 11), "accent": (251, 113, 133), "accent2": (251, 191, 36)},
+    {"name": "royal_indigo", "bg": (11, 12, 32), "orb1": (79, 70, 229), "orb2": (217, 70, 239), "accent": (129, 140, 248), "accent2": (232, 121, 249)},
+]
 
-def _ambient_bg(w: int, h: int, base: tuple[int, int, int], orb1: tuple[int, int, int], orb2: tuple[int, int, int]) -> Image.Image:
-    """Create a rich, soft-blurred studio bokeh gradient background."""
-    bg = Image.new("RGB", (w, h), base)
+
+def _perspective_coeffs(src_pts: list[tuple[float, float]], dst_pts: list[tuple[float, float]]) -> list[float]:
+    """Solve 8-parameter 3D homography coefficients for PIL Image.Transform.PERSPECTIVE."""
+    matrix = []
+    rhs = []
+    for (x, y), (u, v) in zip(dst_pts, src_pts):
+        matrix.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
+        matrix.append([0, 0, 0, x, y, 1, -v * x, -v * y])
+        rhs.extend([u, v])
+    # Gaussian elimination (8x8)
+    n = 8
+    a = [row + [rhs[i]] for i, row in enumerate(matrix)]
+    for i in range(n):
+        piv = max(range(i, n), key=lambda r: abs(a[r][i]))
+        a[i], a[piv] = a[piv], a[i]
+        div = a[i][i] or 1e-9
+        a[i] = [v / div for v in a[i]]
+        for r in range(n):
+            if r != i:
+                f = a[r][i]
+                a[r] = [a[r][c] - f * a[i][c] for c in range(n + 1)]
+    return [a[i][n] for i in range(n)]
+
+
+def _extract_photo_backdrop(w: int, h: int, seed: int, theme: dict[str, Any]) -> Image.Image:
+    """Blend a real B-roll desk/dashboard photo frame with ambient studio bokeh."""
+    bg = Image.new("RGB", (w, h), theme["bg"])
     d = ImageDraw.Draw(bg)
-    d.ellipse([-140, -100, 620, 640], fill=orb1)
-    d.ellipse([520, 480, 1260, 1220], fill=orb2)
-    return bg.filter(ImageFilter.GaussianBlur(110))
+    d.ellipse([-120, -80, 620, 660], fill=theme["orb1"])
+    d.ellipse([480, 440, 1240, 1200], fill=theme["orb2"])
+    bg = bg.filter(ImageFilter.GaussianBlur(115))
+
+    ffmpeg = shutil.which("ffmpeg")
+    broll_dir = OUTPUT_DIR / "broll"
+    clips = sorted(p for p in broll_dir.glob("*.mp4") if not p.name.startswith("_") and p.stat().st_size > 200_000)
+    if ffmpeg and clips:
+        chosen = clips[seed % len(clips)]
+        frame_png = OUTPUT_DIR / f"_bg_frame_{seed % 4}.png"
+        try:
+            subprocess.run(
+                [ffmpeg, "-y", "-ss", "2.0", "-i", str(chosen), "-frames:v", "1", "-vf", f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}", str(frame_png)],
+                capture_output=True, text=True, timeout=10,
+            )
+            if frame_png.exists():
+                photo = Image.open(frame_png).convert("RGB").filter(ImageFilter.GaussianBlur(12))
+                bg = Image.blend(photo, bg, 0.58)
+        except Exception:
+            pass
+    return bg.convert("RGBA")
+
+
+def _build_3d_dashboard_card(title: str, scenes: list[dict[str, Any]], theme: dict[str, Any]) -> Image.Image:
+    """Create a high-res glassmorphic SaaS UI card with 3D extruded bars & specular shine."""
+    from src.agents.video_assembler import _load_font
+
+    cw, ch = 800, 540
+    card = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(card)
+
+    # Frosted dark glass body
+    draw.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=34, fill=(14, 19, 36, 232), outline=(*theme["accent"], 235), width=4)
+    # Top glass bar + macOS dots
+    draw.rounded_rectangle([0, 0, cw - 1, 68], radius=34, fill=(24, 32, 58, 245))
+    for i, col in enumerate(((239, 68, 68), (245, 158, 11), (34, 197, 94))):
+        draw.ellipse([30 + i * 28, 24, 48 + i * 28, 42], fill=col)
+
+    f_sm = _load_font(20, bold=True)
+    f_md = _load_font(28, bold=True)
+    f_lg = _load_font(38, bold=True)
+    draw.text((140, 21), "https://piyush-webapps.app/live", fill=(148, 163, 184), font=f_sm)
+
+    # Left Sidebar inside 3D UI
+    draw.rounded_rectangle([24, 88, 220, ch - 24], radius=20, fill=(20, 27, 48, 220))
+    for idx in range(4):
+        sc = scenes[idx] if idx < len(scenes) else {}
+        lbl = (sc.get("card_badge") or f"MODULE {idx + 1}")[:13]
+        by = 112 + idx * 66
+        is_active = idx == 0
+        draw.rounded_rectangle([38, by, 206, by + 48], radius=12, fill=(*theme["accent"], 230) if is_active else (30, 41, 59, 180))
+        draw.text((52, by + 12), lbl, fill=(10, 14, 26) if is_active else (203, 213, 225), font=f_sm)
+
+    # Main Dashboard Panel
+    sc0 = scenes[0] if scenes else {}
+    kpi_title = (sc0.get("card_title") or title)[:28]
+    kpi_stat = (sc0.get("card_metric") or "+310% Growth")[:22]
+    draw.text((250, 96), kpi_title, fill=(255, 255, 255), font=f_md)
+    draw.text((250, 142), kpi_stat, fill=theme["accent"], font=f_lg)
+
+    # 3D Extruded Chart Bars (Front + Right Side + Top Face for true 3D depth)
+    heights = (80, 130, 105, 175, 215, 255)
+    base_y = 485
+    for i, bh in enumerate(heights):
+        bx = 265 + i * 82
+        top_y = base_y - bh
+        bw = 44
+        dep = 14
+        col_front = theme["accent"] if i >= 3 else theme["accent2"]
+        col_side = tuple(max(0, int(c * 0.58)) for c in col_front)
+        col_top = tuple(min(255, int(c * 1.25)) for c in col_front)
+        # Front face
+        draw.rectangle([bx, top_y, bx + bw, base_y], fill=(*col_front, 245))
+        # Right 3D extruded face
+        draw.polygon([(bx + bw, top_y), (bx + bw + dep, top_y - dep), (bx + bw + dep, base_y - dep), (bx + bw, base_y)], fill=(*col_side, 245))
+        # Top 3D face
+        draw.polygon([(bx, top_y), (bx + dep, top_y - dep), (bx + bw + dep, top_y - dep), (bx + bw, top_y)], fill=(*col_top, 245))
+
+    # Diagonal specular glass reflection
+    shine = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(shine)
+    sd.polygon([(0, 0), (320, 0), (140, ch), (0, ch)], fill=(255, 255, 255, 22))
+    card = Image.alpha_composite(card, shine)
+    return card
+
+
+def _warp_3d_overlay(canvas: Image.Image, card: Image.Image, dst_quad: list[tuple[float, float]]) -> Image.Image:
+    """Warp a flat UI card into 3D perspective and composite with soft 3D shadow."""
+    cw, ch = card.size
+    w, h = canvas.size
+    src_quad = [(0.0, 0.0), (float(cw), 0.0), (float(cw), float(ch)), (0.0, float(ch))]
+    coeffs = _perspective_coeffs(src_quad, dst_quad)
+    warped = card.transform((w, h), Image.Transform.PERSPECTIVE, coeffs, resample=Image.Resampling.BICUBIC)
+
+    # Real 3D soft drop shadow beneath floating card
+    alpha = warped.split()[3]
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    shadow_layer = Image.new("RGBA", (w, h), (0, 0, 0, 175))
+    shadow.paste(shadow_layer, (18, 28), alpha)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(24))
+
+    out = Image.alpha_composite(canvas, shadow)
+    return Image.alpha_composite(out, warped)
 
 
 def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
-    """Generate a creative, topic-matched 1080x1080 Instagram Graphic across 4 rotating SaaS layouts."""
+    """Generate a creative 3D Perspective Floating SaaS Graphic (1080x1080)."""
     import os
 
     if os.getenv("USE_AI_IMAGE", "0") == "1" and not is_demo_mode():
@@ -32,11 +164,11 @@ def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
             from google import genai
 
             client = genai.Client(api_key=GEMINI_API_KEY)
-            prompt = (
-                f"Create a sleek, modern dark-mode SaaS / Web App UI showcase graphic (1:1) "
-                f"for an Instagram post titled '{script.get('title', '')}'."
+            interaction = client.interactions.create(
+                model=GEMINI_IMAGE_MODEL,
+                input=f"3D isometric floating SaaS web app UI render for '{script.get('title', '')}'",
+                store=False,
             )
-            interaction = client.interactions.create(model=GEMINI_IMAGE_MODEL, input=prompt, store=False)
             img = getattr(interaction, "output_image", None)
             if img and getattr(img, "data", None):
                 raw_bytes = base64.b64decode(img.data) if isinstance(img.data, str) else img.data
@@ -49,147 +181,61 @@ def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
         from src.agents.video_assembler import _load_font
 
         w, h = 1080, 1080
-        title = script.get("title") or "Custom Web App Blueprint"
-        hook = script.get("hook") or "Replace manual Excel & WhatsApp with a Custom Web App."
+        title = script.get("title") or "Custom Web App"
+        hook = script.get("hook") or "Automate workflows & get 3x more leads."
         scenes = script.get("scenes") or []
 
         seed = int(hashlib.md5(title.encode("utf-8")).hexdigest()[:6], 16)
-        layout_idx = seed % 4
+        theme = THEMES_3D[seed % len(THEMES_3D)]
+        tilt_right = (seed % 2 == 0)
 
-        f_tag = _load_font(26, bold=True)
-        f_title = _load_font(52, bold=True)
-        f_sub = _load_font(32, bold=False)
-        f_card_h = _load_font(30, bold=True)
-        f_card_b = _load_font(25, bold=False)
+        canvas = _extract_photo_backdrop(w, h, seed, theme)
+
+        # Build main 3D dashboard & warp in perspective
+        dash_card = _build_3d_dashboard_card(title, scenes, theme)
+        dst_main = (
+            [(130.0, 320.0), (960.0, 260.0), (985.0, 825.0), (105.0, 775.0)]
+            if tilt_right
+            else [(120.0, 260.0), (950.0, 320.0), (975.0, 775.0), (95.0, 825.0)]
+        )
+        canvas = _warp_3d_overlay(canvas, dash_card, dst_main)
+
+        # Build foreground floating 3D metric toast widget (layered depth!)
+        f_sm = _load_font(22, bold=True)
+        f_big = _load_font(34, bold=True)
+        toast = Image.new("RGBA", (420, 160), (0, 0, 0, 0))
+        td = ImageDraw.Draw(toast)
+        td.rounded_rectangle([0, 0, 419, 159], radius=26, fill=(15, 23, 42, 242), outline=(*theme["accent2"], 250), width=4)
+        sc_last = scenes[-1] if scenes else {}
+        td.text((28, 26), "⚡ LIVE RESULT", fill=theme["accent"], font=f_sm)
+        td.text((28, 72), (sc_last.get("card_metric") or "3.5 Hrs Saved/Day")[:22], fill=(255, 255, 255), font=f_big)
+
+        dst_toast = (
+            [(570.0, 675.0), (1005.0, 645.0), (1015.0, 840.0), (585.0, 860.0)]
+            if tilt_right
+            else [(75.0, 645.0), (510.0, 675.0), (495.0, 860.0), (65.0, 840.0)]
+        )
+        canvas = _warp_3d_overlay(canvas, toast, dst_toast)
+
+        # Clean top headline + bottom CTA pill
+        draw = ImageDraw.Draw(canvas)
+        f_tag = _load_font(24, bold=True)
+        f_head = _load_font(48, bold=True)
         f_cta = _load_font(30, bold=True)
 
-        if layout_idx == 0:
-            # Layout 0: Split "Old Way ❌ vs Custom Web App ✅" Comparison Card
-            img = _ambient_bg(w, h, (10, 15, 30), (22, 78, 99), (88, 28, 135))
-            draw = ImageDraw.Draw(img)
-            accent = (34, 211, 238)
-            draw.rounded_rectangle([65, 60, 470, 114], radius=24, fill=(15, 23, 42), outline=accent, width=2)
-            draw.text((92, 73), "@piyushshri253  •  SAAS", fill=accent, font=f_tag)
+        draw.rounded_rectangle([65, 48, 435, 98], radius=22, fill=(15, 23, 42, 220), outline=(*theme["accent"], 230), width=2)
+        draw.text((90, 59), "@piyushshri253  •  3D SAAS", fill=theme["accent"], font=f_tag)
 
-            y = 145
-            for line in textwrap.wrap(title, width=26)[:2]:
-                draw.text((65, y), line, fill=(255, 255, 255), font=f_title)
-                y += 66
+        hy = 122
+        for line in textwrap.wrap(title, width=28)[:2]:
+            draw.text((68, hy + 3), line, fill=(0, 0, 0, 180), font=f_head)
+            draw.text((65, hy), line, fill=(255, 255, 255), font=f_head)
+            hy += 58
 
-            # Left card (Problem) & Right card (Solution)
-            draw.rounded_rectangle([65, 320, 520, 840], radius=26, fill=(38, 16, 28), outline=(244, 63, 94), width=3)
-            draw.text((95, 355), "❌ MANUAL CHAOS", fill=(251, 113, 133), font=f_card_h)
-            left_txt = (scenes[0].get("card_title") if scenes else None) or hook
-            ly = 425
-            for line in textwrap.wrap(left_txt, width=20)[:5]:
-                draw.text((95, ly), line, fill=(254, 205, 211), font=f_card_b)
-                ly += 42
-            draw.text((95, 760), "• 3+ Hrs Wasted Daily", fill=(253, 164, 175), font=f_card_b)
+        draw.rounded_rectangle([65, 920, 1015, 1018], radius=28, fill=(*theme["accent"], 245))
+        draw.text((190, 952), 'Comment "WEB" for Free 3D Demo 🚀', fill=(10, 14, 26), font=f_cta)
 
-            draw.rounded_rectangle([555, 320, 1015, 840], radius=26, fill=(10, 36, 42), outline=(52, 211, 153), width=3)
-            draw.text((585, 355), "✅ CUSTOM WEB APP", fill=(52, 211, 153), font=f_card_h)
-            right_txt = (scenes[min(2, len(scenes) - 1)].get("card_title") if scenes else None) or "1-Click Automated Dashboard & Leads"
-            ry = 425
-            for line in textwrap.wrap(right_txt, width=20)[:4]:
-                draw.text((585, ry), line, fill=(209, 250, 229), font=f_card_b)
-                ry += 42
-            # Mini growth bars inside right card
-            for i, bh in enumerate((45, 75, 110, 145)):
-                bx = 605 + i * 78
-                draw.rounded_rectangle([bx, 790 - bh, bx + 48, 790], radius=8, fill=(52, 211, 153))
-
-            draw.rounded_rectangle([65, 895, 1015, 1005], radius=28, fill=accent)
-            draw.text((175, 932), 'Comment "WEB" for Free Blueprint 👇', fill=(10, 15, 30), font=f_cta)
-
-        elif layout_idx == 1:
-            # Layout 1: Dark Bento Grid SaaS Showcase
-            img = _ambient_bg(w, h, (12, 10, 24), (109, 40, 217), (190, 24, 93))
-            draw = ImageDraw.Draw(img)
-            accent = (250, 204, 21)
-            draw.text((70, 65), "@piyushshri253  •  SYSTEM BLUEPRINT", fill=accent, font=f_tag)
-            y = 115
-            for line in textwrap.wrap(title, width=26)[:2]:
-                draw.text((70, y), line, fill=(255, 255, 255), font=f_title)
-                y += 66
-
-            # 3 Bento Tiles from actual script scenes
-            tile_coords = [(70, 290, 525, 560), (555, 290, 1010, 560), (70, 585, 1010, 845)]
-            for idx, (x0, y0, x1, y1) in enumerate(tile_coords):
-                sc = scenes[idx] if idx < len(scenes) else {}
-                badge = (sc.get("card_badge") or f"STEP 0{idx + 1}").upper()[:20]
-                ctitle = sc.get("card_title") or sc.get("on_screen_text") or hook
-                cmetric = sc.get("card_metric") or "Automated Flow"
-                draw.rounded_rectangle([x0, y0, x1, y1], radius=26, fill=(24, 20, 44), outline=(168, 85, 247), width=3)
-                draw.text((x0 + 28, y0 + 26), badge, fill=accent, font=f_tag)
-                ty = y0 + 78
-                for line in textwrap.wrap(ctitle, width=22 if idx < 2 else 42)[:3]:
-                    draw.text((x0 + 28, ty), line, fill=(255, 255, 255), font=f_card_h)
-                    ty += 40
-                draw.text((x0 + 28, y1 - 52), f"⚡ {cmetric[:28]}", fill=(192, 132, 252), font=f_card_b)
-
-            draw.rounded_rectangle([70, 895, 1010, 1005], radius=28, fill=(250, 204, 21))
-            draw.text((175, 932), 'Save & Comment "WEB" for Demo 🚀', fill=(15, 15, 20), font=f_cta)
-
-        elif layout_idx == 2:
-            # Layout 2: Minimalist Apple / Editorial Light Canvas
-            img = _ambient_bg(w, h, (244, 246, 252), (224, 231, 255), (209, 250, 229))
-            draw = ImageDraw.Draw(img)
-            indigo = (79, 70, 229)
-            draw.rounded_rectangle([70, 65, 450, 118], radius=24, fill=indigo)
-            draw.text((98, 78), "@piyushshri253  •  GUIDE", fill=(255, 255, 255), font=f_tag)
-
-            y = 155
-            for line in textwrap.wrap(title, width=24)[:2]:
-                draw.text((70, y), line, fill=(15, 23, 42), font=f_title)
-                y += 66
-            draw.text((70, y + 10), textwrap.wrap(hook, width=44)[0], fill=(71, 85, 105), font=f_sub)
-
-            # 3 Clean Checklist Cards
-            cy = 390
-            for idx in range(3):
-                sc = scenes[idx] if idx < len(scenes) else {}
-                item = sc.get("card_title") or sc.get("on_screen_text") or f"Custom SaaS Module #{idx + 1}"
-                draw.rounded_rectangle([70, cy, 1010, cy + 130], radius=24, fill=(255, 255, 255), outline=(203, 213, 225), width=2)
-                draw.ellipse([98, cy + 38, 152, cy + 92], fill=indigo)
-                draw.text((116, cy + 48), str(idx + 1), fill=(255, 255, 255), font=f_card_h)
-                draw.text((178, cy + 45), item[:38], fill=(15, 23, 42), font=f_card_h)
-                cy += 155
-
-            draw.rounded_rectangle([70, 895, 1010, 1005], radius=28, fill=(15, 23, 42))
-            draw.text((185, 932), 'Comment "WEB" for Your App Plan ✨', fill=(255, 255, 255), font=f_cta)
-
-        else:
-            # Layout 3: Cyber Browser Window Showcase
-            img = _ambient_bg(w, h, (8, 20, 24), (16, 185, 129), (14, 116, 144))
-            draw = ImageDraw.Draw(img)
-            emerald = (52, 211, 153)
-            draw.rounded_rectangle([65, 65, 1015, 845], radius=28, fill=(13, 24, 33), outline=emerald, width=4)
-            draw.rounded_rectangle([65, 65, 1015, 130], radius=28, fill=(20, 35, 48))
-            for i, col in enumerate(((239, 68, 68), (245, 158, 11), (34, 197, 94))):
-                draw.ellipse([105 + i * 32, 88, 123 + i * 32, 106], fill=col)
-            draw.text((230, 84), "https://piyush-webapps.app/demo", fill=(148, 163, 184), font=f_card_b)
-
-            y = 175
-            for line in textwrap.wrap(title, width=25)[:2]:
-                draw.text((105, y), line, fill=(255, 255, 255), font=f_title)
-                y += 66
-            hy = y + 18
-            for line in textwrap.wrap(hook, width=36)[:3]:
-                draw.text((105, hy), line, fill=(167, 243, 208), font=f_sub)
-                hy += 46
-
-            # Live metric bar card inside browser
-            draw.rounded_rectangle([105, 550, 975, 795], radius=22, fill=(17, 34, 45), outline=emerald, width=2)
-            draw.text((140, 585), "EXPECTED CLIENT IMPACT", fill=emerald, font=f_tag)
-            draw.text((140, 640), "3x Faster Ops  •  24/7 Auto Leads", fill=(255, 255, 255), font=f_card_h)
-            for i, bh in enumerate((50, 85, 70, 115, 140, 165)):
-                bx = 620 + i * 52
-                draw.rounded_rectangle([bx, 765 - bh, bx + 34, 765], radius=6, fill=emerald)
-
-            draw.rounded_rectangle([65, 895, 1015, 1005], radius=28, fill=emerald)
-            draw.text((185, 932), 'DM or Comment "WEB" to Build Yours 💻', fill=(8, 20, 24), font=f_cta)
-
-        img.save(out_path)
+        canvas.convert("RGB").save(out_path)
         return out_path
     except Exception:
         return None
