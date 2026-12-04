@@ -123,6 +123,8 @@
       <span class="tag">@piyushshri253</span>
       <span id="modeTag" class="tag">Loading...</span>
       <span id="statsTag" class="tag">0 Approved</span>
+      <span id="liveClockTag" class="tag" style="color:#4ade80;">🕒 --:--:-- IST</span>
+      <span id="nextSlotTag" class="tag" style="color:#facc15;cursor:pointer;" onclick="openDrawer('agenda')">⏰ Next: --</span>
     </div>
     <div class="top-actions">
       <input id="customTopic" class="top-input" type="text" placeholder="Auto-Research (or type topic)" />
@@ -1033,7 +1035,10 @@
         const slotsHtml = (plan.slots || []).map(s => `<div class="hook-box"><strong>${s.time} • ${s.type.toUpperCase()}</strong><br>${s.reason}</div>`).join('');
         body.innerHTML = `
           <div class="card">
-            <strong>Today's Algo Plan (${plan.day || 'Today'})</strong>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong>Today's Algo Plan (${plan.day || 'Today'})</strong>
+              <span id="agendaClock" style="font-size:12px;color:#4ade80;font-weight:700;"></span>
+            </div>
             <div style="color:var(--lavender);margin:6px 0;">Reels: <strong>${plan.reels_per_day}</strong> • Graphics: <strong>${plan.graphics_per_day}</strong></div>
             <div style="font-size:12px;color:var(--lavender);">${plan.algo_notes || ''}</div>
             ${slotsHtml}
@@ -1205,7 +1210,54 @@
     async function genLead() { const message = document.getElementById('lMsg').value.trim() || 'WEB'; document.getElementById('lOut').textContent = 'Generating...'; const r = await fetch('/api/lead-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message }) }); document.getElementById('lOut').textContent = (await r.json()).reply; }
     async function scanComments() { document.getElementById('lOut').textContent = 'Scanning...'; const d = await (await fetch('/api/auto-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ live: false }) })).json(); document.getElementById('lOut').textContent = d.ok ? (d.items.length ? d.items.map(i => `@${i.username}: ${i.comment}\n-> ${i.reply}`).join('\n\n') : 'No unanswered comments.') : ('Error: ' + d.error); }
 
+    let cachedSlots = [];
+    async function refreshClockPlan() {
+      try {
+        const plan = await (await fetch('/api/algo-plan')).json();
+        cachedSlots = plan.slots || [];
+      } catch (e) {}
+    }
+
+    function updateLiveClock() {
+      const now = new Date();
+      const istStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+      const istParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(now);
+      const curH = parseInt(istParts.find(p => p.type === 'hour')?.value || '0', 10);
+      const curM = parseInt(istParts.find(p => p.type === 'minute')?.value || '0', 10);
+      const curMin = curH * 60 + curM;
+
+      const el = document.getElementById('liveClockTag');
+      if (el) el.textContent = `🕒 ${istStr} IST`;
+      const ag = document.getElementById('agendaClock');
+      if (ag) ag.textContent = `🕒 ${istStr} IST`;
+
+      const nextEl = document.getElementById('nextSlotTag');
+      if (nextEl && cachedSlots.length) {
+        let best = null;
+        let bestDiff = 9999;
+        for (const s of cachedSlots) {
+          const m = (s.time || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+          if (!m) continue;
+          let hh = parseInt(m[1], 10);
+          const mm = parseInt(m[2], 10);
+          if (m[3].toUpperCase() === 'PM' && hh !== 12) hh += 12;
+          if (m[3].toUpperCase() === 'AM' && hh === 12) hh = 0;
+          let diff = (hh * 60 + mm) - curMin;
+          if (diff < 0) diff += 1440;
+          if (diff < bestDiff) { bestDiff = diff; best = s; }
+        }
+        if (best) {
+          const hLeft = Math.floor(bestDiff / 60);
+          const mLeft = bestDiff % 60;
+          nextEl.textContent = `⏰ Next: ${best.type.toUpperCase()} @ ${best.time} (${hLeft}h ${mLeft}m)`;
+        }
+      }
+    }
+
     loadStatus();
+    refreshClockPlan().then(updateLiveClock);
+    setInterval(updateLiveClock, 1000);
+    setInterval(refreshClockPlan, 60000);
   </script>
 </body>
 </html>

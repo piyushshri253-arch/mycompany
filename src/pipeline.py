@@ -12,7 +12,7 @@ from src.agents.guardrail_reviewer import run_guardrail_reviewer
 from src.agents.hook_writer import run_hook_writer
 from src.agents.media_generator import generate_cover_image, generate_reel_clip
 from src.agents.memory_store import record_learning
-from src.agents.researcher import TrendSignal, fetch_live_signals, run_researcher
+from src.agents.researcher import TrendSignal, fetch_live_signals, run_deep_research, run_researcher
 from src.agents.script_writer import run_script_writer
 from src.agents.video_assembler import assemble_reel_mp4
 from src.config import APPROVED_DIR, PENDING_DIR, STATE_FILE
@@ -97,14 +97,15 @@ def run_pipeline(
     knowledge = load_knowledge_base()
     state = load_state()
 
-    log("Agent 1/5 (Researcher): Fetching live Tech/AI signals...")
+    log("Agent 1/5 (Deep Researcher): Scanning IG competitors & running Deep Research...")
     signals: list[TrendSignal] = [] if topic_override else fetch_live_signals()
+    deep_report = "" if topic_override else run_deep_research("Custom Web Apps, SaaS MVPs & Business Automation for Indian Clients")
 
     created_reels: list[dict[str, Any]] = []
     for i in range(count):
         selected_signals = signals[i:] if i < len(signals) else signals
-        log(f"Agent 1/5 (Researcher): Selecting best viral topic (#{i + 1})...")
-        research = run_researcher(selected_signals, knowledge, topic_override=topic_override)
+        log(f"Agent 1/5 (Researcher): Selecting best Deep-Research topic (#{i + 1})...")
+        research = run_researcher(selected_signals, knowledge, topic_override=topic_override, deep_report=deep_report)
 
         log("Agent 2/5 (Competitor Analyst): Picking winning Reel format, angle & language...")
         analysis = run_competitor_analyst(research, knowledge, language=language)

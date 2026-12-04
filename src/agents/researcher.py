@@ -215,6 +215,7 @@ def run_researcher(
     signals: list[TrendSignal],
     knowledge: dict[str, str],
     topic_override: str | None = None,
+    deep_report: str | None = None,
 ) -> dict[str, Any]:
     """Select the best trending topic from IG competitors & live signals for an Instagram Reel."""
     if topic_override:
@@ -258,13 +259,14 @@ def run_researcher(
         f"- [{s.source}] {s.title} (score={s.score}, comments={s.comments}, url={s.url})"
         for s in signals[:10]
     )
+    deep_block = f"\nDEEP RESEARCH REPORT (MUST USE THIS FOR TOPIC, HOOK & PAIN POINTS):\n{deep_report[:1800]}\n" if deep_report else ""
     prompt = f"""{ctx}
 
 LIVE INSTAGRAM COMPETITOR & TECH/AI SIGNALS:
 {signal_lines}
-
+{deep_block}
 IMPORTANT RULE: Piyush (@piyushshri253) wants **CLIENTS for Custom Web Apps, SaaS MVPs, and Business Automation**.
-Study the Instagram competitor signals above first (`IG @...` / `IG Competitor`). Pick or adapt the strongest competitor-backed viral Reel topic that Indian business owners, clinic/gym/real-estate founders, or startup founders will watch and comment `WEB` on (e.g., "AI Agent CRM vs Excel", "Before/After Custom Client Portal", "How a Custom Web App Saves 3 Hours Daily").
+Use the Deep Research Report & Instagram competitor signals above to pick the highest-converting Reel/Graphic topic that Indian business owners will watch and comment `WEB` on.
 
 Return JSON with keys:
 - "selected_topic": string (business-outcome focused viral Reel topic)

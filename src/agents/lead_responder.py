@@ -6,28 +6,41 @@ from src.knowledge_loader import format_knowledge_context, load_knowledge_base
 from src.llm import call_llm, is_demo_mode
 
 
-def generate_lead_reply(client_message: str, channel: str = "dm") -> str:
-    """Generate a tailored Hinglish/English DM reply to qualify a Web App client lead."""
+def generate_lead_reply(
+    client_message: str,
+    channel: str = "dm",
+    conversation_history: list[str] | None = None,
+    sender_name: str = "",
+) -> str:
+    """Generate a context-aware, human-like Hinglish reply that reads the full chat and moves the lead forward."""
     if is_demo_mode():
         return (
             "Hey! Thanks for reaching out 🙌\n"
-            "Main Piyush hoon — hum businesses ke liye custom Web Apps, Dashboards aur Automation systems banate hain.\n\n"
-            "Aap kis type ke business/startup ke liye Web App dekh rahe hain, aur aapko main features kya chahiye? "
-            "Aap mujhe yahan DM kar sakte hain ya piyushshri253@gmail.com / +91 9205876880 par bhi connect kar sakte hain!"
+            "Main Piyush hoon — aap kis business/industry ke liye Web App ya automation dekh rahe hain?"
         )
 
     knowledge = load_knowledge_base()
     ctx = format_knowledge_context(knowledge, ["agency-profile", "offers", "brand-voice"])
+    hist_block = "\n".join(conversation_history or []) or f"Client: {client_message}"
+    who = f" (@{sender_name})" if sender_name else ""
     prompt = f"""{ctx}
 
-INCOMING CLIENT MESSAGE ({channel.upper()}):
+FULL RECENT CONVERSATION{who} ON {channel.upper()}:
+{hist_block}
+
+LATEST CLIENT MESSAGE TO REPLY TO:
 "{client_message}"
 
-Write a warm, concise, high-converting private DM reply in natural Hinglish (matching brand-voice):
-1. Thank them and acknowledge their comment/message.
-2. Ask 2 short qualifying questions (business type + key features/timeline).
-3. Offer a free 15-min Web App Blueprint / Quote call and include contact (piyushshri253@gmail.com / 9205876880)."""
-    return call_llm(prompt, system_role="You are Piyush's Client Lead Qualification Agent.")
+Think smartly like Piyush himself chatting on Instagram DM. Do NOT send a robotic template!
+Rules:
+1. Read the FULL RECENT CONVERSATION carefully — NEVER repeat a question you already asked or that the client already answered.
+2. Reply directly & specifically to what they just wrote in 2-4 crisp Hinglish lines.
+3. Progress the conversation naturally:
+   - If they just said "Hi" / "WEB" / "Info" -> greet warmly & ask what business they run and what manual work bothers them.
+   - If they shared their business/problem -> suggest 1 concrete custom Web App feature for their exact niche and ask if they'd like a free 2-min demo/blueprint.
+   - If they asked about price, timeline, or next steps -> give a realistic range/timeline and invite them for a quick 15-min call on +91 9205876880 or piyushshri253@gmail.com.
+4. Sound completely natural, helpful, and human."""
+    return call_llm(prompt, system_role="You are Piyush closing a real Web App client over Instagram DM.")
 
 
 def generate_short_comment_ack(comment_text: str, username: str = "") -> str:

@@ -295,7 +295,7 @@ def auto_reply_dms(dry_run: bool = False) -> list[dict[str, str]]:
         with httpx.Client(timeout=20.0) as client:
             conv_resp = client.get(
                 f"{base}/{IG_USER_ID}/conversations",
-                params={"fields": "id,messages.limit(3){id,message,from,created_time}", "access_token": IG_ACCESS_TOKEN},
+                params={"fields": "id,messages.limit(6){id,message,from,created_time}", "access_token": IG_ACCESS_TOKEN},
             )
             if not conv_resp.is_success:
                 return results
@@ -311,7 +311,21 @@ def auto_reply_dms(dry_run: bool = False) -> list[dict[str, str]]:
                 text = (latest.get("message") or "").strip()
                 if not text:
                     continue
-                reply_text = generate_lead_reply(text, channel="dm")
+                # Build chronological conversation history so LLM reads full context
+                history_lines: list[str] = []
+                for m in reversed(msgs):
+                    m_txt = (m.get("message") or "").strip()
+                    if not m_txt:
+                        continue
+                    m_from = str(m.get("from", {}).get("id", ""))
+                    who = "Piyush" if m_from == str(IG_USER_ID) else (m.get("from", {}).get("username") or "Client")
+                    history_lines.append(f"{who}: {m_txt}")
+                reply_text = generate_lead_reply(
+                    text,
+                    channel="dm",
+                    conversation_history=history_lines,
+                    sender_name=sender.get("username") or "",
+                )
                 if not dry_run:
                     client.post(
                         f"{base}/{IG_USER_ID}/messages",
