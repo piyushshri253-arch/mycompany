@@ -99,7 +99,7 @@ def run_pipeline(
 
     log("Agent 1/5 (Deep Researcher): Scanning IG competitors & running Deep Research...")
     signals: list[TrendSignal] = [] if topic_override else fetch_live_signals()
-    deep_report = "" if topic_override else run_deep_research("Custom Web Apps, SaaS MVPs & Business Automation for Indian Clients")
+    deep_report = "" if topic_override else run_deep_research("Custom Web Apps, SaaS MVPs & Business Automation for Indian Clients", signals=signals)
 
     created_reels: list[dict[str, Any]] = []
     for i in range(count):

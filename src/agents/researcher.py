@@ -183,13 +183,21 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
 
 
 def fetch_live_signals() -> list[TrendSignal]:
-    """Collect and rank live Instagram competitor reels + Tech/AI/WebDev signals."""
-    ig_signals = fetch_instagram_viral_reels()
-    other_signals: list[TrendSignal] = []
-    other_signals.extend(_fetch_hacker_news(limit=25))
-    other_signals.extend(_fetch_devto(limit=8))
-    for sub in ("LocalLLaMA", "artificial", "SaaS"):
-        other_signals.extend(_fetch_reddit(sub, limit=6))
+    """Collect and rank live Instagram competitor reels + Tech/AI/WebDev signals in parallel (~3s)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        f_ig = pool.submit(fetch_instagram_viral_reels)
+        f_hn = pool.submit(_fetch_hacker_news, 20)
+        f_dev = pool.submit(_fetch_devto, 8)
+        f_r1 = pool.submit(_fetch_reddit, "SaaS", 5)
+        ig_signals = f_ig.result(timeout=10)
+        other_signals = []
+        for fut in (f_hn, f_dev, f_r1):
+            try:
+                other_signals.extend(fut.result(timeout=8))
+            except Exception:
+                pass
 
     all_signals = ig_signals + other_signals
     if not all_signals:
@@ -279,10 +287,12 @@ Return JSON with keys:
     return call_llm_json(prompt, system_role="You are the Viral Instagram Competitor & Trend Researcher Agent.")
 
 
-def run_deep_research(query: str = "Web App Development & AI Automation for Businesses") -> str:
+def run_deep_research(
+    query: str = "Web App Development & AI Automation for Businesses",
+    signals: list[TrendSignal] | None = None,
+) -> str:
     """Deep Researcher Agent: synthesizes Instagram competitor reels + HN, Reddit, Dev.to."""
-    ig_signals = fetch_instagram_viral_reels(query)
-    signals = ig_signals + [s for s in fetch_live_signals() if not s.source.startswith("IG")]
+    signals = signals if signals is not None else fetch_live_signals()
     if is_demo_mode():
         top = "\n".join(f"- [{s.source}] {s.title}" for s in signals[:5])
         return (
