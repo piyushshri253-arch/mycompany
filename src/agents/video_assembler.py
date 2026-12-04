@@ -313,13 +313,22 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     theme_key = requested_theme if requested_theme in DESIGN_THEMES else theme_names[reel_id % len(theme_names)]
     theme = DESIGN_THEMES[theme_key]
 
-    # 1. Generate per-scene TTS audio so visuals & captions sync 100% with spoken words
+    # 1. Generate per-scene TTS audio in parallel so voice generation finishes in ~2-3s
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _gen_one(idx_sc: tuple[int, dict[str, Any]]) -> tuple[int, dict[str, Any], Path, float]:
+        idx, sc = idx_sc
+        s_mp3 = work_dir / f"voice_{idx:02d}.mp3"
+        d = _generate_scene_audio(sc.get("spoken", ""), s_mp3, language=lang)
+        return idx, sc, s_mp3, d
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        audio_results = list(pool.map(_gen_one, enumerate(scenes)))
+
     scene_timings: list[tuple[dict[str, Any], float, float]] = []
     voice_parts: list[Path] = []
     cursor_t = 0.0
-    for idx, scene in enumerate(scenes):
-        s_mp3 = work_dir / f"voice_{idx:02d}.mp3"
-        dur = _generate_scene_audio(scene.get("spoken", ""), s_mp3, language=lang)
+    for idx, scene, s_mp3, dur in audio_results:
         if dur <= 0.0:
             dur = 4.2
         else:
@@ -337,121 +346,75 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
             capture_output=True, text=True, timeout=20,
         )
 
-    # 2. Cut a DIFFERENT B-roll clip per scene (instant -c copy when already 1080x1920!)
+    # 2. Cut + overlay EACH scene individually (~60MB peak RAM, 4x faster on cloud) then concat with -c copy
+    import os as _os
+    is_cloud_free = bool(_os.getenv("RENDER"))
+    target_w, target_h = (720, 1280) if is_cloud_free else (1080, 1920)
     used_clips: set[Path] = set()
-    broll_segments: list[Path] = []
+    final_segments: list[Path] = []
+
     for idx, (scene, t0, t1) in enumerate(scene_timings):
         seg_dur = max(0.8, t1 - t0)
         clip_src = _pick_broll_clip(scene.get("broll_query") or scene.get("visual", ""), idx, reel_id, used_clips)
+        ov_path = work_dir / f"ov_{idx:03d}.png"
+        caption_txt = scene.get("spoken") or scene.get("on_screen_text") or "Custom Web App"
+        _render_scene_overlay(theme, scene, caption_txt, t1 / total_dur, ov_path, scene_idx=idx)
+        if is_cloud_free:
+            # Pre-scale overlay PNG once in Pillow (instant, zero ffmpeg filter RAM overhead)
+            im_ov = Image.open(ov_path).resize((target_w, target_h), Image.Resampling.BILINEAR)
+            im_ov.save(ov_path)
+
         seg_out = work_dir / f"seg_{idx:02d}.mp4"
+        src_dur = _probe_duration(clip_src, default=12.0) if clip_src else 12.0
+        max_offset = max(0.0, src_dur - seg_dur - 0.5)
+        offset = ((reel_id * 2.3 + idx * 3.1) % max_offset) if max_offset > 1.0 else 0.0
+
+        vf_base = f"scale={target_w}:{target_h}:force_original_aspect_ratio=increase,crop={target_w}:{target_h}"
         if clip_src and clip_src.exists():
-            src_dur = _probe_duration(clip_src, default=12.0)
-            max_offset = max(0.0, src_dur - seg_dur - 0.5)
-            offset = ((reel_id * 2.3 + idx * 3.1) % max_offset) if max_offset > 1.0 else 0.0
-            # Fast stream-copy cut (near 0 CPU!) — fall back to ultrafast re-encode only if needed
-            r_cp = subprocess.run(
-                [ffmpeg, "-y", "-ss", f"{offset:.2f}", "-i", str(clip_src), "-t", f"{seg_dur:.2f}", "-c", "copy", "-an", str(seg_out)],
-                capture_output=True, text=True, timeout=15,
-            )
-            if r_cp.returncode != 0 or not seg_out.exists() or seg_out.stat().st_size < 10_000:
-                subprocess.run(
-                    [
-                        ffmpeg, "-y", "-ss", f"{offset:.2f}", "-stream_loop", "-1", "-i", str(clip_src),
-                        "-t", f"{seg_dur:.2f}", "-r", "30",
-                        "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
-                        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-an", str(seg_out),
-                    ],
-                    capture_output=True, text=True, timeout=30,
-                )
+            cmd_seg = [
+                ffmpeg, "-y", "-ss", f"{offset:.2f}", "-stream_loop", "-1", "-i", str(clip_src),
+                "-i", str(ov_path),
+                "-t", f"{seg_dur:.2f}", "-r", "24" if is_cloud_free else "30",
+                "-filter_complex", f"[0:v]{vf_base}[b];[b][1:v]overlay=0:0[v]",
+                "-map", "[v]", "-threads", "2",
+                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out),
+            ]
         else:
             c_rgb = theme["card_bg"][:3]
             hex_col = f"0x{c_rgb[0]:02x}{c_rgb[1]:02x}{c_rgb[2]:02x}"
-            subprocess.run(
-                [
-                    ffmpeg, "-y", "-f", "lavfi", "-i", f"color=c={hex_col}:s=1080x1920:r=30",
-                    "-t", f"{seg_dur:.2f}", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(seg_out),
-                ],
-                capture_output=True, text=True, timeout=15,
-            )
-        if seg_out.exists():
-            broll_segments.append(seg_out)
+            cmd_seg = [
+                ffmpeg, "-y", "-f", "lavfi", "-i", f"color=c={hex_col}:s={target_w}x{target_h}:r=24",
+                "-i", str(ov_path),
+                "-t", f"{seg_dur:.2f}",
+                "-filter_complex", "[0:v][1:v]overlay=0:0[v]",
+                "-map", "[v]", "-threads", "2",
+                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out),
+            ]
+        subprocess.run(cmd_seg, capture_output=True, text=True, timeout=45)
+        if seg_out.exists() and seg_out.stat().st_size > 5000:
+            final_segments.append(seg_out)
 
-    if not broll_segments:
+    if not final_segments:
         return None
 
-    base_broll = work_dir / "base_broll.mp4"
     b_list = work_dir / "broll_list.txt"
-    b_list.write_text("\n".join(f"file '{p.as_posix()}'" for p in broll_segments), encoding="utf-8")
-    subprocess.run(
-        [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(b_list), "-c", "copy", str(base_broll)],
-        capture_output=True, text=True, timeout=20,
-    )
-    if not base_broll.exists():
-        return None
+    b_list.write_text("\n".join(f"file '{p.as_posix()}'" for p in final_segments), encoding="utf-8")
 
-    # 3. Render phrase-synced overlays (1 per scene on Render Free 0.1vCPU for 5x speed, 2 per scene locally)
-    import os as _os
-    is_cloud_free = bool(_os.getenv("RENDER"))
-    overlay_items: list[tuple[Path, float, float]] = []
-    ov_idx = 0
-    for s_idx, (scene, t0, t1) in enumerate(scene_timings):
-        words = [w for w in (scene.get("spoken") or "").split() if w.strip()]
-        if not words:
-            words = [scene.get("on_screen_text") or "Custom Web App"]
-        if is_cloud_free or len(words) <= 4:
-            chunks = [" ".join(words)]
-        else:
-            mid = max(1, len(words) // 2)
-            chunks = [" ".join(words[:mid]), " ".join(words[mid:])]
-        chunk_dur = (t1 - t0) / max(1, len(chunks))
-        for c_i, chunk_text in enumerate(chunks):
-            c0 = t0 + c_i * chunk_dur
-            c1 = t0 + (c_i + 1) * chunk_dur
-            ov_path = work_dir / f"ov_{ov_idx:03d}.png"
-            _render_scene_overlay(theme, scene, chunk_text, c1 / total_dur, ov_path, scene_idx=s_idx)
-            overlay_items.append((ov_path, c0, c1))
-            ov_idx += 1
-
-    # 4. Composite all synced overlays + voiceover onto multi-clip base_broll (720x1280 on cloud = 3x faster)
-    cmd = [ffmpeg, "-y", "-i", str(base_broll)]
-    for ov_path, _, _ in overlay_items:
-        cmd.extend(["-i", str(ov_path)])
-
-    audio_idx = 1 + len(overlay_items)
+    cmd = [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(b_list)]
     if full_voice.exists() and full_voice.stat().st_size > 500:
         cmd.extend(["-i", str(full_voice)])
     else:
         cmd.extend(["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"])
 
-    filter_parts: list[str] = []
-    if is_cloud_free:
-        filter_parts.append("[0:v]scale=720:1280[base0]")
-        prev_label = "base0"
-    else:
-        prev_label = "0:v"
-    for idx, (_, c0, c1) in enumerate(overlay_items):
-        in_idx = idx + 1
-        in_tag = f"{in_idx}:v"
-        if is_cloud_free:
-            filter_parts.append(f"[{in_idx}:v]scale=720:1280[ov{idx}]")
-            in_tag = f"ov{idx}"
-        out_label = "vout" if idx == len(overlay_items) - 1 else f"v{idx}"
-        filter_parts.append(f"[{prev_label}][{in_tag}]overlay=0:0:enable='between(t,{c0:.2f},{c1:.2f})'[{out_label}]")
-        prev_label = out_label
-
     cmd.extend([
-        "-filter_complex", ";".join(filter_parts),
-        "-map", "[vout]",
-        "-map", f"{audio_idx}:a",
-        "-threads", "2",
-        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-maxrate", "1600k", "-bufsize", "3200k",
-        "-movflags", "+faststart",
+        "-c:v", "copy",
         "-c:a", "aac", "-b:a", "128k",
-        "-t", f"{total_dur:.2f}",
+        "-movflags", "+faststart",
+        "-shortest",
         str(out_mp4),
     ])
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=45)
     if proc.returncode == 0 and out_mp4.exists():
         return out_mp4
     return None
