@@ -137,9 +137,65 @@ def _fetch_devto(limit: int = 8) -> list[TrendSignal]:
     return signals
 
 
+def _fetch_own_ig_performance() -> list[TrendSignal]:
+    """Fetch @piyushshri253's own top-performing posts/reels to see what drives views & followers."""
+    own: list[TrendSignal] = []
+    if not (IG_ACCESS_TOKEN and IG_USER_ID):
+        return own
+    try:
+        with httpx.Client(timeout=8.0) as client:
+            r = client.get(
+                f"https://graph.facebook.com/v21.0/{IG_USER_ID}/media",
+                params={"fields": "caption,like_count,comments_count,media_type,permalink", "limit": 8, "access_token": IG_ACCESS_TOKEN},
+            )
+            if r.is_success:
+                for m in r.json().get("data", []):
+                    cap = (m.get("caption") or "").replace("\n", " ").strip()
+                    likes = int(m.get("like_count") or 0)
+                    comms = int(m.get("comments_count") or 0)
+                    if cap:
+                        own.append(
+                            TrendSignal(
+                                source=f"Your IG ({m.get('media_type', 'REEL')})",
+                                title=f"{cap[:110]} (Likes:{likes}, Comments:{comms})",
+                                url=m.get("permalink", "https://www.instagram.com/piyushshri253/"),
+                                score=950 + likes * 20,
+                                comments=comms,
+                            )
+                        )
+    except Exception:
+        pass
+    return own
+
+
+def _fetch_github_trending_ai() -> list[TrendSignal]:
+    """Fetch breakout open-source AI & Web App tools from GitHub."""
+    gh: list[TrendSignal] = []
+    try:
+        with httpx.Client(timeout=6.0, headers={"User-Agent": "SocialMediaAgentForce/1.0"}) as client:
+            r = client.get(
+                "https://api.github.com/search/repositories?q=ai+agent+webapp+OR+saas+automation&sort=stars&order=desc&per_page=5"
+            )
+            if r.is_success:
+                for repo in r.json().get("items", []):
+                    gh.append(
+                        TrendSignal(
+                            source="GitHub Viral AI",
+                            title=f"{repo.get('full_name')}: {(repo.get('description') or '')[:90]}",
+                            url=repo.get("html_url", ""),
+                            score=min(900, int(repo.get("stargazers_count", 0) // 10)),
+                            comments=int(repo.get("forks_count", 0)),
+                        )
+                    )
+    except Exception:
+        pass
+    return gh
+
+
 def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> list[TrendSignal]:
-    """Scan competitor IG accounts (business_discovery) & public IG viral reels."""
+    """Scan @piyushshri253 performance, competitor IG accounts, trending IG reels audio & web signals."""
     ig_signals: list[TrendSignal] = []
+    ig_signals.extend(_fetch_own_ig_performance())
 
     # 1. Try Instagram Graph API business_discovery for configured competitors
     comp_file = KNOWLEDGE_DIR / "competitors.txt"
@@ -180,26 +236,32 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
                 except Exception:
                     continue
 
-    # 2. India-localized Google News RSS for viral Instagram Reels & SaaS/AI competitor content
-    for rss_query in (f"instagram reels {query}", "site:instagram.com/reel web app business automation", "instagram reels saas founder india"):
+    # 2. India-localized Google News RSS for viral Instagram Reels, Trending Songs/Audio & SaaS/AI competitors
+    for rss_query in (
+        f"instagram reels {query}",
+        "trending instagram reels songs audio india 2026",
+        "site:instagram.com/reel ai automation web app",
+        "viral ai tools small business india 2026",
+    ):
         try:
             q_enc = urllib.parse.quote(rss_query)
             rss_url = f"https://news.google.com/rss/search?q={q_enc}&hl=en-IN&gl=IN&ceid=IN:en"
-            with httpx.Client(timeout=8.0, follow_redirects=True) as client:
+            with httpx.Client(timeout=6.0, follow_redirects=True) as client:
                 resp = client.get(rss_url)
                 if resp.is_success:
                     root = ET.fromstring(resp.text)
-                    for item in root.findall(".//item")[:4]:
+                    tag = "IG Trending Audio" if "songs audio" in rss_query else "IG Competitor / Trends"
+                    for item in root.findall(".//item")[:3]:
                         title = (item.findtext("title") or "").strip()
                         link = (item.findtext("link") or "").strip()
                         if title:
                             ig_signals.append(
                                 TrendSignal(
-                                    source="IG Competitor / Trends",
+                                    source=tag,
                                     title=title[:140],
                                     url=link,
-                                    score=1200,
-                                    comments=90,
+                                    score=1100 if tag == "IG Trending Audio" else 1200,
+                                    comments=80,
                                 )
                             )
         except Exception:
@@ -209,17 +271,18 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
 
 
 def fetch_live_signals() -> list[TrendSignal]:
-    """Collect and rank live Instagram competitor reels + Tech/AI/WebDev signals in parallel (~3s)."""
+    """Collect & rank IG performance, IG competitors, Trending Audio, GitHub AI, HN, Dev.to in parallel."""
     from concurrent.futures import ThreadPoolExecutor
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         f_ig = pool.submit(fetch_instagram_viral_reels)
+        f_gh = pool.submit(_fetch_github_trending_ai)
         f_hn = pool.submit(_fetch_hacker_news, 20)
         f_dev = pool.submit(_fetch_devto, 8)
         f_r1 = pool.submit(_fetch_reddit, "SaaS", 5)
-        ig_signals = f_ig.result(timeout=10)
+        ig_signals = f_ig.result(timeout=12)
         other_signals = []
-        for fut in (f_hn, f_dev, f_r1):
+        for fut in (f_gh, f_hn, f_dev, f_r1):
             try:
                 other_signals.extend(fut.result(timeout=8))
             except Exception:
@@ -360,9 +423,9 @@ LIVE MULTI-SOURCE SIGNALS (IG/Web Trends, HackerNews, Reddit, Dev.to):
 
 DEEP RESEARCH QUERY: "{query}"
 
-Prepare a crisp, actionable Deep Research Report in Hinglish covering:
-1. **Top 3 Viral Content Ideas** (cite matching Reference Reel URLs from above as visual/format inspiration!)
-2. **Competitor Gap** (what other agencies miss that Piyush can win on)
-3. **Target Business Niches to Pitch This Week** (e.g. Clinics, Real Estate, D2C)
-4. **Recommended Hook, Style & CTA**"""
+Prepare a crisp, actionable Cross-Platform Deep Research Report in Hinglish covering:
+1. **@piyushshri253 Profile & Follower-Growth Pattern** (from Your IG signals above — what worked & what to replicate)
+2. **Top 3 Viral Content Ideas** (combining IG Competitors + GitHub Viral AI + Reference Reels, zero repeat!)
+3. **Trending Instagram Song / Audio Vibe Recommendation** (exact beat/mood from IG Trending Audio signals for Reels background energy)
+4. **Target Business Niches & Recommended Hook + CTA**"""
     return call_llm(prompt, system_role="You are the Deep Researcher Agent.")
