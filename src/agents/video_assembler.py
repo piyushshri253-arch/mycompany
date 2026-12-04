@@ -240,8 +240,10 @@ def _render_scene_overlay(
     if metric:
         cd.text((32, ty + 16), metric, fill=theme["accent"], font=f_metric)
 
-    # Diagonal glass specular shine on card
-    cd.polygon([(0, 0), (260, 0), (110, ch), (0, ch)], fill=(255, 255, 255, 20))
+    # Diagonal glass specular shine on card (alpha_composite so card body is preserved)
+    shine = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    ImageDraw.Draw(shine).polygon([(0, 0), (260, 0), (110, ch), (0, ch)], fill=(255, 255, 255, 20))
+    card = Image.alpha_composite(card, shine)
 
     src_quad = [(0.0, 0.0), (float(cw), 0.0), (float(cw), float(ch)), (0.0, float(ch))]
     dst_quad = (
