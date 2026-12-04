@@ -3,7 +3,7 @@ services:
     name: social-media-agent-force
     runtime: docker
     plan: free
-    region: singapore
+    region: oregon
     envVars:
       - key: PORT
         value: 8765
