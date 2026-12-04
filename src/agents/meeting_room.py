@@ -155,6 +155,14 @@ def _collect_live_snapshot() -> dict[str, Any]:
     schedule_plan = json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else None
     tasks = load_tasks()
 
+    sales_file = OUTPUT_DIR / "sales_log.json"
+    sales_log = []
+    if sales_file.exists():
+        try:
+            sales_log = json.loads(sales_file.read_text(encoding="utf-8"))[-6:]
+        except Exception:
+            pass
+
     return {
         "scripts_written": state.get("scripts_written", 0),
         "approved_count": len(approved),
@@ -167,6 +175,7 @@ def _collect_live_snapshot() -> dict[str, Any]:
         "publish_errors": publish_errors,
         "schedule_plan": schedule_plan,
         "tasks": tasks[-8:],
+        "sales_log": sales_log,
     }
 
 
@@ -384,6 +393,7 @@ LIVE SYSTEM STATE:
 - Scheduled Slots Today: {snap['schedule_plan'].get('slots') if snap['schedule_plan'] else 'Not set'}
 - Latest Reels: {snap['latest_reels']}
 - Publish Errors: {snap['publish_errors'] or 'None'}
+- Recent Sales Replies (Meera Comment + DM Log): {snap['sales_log'] or 'No replies logged yet'}
 {live_signals_block}
 
 RECENT MEET CHAT:

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+import json
+from pathlib import Path
 import time
 from typing import Any
 import httpx
@@ -11,12 +14,33 @@ from src.config import (
     CLOUDINARY_UPLOAD_PRESET,
     IG_ACCESS_TOKEN,
     IG_USER_ID,
+    OUTPUT_DIR,
     R2_ACCESS_KEY_ID,
     R2_ACCOUNT_ID,
     R2_BUCKET,
     R2_PUBLIC_BASE_URL,
     R2_SECRET_ACCESS_KEY,
 )
+
+SALES_LOG_FILE = OUTPUT_DIR / "sales_log.json"
+
+
+def _log_sales_event(channel: str, user: str, incoming: str, reply: str, status: str) -> None:
+    """Persist Meera's live Instagram comment & DM replies for CRM & Meeting Room visibility."""
+    try:
+        items = json.loads(SALES_LOG_FILE.read_text(encoding="utf-8")) if SALES_LOG_FILE.exists() else []
+    except Exception:
+        items = []
+    items.append({
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "channel": channel,
+        "user": user,
+        "incoming": incoming,
+        "reply": reply,
+        "status": status,
+    })
+    SALES_LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SALES_LOG_FILE.write_text(json.dumps(items[-50:], indent=2), encoding="utf-8")
 
 GRAPH_FB_BASE = "https://graph.facebook.com/v21.0"
 GRAPH_IG_BASE = "https://graph.instagram.com/v21.0"
@@ -272,6 +296,7 @@ def auto_reply_to_leads(dry_run: bool = False) -> list[dict[str, str]]:
                         dm_status = "dm_sent"
                     except Exception as exc:
                         dm_status = f"dm_err: {exc}"
+                    _log_sales_event("comment+dm", username, text, f"{public_ack} | DM: {dm_pitch}", dm_status)
                 results.append({
                     "comment_id": comment["id"],
                     "username": username,
@@ -332,6 +357,7 @@ def auto_reply_dms(dry_run: bool = False) -> list[dict[str, str]]:
                         json={"recipient": {"id": sender_id}, "message": {"text": reply_text}},
                         params={"access_token": IG_ACCESS_TOKEN},
                     )
+                    _log_sales_event("dm_inbox", sender.get("username") or sender_id, text, reply_text, "dm_replied")
                 results.append({
                     "sender": sender.get("username") or sender_id,
                     "message": text,

@@ -1007,12 +1007,22 @@
           <div class="card">
             <strong>@piyushshri253 Comment Auto-Reply</strong>
             <input id="lMsg" class="field" style="margin-top:8px;" placeholder="e.g. WEB" />
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn" onclick="genLead()">Generate Reply</button>
-              <button class="btn ghost" onclick="scanComments()">💬 Scan IG</button>
+              <button class="btn ghost" onclick="scanComments(false)">👀 Preview IG</button>
+              <button class="btn" onclick="scanComments(true)">⚡ Reply Live (Comments + DMs)</button>
             </div>
             <pre id="lOut" class="out" style="margin-top:10px;">Reply yahan aayega...</pre>
+          </div>
+          <div class="card">
+            <strong>🤖 Meera (Sales) — Live Comment & DM Activity Log</strong>
+            <div id="salesFeed" style="margin-top:8px;font-size:12px;color:#cbd5e1;">Loading...</div>
           </div>`;
+        fetch('/api/tasks').then(r => r.json()).then(d => {
+          const sf = document.getElementById('salesFeed');
+          const logs = (d.sales_log || []).slice().reverse();
+          if (sf) sf.innerHTML = logs.length ? logs.map(l => `<div style="padding:6px 8px;border-left:3px solid #4ade80;background:rgba(15,23,42,0.7);border-radius:6px;margin-bottom:6px;"><b>@${l.user}</b> <span style="color:#94a3b8;font-size:10px;">(${l.channel} • ${l.time})</span><br><i>Client:</i> ${l.incoming}<br><span style="color:#86efac;">Meera: ${l.reply}</span></div>`).join('') : 'Abhi tak koi live comment/DM reply log nahi hua.';
+        });
       } else if (mode === 'signals') {
         title.textContent = '🔍 Deep Researcher & Live Signals';
         body.innerHTML = `
@@ -1213,7 +1223,7 @@
     async function cloneStyle() { const url = document.getElementById('styleUrl').value.trim(); document.getElementById('styleOut').textContent = 'Downloading & cloning style via yt-dlp...'; const d = await (await fetch('/api/clone-style', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ url }) })).json(); document.getElementById('styleOut').textContent = `Style: ${d.style_name}\nWords/Caption: ${d.words_per_caption}\nNotes: ${d.notes}`; }
     async function genPitch() { const target = document.getElementById('pTarget').value.trim() || 'Dental Clinic'; document.getElementById('pOut').textContent = 'Generating...'; const r = await fetch('/api/sales-pitch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ target }) }); document.getElementById('pOut').textContent = (await r.json()).reply; }
     async function genLead() { const message = document.getElementById('lMsg').value.trim() || 'WEB'; document.getElementById('lOut').textContent = 'Generating...'; const r = await fetch('/api/lead-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ message }) }); document.getElementById('lOut').textContent = (await r.json()).reply; }
-    async function scanComments() { document.getElementById('lOut').textContent = 'Scanning...'; const d = await (await fetch('/api/auto-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ live: false }) })).json(); document.getElementById('lOut').textContent = d.ok ? (d.items.length ? d.items.map(i => `@${i.username}: ${i.comment}\n-> ${i.reply}`).join('\n\n') : 'No unanswered comments.') : ('Error: ' + d.error); }
+    async function scanComments(liveMode = false) { document.getElementById('lOut').textContent = liveMode ? 'Sending live replies to comments & DMs...' : 'Scanning...'; const d = await (await fetch('/api/auto-reply', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ live: liveMode }) })).json(); document.getElementById('lOut').textContent = d.ok ? (d.items.length ? d.items.map(i => `@${i.username}: ${i.comment}\n-> ${i.reply}`).join('\n\n') : 'No unanswered comments or DMs right now.') : ('Error: ' + d.error); }
 
     let cachedSlots = [];
     async function refreshClockPlan() {

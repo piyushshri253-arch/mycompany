@@ -127,7 +127,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/tasks":
-            self._send_json({"tasks": load_tasks(), "history": load_meeting_history()[-12:]})
+            sales_file = OUTPUT_DIR / "sales_log.json"
+            sales_log = json.loads(sales_file.read_text(encoding="utf-8")) if sales_file.exists() else []
+            self._send_json({"tasks": load_tasks(), "history": load_meeting_history()[-12:], "sales_log": sales_log[-15:]})
             return
 
         self._send_json({"error": "Not found"}, status=404)
@@ -174,8 +176,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         if self.path == "/api/auto-reply":
             try:
-                items = auto_reply_to_leads(dry_run=not bool(body.get("live", False)))
-                self._send_json({"ok": True, "items": items})
+                live = bool(body.get("live", False))
+                c_items = auto_reply_to_leads(dry_run=not live)
+                d_items = auto_reply_dms(dry_run=not live)
+                self._send_json({"ok": True, "items": c_items + [{"username": d["sender"], "comment": d["message"], "reply": d["reply"]} for d in d_items]})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
             return
@@ -278,7 +282,9 @@ def _background_comment_poller() -> None:
                 auto_reply_dms(dry_run=False)
                 plan = load_latest_plan()
                 if plan:
-                    now = datetime.now()
+                    from zoneinfo import ZoneInfo
+
+                    now = datetime.now(ZoneInfo("Asia/Kolkata"))
                     today = now.strftime("%Y-%m-%d")
                     changed = False
                     for slot in plan.get("slots", []):
