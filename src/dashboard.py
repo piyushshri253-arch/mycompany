@@ -145,25 +145,33 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         if self.path == "/api/run":
             def _exec_run() -> list[dict[str, Any]]:
-                reels = run_pipeline(
-                    count=1,
-                    topic_override=body.get("topic"),
-                    with_image=bool(body.get("with_image", False)),
-                    with_mp4=bool(body.get("with_mp4", False)),
-                    auto_approve=bool(body.get("auto_approve", False)),
-                    language=body.get("language", "auto"),
-                )
-                if body.get("task_id") and reels:
-                    r0 = reels[0]
-                    pub = r0.get("published_ig_id") or r0.get("instagram_post_id")
-                    err = r0.get("publish_error")
-                    summary = f"Reel #{r0['id']:03d} ({r0.get('script', {}).get('title', '')})"
-                    if pub:
-                        summary += f" -> Published IG ID {pub}"
-                    elif err:
-                        summary += f" -> Publish Error: {err}"
-                    update_task(int(body["task_id"]), "done" if not err else "failed", summary)
-                return reels
+                tid = body.get("task_id")
+                try:
+                    reels = run_pipeline(
+                        count=1,
+                        topic_override=body.get("topic"),
+                        with_image=bool(body.get("with_image", False)),
+                        with_mp4=bool(body.get("with_mp4", False)),
+                        auto_approve=bool(body.get("auto_approve", False)),
+                        language=body.get("language", "auto"),
+                    )
+                    if tid and reels:
+                        r0 = reels[0]
+                        pub = r0.get("published_ig_id") or r0.get("instagram_post_id")
+                        err = r0.get("publish_error")
+                        summary = f"Reel #{r0['id']:03d} ({r0.get('script', {}).get('title', '')})"
+                        if pub:
+                            summary += f" -> Published IG ID {pub}"
+                        elif err:
+                            summary += f" -> Publish Error: {err}"
+                        update_task(int(tid), "done" if not err else "failed", summary)
+                    elif tid:
+                        update_task(int(tid), "failed", "Pipeline returned no reels")
+                    return reels
+                except Exception as exc:
+                    if tid:
+                        update_task(int(tid), "failed", f"Pipeline error: {exc}")
+                    return []
 
             if body.get("async"):
                 threading.Thread(target=_exec_run, daemon=True).start()

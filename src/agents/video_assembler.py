@@ -153,7 +153,19 @@ def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[P
         used_clips.add(cached)
         return cached
 
-    # Try fast yt-dlp B-roll fetch only for scene 0 when not cached (prevents multi-scene network lag)
+    # Rotate across existing vertical B-roll clips first if >= 3 exist (avoids slow yt-dlp cloud hangs)
+    pool = sorted(
+        p for p in broll_dir.glob("*.mp4")
+        if not p.name.startswith("_") and p.name != "tech_broll.mp4" and p.stat().st_size > 200_000
+    )
+    if len(pool) >= 3:
+        unused = [p for p in pool if p not in used_clips]
+        candidates = unused if unused else pool
+        chosen = candidates[(reel_id + scene_idx) % len(candidates)]
+        used_clips.add(chosen)
+        return chosen
+
+    # Try fast yt-dlp B-roll fetch only if local B-roll pool has < 3 clips
     if ytdlp and ffmpeg and query and not cached.exists() and scene_idx == 0:
         raw = broll_dir / f"_raw_{slug}.mp4"
         try:
@@ -371,15 +383,16 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     if not base_broll.exists():
         return None
 
-    # 3. Render phrase-synced transparent PNG overlays across EVERY scene's exact timestamp
+    # 3. Render phrase-synced overlays (1-2 chunks per scene to stay ultra-fast & low-RAM on cloud)
     overlay_items: list[tuple[Path, float, float]] = []
     ov_idx = 0
     for s_idx, (scene, t0, t1) in enumerate(scene_timings):
         words = [w for w in (scene.get("spoken") or "").split() if w.strip()]
         if not words:
             words = [scene.get("on_screen_text") or "Custom Web App"]
-        chunk_size = 3
-        chunks = [" ".join(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
+        # Split into 2 crisp chunks per scene (max ~8-10 overlays total -> <150MB RAM in ffmpeg)
+        mid = max(1, len(words) // 2)
+        chunks = [" ".join(words[:mid]), " ".join(words[mid:])] if len(words) > 4 else [" ".join(words)]
         chunk_dur = (t1 - t0) / max(1, len(chunks))
         for c_i, chunk_text in enumerate(chunks):
             c0 = t0 + c_i * chunk_dur
@@ -412,7 +425,8 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         "-filter_complex", ";".join(filter_parts),
         "-map", "[vout]",
         "-map", f"{audio_idx}:a",
-        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "27", "-maxrate", "1800k", "-bufsize", "3600k",
+        "-threads", "2",
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-maxrate", "1600k", "-bufsize", "3200k",
         "-movflags", "+faststart",
         "-c:a", "aac", "-b:a", "128k",
         "-t", f"{total_dur:.2f}",
