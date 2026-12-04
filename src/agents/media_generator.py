@@ -91,7 +91,8 @@ def _build_3d_dashboard_card(title: str, scenes: list[dict[str, Any]], theme: di
     f_sm = _load_font(20, bold=True)
     f_md = _load_font(28, bold=True)
     f_lg = _load_font(38, bold=True)
-    draw.text((140, 21), "https://piyush-webapps.app/live", fill=(148, 163, 184), font=f_sm)
+    slug = "".join(ch.lower() if ch.isalnum() else "-" for ch in title).strip("-")[:24] or "custom-app"
+    draw.text((140, 21), f"https://{slug}.app", fill=(148, 163, 184), font=f_sm)
 
     # Left Sidebar inside 3D UI
     draw.rounded_rectangle([24, 88, 220, ch - 24], radius=20, fill=(20, 27, 48, 220))
@@ -217,14 +218,15 @@ def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
         )
         canvas = _warp_3d_overlay(canvas, toast, dst_toast)
 
-        # Clean top headline + bottom CTA pill
+        # Clean script-driven top badge, headline + dynamic CTA pill (no hardcoded @handle)
         draw = ImageDraw.Draw(canvas)
         f_tag = _load_font(24, bold=True)
-        f_head = _load_font(48, bold=True)
+        f_head = _load_font(50, bold=True)
         f_cta = _load_font(30, bold=True)
 
+        top_badge = ((scenes[0].get("card_badge") if scenes else None) or "WORKFLOW UPGRADE").upper()[:24]
         draw.rounded_rectangle([65, 48, 435, 98], radius=22, fill=(15, 23, 42, 220), outline=(*theme["accent"], 230), width=2)
-        draw.text((90, 59), "@piyushshri253  •  3D SAAS", fill=theme["accent"], font=f_tag)
+        draw.text((90, 59), top_badge, fill=theme["accent"], font=f_tag)
 
         hy = 122
         for line in textwrap.wrap(title, width=28)[:2]:
@@ -232,8 +234,10 @@ def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
             draw.text((65, hy), line, fill=(255, 255, 255), font=f_head)
             hy += 58
 
+        cta_txt = (sc_last.get("on_screen_text") or 'Comment "WEB" to Upgrade ->')[:38]
         draw.rounded_rectangle([65, 920, 1015, 1018], radius=28, fill=(*theme["accent"], 245))
-        draw.text((190, 952), 'Comment "WEB" for Free 3D Demo ->', fill=(10, 14, 26), font=f_cta)
+        bb = draw.textbbox((0, 0), cta_txt, font=f_cta)
+        draw.text(((w - (bb[2] - bb[0])) // 2, 952), cta_txt, fill=(10, 14, 26), font=f_cta)
 
         canvas.convert("RGB").save(out_path)
         return out_path
