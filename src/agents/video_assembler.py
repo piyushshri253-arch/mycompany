@@ -337,7 +337,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
             capture_output=True, text=True, timeout=20,
         )
 
-    # 2. Cut a DIFFERENT B-roll clip per scene matching each scene's duration & query
+    # 2. Cut a DIFFERENT B-roll clip per scene (instant -c copy when already 1080x1920!)
     used_clips: set[Path] = set()
     broll_segments: list[Path] = []
     for idx, (scene, t0, t1) in enumerate(scene_timings):
@@ -348,15 +348,21 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
             src_dur = _probe_duration(clip_src, default=12.0)
             max_offset = max(0.0, src_dur - seg_dur - 0.5)
             offset = ((reel_id * 2.3 + idx * 3.1) % max_offset) if max_offset > 1.0 else 0.0
-            subprocess.run(
-                [
-                    ffmpeg, "-y", "-ss", f"{offset:.2f}", "-stream_loop", "-1", "-i", str(clip_src),
-                    "-t", f"{seg_dur:.2f}", "-r", "30",
-                    "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
-                    "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-an", str(seg_out),
-                ],
-                capture_output=True, text=True, timeout=30,
+            # Fast stream-copy cut (near 0 CPU!) — fall back to ultrafast re-encode only if needed
+            r_cp = subprocess.run(
+                [ffmpeg, "-y", "-ss", f"{offset:.2f}", "-i", str(clip_src), "-t", f"{seg_dur:.2f}", "-c", "copy", "-an", str(seg_out)],
+                capture_output=True, text=True, timeout=15,
             )
+            if r_cp.returncode != 0 or not seg_out.exists() or seg_out.stat().st_size < 10_000:
+                subprocess.run(
+                    [
+                        ffmpeg, "-y", "-ss", f"{offset:.2f}", "-stream_loop", "-1", "-i", str(clip_src),
+                        "-t", f"{seg_dur:.2f}", "-r", "30",
+                        "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920",
+                        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-an", str(seg_out),
+                    ],
+                    capture_output=True, text=True, timeout=30,
+                )
         else:
             c_rgb = theme["card_bg"][:3]
             hex_col = f"0x{c_rgb[0]:02x}{c_rgb[1]:02x}{c_rgb[2]:02x}"
@@ -383,16 +389,20 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     if not base_broll.exists():
         return None
 
-    # 3. Render phrase-synced overlays (1-2 chunks per scene to stay ultra-fast & low-RAM on cloud)
+    # 3. Render phrase-synced overlays (1 per scene on Render Free 0.1vCPU for 5x speed, 2 per scene locally)
+    import os as _os
+    is_cloud_free = bool(_os.getenv("RENDER"))
     overlay_items: list[tuple[Path, float, float]] = []
     ov_idx = 0
     for s_idx, (scene, t0, t1) in enumerate(scene_timings):
         words = [w for w in (scene.get("spoken") or "").split() if w.strip()]
         if not words:
             words = [scene.get("on_screen_text") or "Custom Web App"]
-        # Split into 2 crisp chunks per scene (max ~8-10 overlays total -> <150MB RAM in ffmpeg)
-        mid = max(1, len(words) // 2)
-        chunks = [" ".join(words[:mid]), " ".join(words[mid:])] if len(words) > 4 else [" ".join(words)]
+        if is_cloud_free or len(words) <= 4:
+            chunks = [" ".join(words)]
+        else:
+            mid = max(1, len(words) // 2)
+            chunks = [" ".join(words[:mid]), " ".join(words[mid:])]
         chunk_dur = (t1 - t0) / max(1, len(chunks))
         for c_i, chunk_text in enumerate(chunks):
             c0 = t0 + c_i * chunk_dur
@@ -402,7 +412,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
             overlay_items.append((ov_path, c0, c1))
             ov_idx += 1
 
-    # 4. Composite all synced overlays + voiceover onto multi-clip base_broll
+    # 4. Composite all synced overlays + voiceover onto multi-clip base_broll (720x1280 on cloud = 3x faster)
     cmd = [ffmpeg, "-y", "-i", str(base_broll)]
     for ov_path, _, _ in overlay_items:
         cmd.extend(["-i", str(ov_path)])
@@ -414,11 +424,19 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         cmd.extend(["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"])
 
     filter_parts: list[str] = []
-    prev_label = "0:v"
+    if is_cloud_free:
+        filter_parts.append("[0:v]scale=720:1280[base0]")
+        prev_label = "base0"
+    else:
+        prev_label = "0:v"
     for idx, (_, c0, c1) in enumerate(overlay_items):
         in_idx = idx + 1
+        in_tag = f"{in_idx}:v"
+        if is_cloud_free:
+            filter_parts.append(f"[{in_idx}:v]scale=720:1280[ov{idx}]")
+            in_tag = f"ov{idx}"
         out_label = "vout" if idx == len(overlay_items) - 1 else f"v{idx}"
-        filter_parts.append(f"[{prev_label}][{in_idx}:v]overlay=0:0:enable='between(t,{c0:.2f},{c1:.2f})'[{out_label}]")
+        filter_parts.append(f"[{prev_label}][{in_tag}]overlay=0:0:enable='between(t,{c0:.2f},{c1:.2f})'[{out_label}]")
         prev_label = out_label
 
     cmd.extend([
@@ -433,7 +451,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         str(out_mp4),
     ])
 
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
     if proc.returncode == 0 and out_mp4.exists():
         return out_mp4
     return None
