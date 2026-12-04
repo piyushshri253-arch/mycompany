@@ -46,25 +46,36 @@ def call_llm(prompt: str, system_role: str = "") -> str:
 
     from google import genai
 
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    client = genai.Client(api_key=GEMINI_API_KEY.strip())
     full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
-    models_to_try = [GEMINI_MODEL, *[m for m in FALLBACK_MODELS if m != GEMINI_MODEL]]
+    models_to_try = []
+    for m in (GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", *FALLBACK_MODELS):
+        if m and m not in models_to_try:
+            models_to_try.append(m)
 
     last_err: Exception | None = None
     for model_name in models_to_try:
         try:
-            interaction = client.interactions.create(
-                model=model_name,
-                input=full_input,
-                store=False,
-            )
-            return (interaction.output_text or "").strip()
+            if hasattr(client, "interactions"):
+                interaction = client.interactions.create(
+                    model=model_name,
+                    input=full_input,
+                    store=False,
+                )
+                txt = (getattr(interaction, "output_text", None) or "").strip()
+                if txt:
+                    return txt
         except Exception as exc:
             last_err = exc
-            err_str = str(exc)
-            if "503" in err_str or "429" in err_str or "service_unavailable" in err_str:
-                continue
-            raise
+
+        try:
+            resp = client.models.generate_content(model=model_name, contents=full_input)
+            txt = (getattr(resp, "text", None) or "").strip()
+            if txt:
+                return txt
+        except Exception as exc:
+            last_err = exc
+            continue
     raise RuntimeError(f"All Gemini models failed: {last_err}") from last_err
 
 

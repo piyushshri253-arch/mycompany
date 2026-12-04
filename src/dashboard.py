@@ -132,6 +132,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self._send_json({"error": "Not found"}, status=404)
 
     def do_POST(self) -> None:
+        try:
+            self._handle_post()
+        except Exception as exc:
+            self._send_json({"ok": False, "error": str(exc), "reply": f"Sir, server error aaya: {exc}"}, status=500)
+
+    def _handle_post(self) -> None:
         body = self._read_json()
 
         if self.path == "/api/run":

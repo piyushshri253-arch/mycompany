@@ -358,7 +358,14 @@ CEO PIYUSH SAID TO YOU:
 Reply concisely in Hinglish starting with "Sir," strictly in character as {speaker}.
 - If Sir forgot what task he gave or asks for a report, read the exact Task IDs, statuses, and results from REAL-TIME ASSIGNED TASK BOARD above.
 - Keep reply under 75 words."""
-    reply = call_llm(prompt, system_role=f"You are {speaker} in a live Google Meet with CEO Piyush.")
+    try:
+        reply = call_llm(prompt, system_role=f"You are {speaker} in a live Google Meet with CEO Piyush.")
+    except Exception as exc:
+        reply = (
+            f"Sir, main {speaker.split(' (')[0]} bol raha hoon (LLM fallback: {exc}).\n"
+            f"Live Reels: {snap['scripts_written']} scripts ({snap['approved_count']} approved, {snap['pending_count']} pending).\n"
+            f"Tasks:\n{tasks_summary}"
+        )
     return {
         "speaker": speaker,
         "reply": reply,
