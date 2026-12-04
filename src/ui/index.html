@@ -713,7 +713,7 @@
             await loadStatus();
             if (typeof refreshMeetTasks === 'function') await refreshMeetTasks();
           }, 5000);
-          setTimeout(() => clearInterval(poller), 45000);
+          setTimeout(() => clearInterval(poller), 120000);
           return;
         }
         const r = (data.reels || [])[0] || {};
