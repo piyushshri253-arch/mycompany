@@ -189,7 +189,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             participants = body.get("participants") or ["Ananya (HR)"]
             focused_person = body.get("focused_person", "Ananya (HR)")
             history = body.get("history") or []
-            res = handle_meet_message(question, participants=participants, focused_person=focused_person, history=history)
+            ceo_room = body.get("ceo_room", "meeting")
+            res = handle_meet_message(question, participants=participants, focused_person=focused_person, history=history, ceo_room=ceo_room)
             self._send_json(res)
             return
 

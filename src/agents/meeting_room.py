@@ -18,50 +18,100 @@ HISTORY_FILE = OUTPUT_DIR / "meeting_history.json"
 TEAM_DIRECTORY: list[dict[str, Any]] = [
     {
         "name": "Ananya (HR)",
-        "key": "chief",
-        "role": "HR & Meeting Coordinator reporting to CEO Piyush; summons team members and tracks overall agency tasks.",
+        "key": "hr",
+        "team": "hr",
+        "role": "HR & Coordinator; summons individuals or teams to Meeting Cabin / CEO Cabin and tracks tasks.",
         "aliases": ("ananya", "hr", "manager", "chief"),
     },
     {
         "name": "Ayush (Research)",
-        "key": "trend",
-        "role": "Deep Researcher & Trend Scout; scans Instagram competitors, HackerNews, Reddit, and Dev.to.",
+        "key": "res1",
+        "team": "research",
+        "role": "Deep Researcher (Research Cabin); scans IG trends, HackerNews, Reddit & Dev.to.",
         "aliases": ("ayush", "research", "researcher", "trend"),
     },
     {
         "name": "Riya (Rivals)",
-        "key": "spy",
-        "role": "Competitor Analyst; studies rival Web App agencies and winning Reel formats.",
+        "key": "res2",
+        "team": "research",
+        "role": "Competitor Analyst (Research Cabin); studies rival IG Reels, hooks & positioning.",
         "aliases": ("riya", "rival", "rivals", "competitor", "spy"),
     },
     {
         "name": "Kabir (Scripts)",
-        "key": "script",
-        "role": "Hook & Script Writer; writes Hinglish/Hindi/English Reel scripts, hooks, and captions.",
-        "aliases": ("kabir", "script", "scripts", "writer", "hook"),
+        "key": "scr1",
+        "team": "script",
+        "role": "Lead Script Writer (Script Cabin); crafts Hinglish/Hindi/English scripts & captions.",
+        "aliases": ("kabir", "script", "scripts", "writer"),
+    },
+    {
+        "name": "Neha (Hooks)",
+        "key": "scr2",
+        "team": "script",
+        "role": "Hook Specialist (Script Cabin); writes 0-3s viral scroll-stopping hooks.",
+        "aliases": ("neha", "hook", "hooks"),
     },
     {
         "name": "Vikram (Editor)",
-        "key": "mp4",
-        "role": "Video Studio & B-Roll Editor; renders 1080x1920 audio-synced MP4 Reels with dynamic themes.",
-        "aliases": ("vikram", "video", "editor", "edit", "mp4", "reel"),
+        "key": "ed1",
+        "team": "editor",
+        "role": "Lead Video Editor (Editor Cabin); directs multi-clip MP4 Reels & pacing.",
+        "aliases": ("vikram", "editor", "video", "reel", "mp4"),
     },
     {
         "name": "Rohan (Voice)",
-        "key": "clip",
-        "role": "Voice & Visual Media Designer; handles edge-tts neural voiceovers and 9:16 graphics.",
-        "aliases": ("rohan", "voice", "audio", "graphic", "image"),
+        "key": "ed2",
+        "team": "editor",
+        "role": "Voice & Audio Studio (Editor Cabin); syncs neural TTS voiceovers & audio timing.",
+        "aliases": ("rohan", "voice", "audio", "tts"),
+    },
+    {
+        "name": "Aarav (3D GFX)",
+        "key": "ed3",
+        "team": "editor",
+        "role": "3D Graphic Designer (Editor Cabin); designs 3D perspective SaaS graphics & covers.",
+        "aliases": ("aarav", "graphic", "graphics", "3d", "gfx"),
+    },
+    {
+        "name": "Zoya (Motion)",
+        "key": "ed4",
+        "team": "editor",
+        "role": "Motion & Captions Designer (Editor Cabin); crafts synced kinetic captions & themes.",
+        "aliases": ("zoya", "motion", "caption", "captions"),
     },
     {
         "name": "Meera (Sales)",
-        "key": "sales",
-        "role": "Sales & IG Lead Closer; replies to comments & DMs and converts WEB leads.",
-        "aliases": ("meera", "sales", "lead", "leads", "dm", "client"),
+        "key": "sal1",
+        "team": "sales",
+        "role": "Lead Sales Closer (Sales Cabin); replies to IG comments/DMs & closes Web App deals.",
+        "aliases": ("meera", "sales", "lead", "leads", "dm"),
+    },
+    {
+        "name": "Karan (DM Closer)",
+        "key": "sal2",
+        "team": "sales",
+        "role": "DM Qualification Rep (Sales Cabin); handles incoming client DMs & pricing questions.",
+        "aliases": ("karan", "closer"),
+    },
+    {
+        "name": "Pooja (Leads)",
+        "key": "sal3",
+        "team": "sales",
+        "role": "Inbound Lead Scout (Sales Cabin); monitors post comments & WEB triggers.",
+        "aliases": ("pooja", "inbound"),
+    },
+    {
+        "name": "Dev (Follow-up)",
+        "key": "sal4",
+        "team": "sales",
+        "role": "Follow-up & Pitch Rep (Sales Cabin); prepares cold pitches & WhatsApp handoffs.",
+        "aliases": ("dev", "followup", "follow-up"),
     },
     {
         "name": "Arjun (Publish)",
         "key": "pub",
-        "role": "Algo Strategist & Auto-Publisher; manages @piyushshri253 schedule slots and live IG publishing.",
+        "team": "publish",
+        "role": "Algo Strategist & Auto-Publisher; manages IST schedule slots & live @piyushshri253 uploads.",
         "aliases": ("arjun", "publish", "publisher", "post", "schedule", "algo"),
     },
 ]
@@ -180,12 +230,25 @@ def _collect_live_snapshot() -> dict[str, Any]:
 
 
 def _find_mentioned_members(text: str) -> list[str]:
-    """Return ordered list of team member display names explicitly mentioned in text."""
+    """Return ordered list of team member display names or entire teams mentioned in text."""
     q = text.lower()
-    if any(w in q for w in ("poori team", "puri team", "all team", "sabko", "everyone", "saari team", "sari team")):
+    if any(w in q for w in ("poori team", "puri team", "all team", "sabko", "everyone", "saari team", "sari team", "sab log")):
         return [m["name"] for m in TEAM_DIRECTORY]
 
     found: list[str] = []
+    # Team-level group matches
+    team_triggers = {
+        "sales": ("sales team", "sales wale", "sales vale", "sales cabin", "sales log"),
+        "editor": ("editor team", "editing team", "video team", "editor cabin", "graphic team"),
+        "research": ("research team", "research cabin", "research wale"),
+        "script": ("script team", "script cabin", "script wale"),
+    }
+    for team_id, phrases in team_triggers.items():
+        if any(p in q for p in phrases):
+            for m in TEAM_DIRECTORY:
+                if m.get("team") == team_id and m["name"] not in found:
+                    found.append(m["name"])
+
     for m in TEAM_DIRECTORY:
         if any(f" {alias}" in f" {q}" or q.startswith(alias) for alias in m["aliases"]):
             if m["name"] not in found:
@@ -194,15 +257,24 @@ def _find_mentioned_members(text: str) -> list[str]:
 
 
 def _is_summon_command(text: str) -> bool:
-    """Detect if CEO is asking HR to bring/join someone or a team into the Google Meet."""
+    """Detect if CEO is asking to bring/join someone or a team into the room."""
     q = text.lower()
     return any(
         w in q
         for w in (
-            "bulao", "bula", "lekar aao", "lekr aao", "le aao", "join karwa",
+            "bulao", "bula", "bhula", "bhulau", "lekar aao", "lekr aao", "le aao", "join karwa",
             "join krwa", "join kar", "join kr", "invite", "add ", "meeting mein la",
-            "meeting main la", "meeting me la",
+            "meeting main la", "meeting me la", "cabin mein la", "cabin main la",
         )
+    )
+
+
+def _is_dismiss_command(text: str) -> bool:
+    """Detect if CEO is dismissing someone or a team back to their cabin."""
+    q = text.lower()
+    return any(
+        w in q
+        for w in ("wapas jao", "wapas ja", "jao", "jaaye", "jaye", "apne cabin", "dismiss", "niklo", "leave meeting", "bhej do")
     )
 
 
@@ -242,25 +314,55 @@ def handle_meet_message(
     participants: list[str] | None = None,
     focused_person: str = "Ananya (HR)",
     history: list[dict[str, str]] | None = None,
+    ceo_room: str = "meeting",
 ) -> dict[str, Any]:
-    """Google Meet-style router: HR summons members; ONLY the addressed member replies."""
+    """Google Meet-style router: CEO moves between Meeting/CEO cabin, HR summons/dismisses, ONLY addressed member replies."""
     current_members = list(participants or ["Ananya (HR)"])
-    if "Ananya (HR)" not in current_members:
-        current_members.insert(0, "Ananya (HR)")
+    q_low = question.lower()
+
+    # Check if CEO is moving to Meeting Cabin or back to CEO Cabin
+    if any(p in q_low for p in ("apne cabin", "ceo cabin", "mere cabin mein aao", "mere cabin main")):
+        ceo_room = "ceo"
+    elif any(p in q_low for p in ("meeting room", "meeting cabin", "conference")):
+        ceo_room = "meeting"
 
     mentioned = _find_mentioned_members(question)
 
-    # 1. HR Summon flow: CEO asks HR to bring someone or a team into the Meet
+    # 0. Dismiss command: send named person(s) / team / all back to their own cabin
+    if _is_dismiss_command(question):
+        if not mentioned or any(w in q_low for w in ("sab", "all", "poori", "puri", "team")):
+            removed = [m for m in current_members if m != "Ananya (HR)"]
+            current_members = ["Ananya (HR)"] if "Ananya (HR)" in current_members else []
+        else:
+            removed = [m for m in mentioned if m in current_members]
+            current_members = [m for m in current_members if m not in removed]
+        names_str = ", ".join(m.split(" (")[0] for m in removed) or "sab log"
+        return {
+            "speaker": "Ananya (HR)",
+            "reply": f"Ji Sir! {names_str} wapas apne cabin mein ja rahe hain.",
+            "action": "none",
+            "participants": current_members,
+            "added_participants": [],
+            "removed_participants": removed,
+            "focused_person": "Ananya (HR)",
+            "ceo_room": ceo_room,
+            "task_id": None,
+            "tasks": load_tasks()[-8:],
+        }
+
+    # 1. HR Summon flow: CEO asks HR to bring someone or a team into Meeting Cabin or CEO Cabin
     if _is_summon_command(question):
-        to_add = [m for m in mentioned if m != "Ananya (HR)"]
+        to_add = [m for m in mentioned if m != "Ananya (HR)"] if mentioned else []
         if not to_add:
             return {
                 "speaker": "Ananya (HR)",
-                "reply": "Ji Sir, kis member ya team ko meeting mein join karwana hai? (e.g. Kabir, Vikram, Meera, Ayush, Arjun, ya poori team)",
+                "reply": "Ji Sir, kis member ya team ko bulana hai? (e.g. Kabir, Vikram, Sales team, Editor team, Research team, ya poori team)",
                 "action": "none",
                 "participants": current_members,
                 "added_participants": [],
+                "removed_participants": [],
                 "focused_person": focused_person,
+                "ceo_room": ceo_room,
                 "task_id": None,
                 "tasks": load_tasks()[-8:],
             }
@@ -270,14 +372,17 @@ def handle_meet_message(
                 current_members.append(m)
                 added.append(m)
         new_focus = to_add[0] if len(to_add) == 1 else focused_person
+        room_label = "CEO Cabin" if ceo_room == "ceo" else "Meeting Cabin"
         names_str = ", ".join(m.split(" (")[0] for m in to_add)
         return {
             "speaker": "Ananya (HR)",
-            "reply": f"Ji Sir! Maine {names_str} ko Google Meet mein join karwa diya hai. Ab aap directly unse baat kar sakte hain.",
+            "reply": f"Ji Sir! Maine {names_str} ko {room_label} mein bula liya hai. Ab aap directly unse baat kar sakte hain.",
             "action": "none",
             "participants": current_members,
             "added_participants": added,
+            "removed_participants": [],
             "focused_person": new_focus,
+            "ceo_room": ceo_room,
             "task_id": None,
             "tasks": load_tasks()[-8:],
         }
@@ -419,7 +524,9 @@ Reply concisely in Hinglish starting with "Sir," strictly in character as {speak
         "action": action,
         "participants": current_members,
         "added_participants": [],
+        "removed_participants": [],
         "focused_person": speaker,
+        "ceo_room": ceo_room,
         "task_id": task_id,
         "tasks": snap["tasks"],
         "history": saved_hist[-12:],

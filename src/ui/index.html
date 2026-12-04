@@ -142,15 +142,17 @@
   </div>
 
   <div class="dock">
-    <button class="dock-btn" onclick="flyTo(-6, 4.5, -5.5)">Research</button>
-    <button class="dock-btn" onclick="flyTo(6, 4.5, -5.5)">Scripting</button>
-    <button class="dock-btn" onclick="flyTo(6, 4.5, 6)">Video Studio</button>
-    <button class="dock-btn" onclick="flyTo(-6, 4.5, 6)">Sales &amp; IG</button>
-    <button class="dock-btn" onclick="flyTo(0, 6.5, 11)">Overview</button>
+    <button class="dock-btn" onclick="flyTo(-6, 9.5, -3)">👔 CEO Cabin</button>
+    <button class="dock-btn" onclick="flyTo(7, 8.5, -4)">🔬 Research (2)</button>
+    <button class="dock-btn" onclick="flyTo(7, 8.5, 2.5)">✍️ Scripts (2)</button>
+    <button class="dock-btn" onclick="flyTo(-6, 8.5, 4)">🎬 Editor (4)</button>
+    <button class="dock-btn" onclick="flyTo(-6, 8.5, 10)">💼 Sales (4)</button>
+    <button class="dock-btn" onclick="flyTo(5, 8.5, 10)">🏢 Meeting Cabin</button>
+    <button class="dock-btn" onclick="flyTo(12, 13.5, 15)">Overview</button>
     <span class="dock-sep"></span>
-    <button class="dock-btn" onclick="window.triggerPunchIn()" style="color:#4ade80;">⏰ Punch-In</button>
-    <button class="dock-btn" onclick="window.triggerLunch()" style="color:#fbbf24;">🍽️ Lunch Time</button>
-    <button class="dock-btn" onclick="window.resumeWork()" style="color:#93c5fd;">💼 Work Mode</button>
+    <button class="dock-btn" onclick="window.setCeoRoom('meeting')" style="color:#4ade80;">🏢 Go Meeting</button>
+    <button class="dock-btn" onclick="window.setCeoRoom('ceo')" style="color:#93c5fd;">👔 CEO Cabin</button>
+    <button class="dock-btn" onclick="window.triggerLunch()" style="color:#fbbf24;">🍽️ Lunch</button>
     <span class="dock-sep"></span>
     <button class="dock-btn" onclick="openDrawer('reels')">Reels</button>
     <button class="dock-btn" onclick="openDrawer('agenda')">📅 Agenda</button>
@@ -174,14 +176,14 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
-    // --- 1. Real Architectural 3D Office Environment ---
+    // --- 1. Isometric Cutaway "The Office" Diorama Architecture ---
     const container = document.getElementById('canvas3d');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdbeafe);
-    scene.fog = new THREE.FogExp2(0xdbeafe, 0.012);
+    scene.background = new THREE.Color(0xefe6d5);
+    scene.fog = new THREE.FogExp2(0xefe6d5, 0.008);
 
-    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 12.2, 17.5);
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(13, 14.5, 16.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -197,662 +199,360 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI / 2.15;
-    controls.minDistance = 5;
-    controls.maxDistance = 30;
+    controls.minDistance = 6;
+    controls.maxDistance = 36;
 
-    // Natural Office Daylight + Warm Interior Lights
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.15));
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.45);
-    sunLight.position.set(10, 18, 12);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.left = -15; sunLight.shadow.camera.right = 15;
-    sunLight.shadow.camera.top = 15; sunLight.shadow.camera.bottom = -15;
-    scene.add(sunLight);
+    scene.add(new THREE.HemisphereLight(0xfffbeb, 0xcbd5e1, 1.15));
+    const sun = new THREE.DirectionalLight(0xfff7ed, 1.35);
+    sun.position.set(12, 22, 14);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -18; sun.shadow.camera.right = 18;
+    sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18;
+    scene.add(sun);
 
-    // Procedural Warm Oak Wood Floor Texture
-    function makeWoodTexture() {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 512;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#d6b48a';
-      ctx.fillRect(0, 0, 512, 512);
-      for (let y = 0; y < 512; y += 64) {
-        ctx.fillStyle = (y / 64) % 2 === 0 ? '#cfa97e' : '#dcc099';
-        ctx.fillRect(0, y, 512, 62);
-        ctx.fillStyle = '#a67c52';
-        ctx.fillRect(0, y + 62, 512, 2);
+    const floorBase = new THREE.Mesh(new THREE.BoxGeometry(22, 0.4, 23), new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.85 }));
+    floorBase.position.set(0, -0.2, 0.5);
+    floorBase.receiveShadow = true;
+    scene.add(floorBase);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf5f0e6, roughness: 0.7 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.34, roughness: 0.1 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb47b48, roughness: 0.55 });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x784b2a, roughness: 0.6 });
+
+    function addWall(x1, z1, x2, z2, h = 2.3, isGlass = false) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.16), isGlass ? glassMat : wallMat);
+      mesh.position.set((x1 + x2) / 2, h / 2, (z1 + z2) / 2);
+      mesh.rotation.y = -Math.atan2(dz, dx);
+      mesh.castShadow = !isGlass;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      if (isGlass) {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 0.2), trimMat);
+        frame.position.set((x1 + x2) / 2, h, (z1 + z2) / 2);
+        frame.rotation.y = mesh.rotation.y;
+        scene.add(frame);
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(8, 8);
-      return tex;
     }
 
-    const floorMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(24, 20),
-      new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.55, metalness: 0.05 })
-    );
-    floorMesh.rotation.x = -Math.PI / 2;
-    floorMesh.receiveShadow = true;
-    scene.add(floorMesh);
-
-    // Real Office Back & Side Walls + Large Glass Windows
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
-    const backWallMain = new THREE.Mesh(new THREE.BoxGeometry(24, 4.2, 0.25), wallMat);
-    backWallMain.position.set(0, 2.1, -9.8); backWallMain.receiveShadow = true; scene.add(backWallMain);
-
-    // Wooden Acoustic Slat Accent Panel + Agency TV Screen on Back Wall
-    const slatPanel = new THREE.Mesh(
-      new THREE.BoxGeometry(7.2, 2.8, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0x785233, roughness: 0.7 })
-    );
-    slatPanel.position.set(0, 2.0, -9.63); scene.add(slatPanel);
-    const wallTV = new THREE.Mesh(
-      new THREE.BoxGeometry(3.8, 1.9, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x3b82f6, emissiveIntensity: 0.35 })
-    );
-    wallTV.position.set(0, 2.2, -9.56); scene.add(wallTV);
-
-    // Panoramic Side Windows
-    const winGlass = new THREE.MeshPhysicalMaterial({
-      color: 0xbae6fd, transparent: true, opacity: 0.35, roughness: 0.08, side: THREE.DoubleSide
-    });
-    const leftOfficeWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, 20), wallMat);
-    leftOfficeWall.position.set(-12, 2.1, 0); scene.add(leftOfficeWall);
-    const leftWindow = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.6), winGlass);
-    leftWindow.rotation.y = Math.PI / 2; leftWindow.position.set(-11.88, 2.2, 0); scene.add(leftWindow);
-
-    const rightOfficeWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.2, 20), wallMat);
-    rightOfficeWall.position.set(12, 2.1, 0); scene.add(rightOfficeWall);
-
-    // Soft Grey Carpet Rug under Central Meeting Room
-    const rug = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.6, 3.6, 0.03, 40),
-      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.95 })
-    );
-    rug.position.set(0, 0.02, 0); rug.receiveShadow = true; scene.add(rug);
-
-    // Office Entrance Gate + Biometric Punch-In Machine (Front Center-Right)
-    const gateGroup = new THREE.Group();
-    gateGroup.position.set(0, 0, 9.5);
-    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.5, 0.25), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-    pillarL.position.set(-1.3, 1.25, 0); gateGroup.add(pillarL);
-    const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.5, 0.25), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-    pillarR.position.set(1.3, 1.25, 0); gateGroup.add(pillarR);
-    const topArch = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.28, 0.3), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-    topArch.position.set(0, 2.5, 0); gateGroup.add(topArch);
-
-    // Biometric Punch-In Machine on Right Pillar
-    const punchBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.48, 0.16), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-    punchBox.position.set(1.3, 1.25, -0.22); gateGroup.add(punchBox);
-    const punchScreen = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.04), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-    punchScreen.position.set(1.3, 1.32, -0.31); gateGroup.add(punchScreen);
-    scene.add(gateGroup);
-
-    // Cafeteria / Lunch Lounge Area (Front-Left Corner)
-    const sofaBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.45, 0.95), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
-    sofaBase.position.set(-9.2, 0.23, 8.2); sofaBase.castShadow = true; scene.add(sofaBase);
-    const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.55, 0.2), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }));
-    sofaBack.position.set(-9.2, 0.65, 8.6); scene.add(sofaBack);
-    const lunchTable = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0x785233 }));
-    lunchTable.position.set(-9.2, 0.72, 6.6); lunchTable.castShadow = true; scene.add(lunchTable);
-    const lunchLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.25, 0.72, 12), new THREE.MeshStandardMaterial({ color: 0x475569 }));
-    lunchLeg.position.set(-9.2, 0.36, 6.6); scene.add(lunchLeg);
-
-    const animatedBots = [];
-    const pulses = [];
-    const agentsByKey = {};
+    function addZoneFloor(x, z, w, d, color) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+      m.position.set(x, 0.015, z);
+      m.receiveShadow = true;
+      scene.add(m);
+    }
 
     function addLabel(obj, title, sub, drawerMode) {
       const div = document.createElement('div');
       div.className = 'label-3d';
       div.innerHTML = `${title}<span class="label-sub">${sub}</span>`;
-      div.onclick = () => window.openDrawer(drawerMode);
+      div.onclick = () => drawerMode && window.openDrawer(drawerMode);
       const label = new CSS2DObject(div);
-      label.position.set(0, 2.38, 0);
+      label.position.set(0, 2.35, 0);
       obj.add(label);
       return div;
     }
 
-    function addOfficePlant(x, z) {
-      const plant = new THREE.Group();
-      plant.position.set(x, 0, z);
-      const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.16, 0.38, 12),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
-      );
-      pot.position.y = 0.19; pot.castShadow = true; plant.add(pot);
-      const leaves = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.32, 1),
-        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 })
-      );
-      leaves.position.y = 0.56; leaves.castShadow = true; plant.add(leaves);
-      scene.add(plant);
+    function addRoomSign(x, z, title, sub, drawerMode) {
+      const anchor = new THREE.Object3D();
+      anchor.position.set(x, 0.6, z);
+      scene.add(anchor);
+      addLabel(anchor, title, sub, drawerMode);
     }
 
-    function createCabin(x, z, w, d, colorHex) {
-      // Light Slate Carpet Tile inside each Glass Cabin
-      const pad = new THREE.Mesh(
-        new THREE.BoxGeometry(w, 0.06, d),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
-      );
-      pad.position.set(x, 0.03, z);
-      pad.receiveShadow = true;
-      scene.add(pad);
+    // Outer Perimeter Walls
+    addWall(-11, -11, 11, -11);
+    addWall(-11, -11, -11, 12);
+    addWall(11, -11, 11, 12);
 
-      // Real Architectural Glass Partitions + Brushed Aluminum Trim
-      const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0xe0f2fe, transparent: true, opacity: 0.22, roughness: 0.08, metalness: 0.1, side: THREE.DoubleSide
+    // 1. CEO Cabin
+    addZoneFloor(-6.5, -6.75, 8.6, 8.2, 0xcbd5e1);
+    addWall(-2, -11, -2, -5.5, 2.3, true);
+    addWall(-2, -3.5, -2, -2.5, 2.3, true);
+    addWall(-11, -2.5, -5.5, -2.5);
+    addWall(-3.5, -2.5, -2, -2.5, 2.3, true);
+    addRoomSign(-6.5, -9.8, '👔 CEO Cabin (Piyush)', 'Private Executive Suite', 'meeting');
+
+    // 2. Research Cabin (2)
+    addZoneFloor(6.5, -7, 8.6, 7.6, 0xdbeafe);
+    addWall(2, -11, 2, -6.5, 2.3, true);
+    addWall(2, -4.5, 2, -3, 2.3, true);
+    addWall(2, -3, 7, -3);
+    addWall(9, -3, 11, -3, 2.3, true);
+    addRoomSign(6.5, -9.8, '🔬 Research Cabin (2)', 'Ayush + Riya', 'signals');
+
+    // 3. Script Cabin (2)
+    addZoneFloor(6.5, 0.25, 8.6, 6.2, 0xf3e8ff);
+    addWall(2, -3, 2, -0.5, 2.3, true);
+    addWall(2, 1.5, 2, 3.5, 2.3, true);
+    addWall(2, 3.5, 7, 3.5, 2.3, true);
+    addWall(9, 3.5, 11, 3.5);
+    addRoomSign(6.5, -2.2, '✍️ Script Cabin (2)', 'Kabir + Neha', 'reels');
+
+    // 4. Editor & 3D Graphic Cabin (4)
+    addZoneFloor(-6.5, 1.25, 8.6, 6.2, 0xfce7f3);
+    addWall(-2, -2, -2, 0.5, 2.3, true);
+    addWall(-2, 2.5, -2, 4.5, 2.3, true);
+    addWall(-11, 4.5, -6, 4.5);
+    addWall(-4, 4.5, -2, 4.5, 2.3, true);
+    addRoomSign(-6.5, -1.2, '🎬 Editor & 3D Studio (4)', 'Vikram, Rohan, Aarav, Zoya', 'reels');
+
+    // 5. Sales Cabin (4)
+    addZoneFloor(-6.5, 8.25, 8.6, 7.2, 0xdcfce7);
+    addWall(-2, 4.5, -2, 7.5, 2.3, true);
+    addWall(-2, 9.5, -2, 12, 2.3, true);
+    addRoomSign(-6.5, 5.4, '💼 Sales Cabin (4)', 'Meera, Karan, Pooja, Dev', 'sales');
+
+    // 6. Conference Meeting Cabin
+    addZoneFloor(5.75, 8, 10.2, 7.6, 0xfef3c7);
+    addWall(0.5, 4, 0.5, 7, 2.3, true);
+    addWall(0.5, 9, 0.5, 12, 2.3, true);
+    addRoomSign(5.75, 4.7, '🏢 Conference Meeting Cabin', 'Click Call Meeting', 'meeting');
+
+    function addDesk(x, z, rotY = 0) {
+      const g = new THREE.Group();
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.95), woodMat);
+      top.position.y = 0.76; top.castShadow = true; top.receiveShadow = true;
+      g.add(top);
+      [[-0.85, -0.4], [0.85, -0.4], [-0.85, 0.4], [0.85, 0.4]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.75, 0.07), trimMat);
+        leg.position.set(lx, 0.375, lz); g.add(leg);
       });
-      const wallH = 2.1;
-      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(w, wallH), glassMat);
-      backWall.position.set(x, wallH / 2 + 0.06, z - d / 2);
-      scene.add(backWall);
-
-      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(d, wallH), glassMat);
-      leftWall.rotation.y = Math.PI / 2;
-      leftWall.position.set(x - w / 2, wallH / 2 + 0.06, z);
-      scene.add(leftWall);
-
-      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(d, wallH), glassMat);
-      rightWall.rotation.y = Math.PI / 2;
-      rightWall.position.set(x + w / 2, wallH / 2 + 0.06, z);
-      scene.add(rightWall);
-
-      const frame = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(w, wallH, d)),
-        new THREE.LineBasicMaterial({ color: 0x64748b })
-      );
-      frame.position.set(x, wallH / 2 + 0.06, z);
-      scene.add(frame);
-
-      addOfficePlant(x - w / 2 + 0.35, z - d / 2 + 0.35);
+      const mon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.05), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.35 }));
+      mon.position.set(0, 1.12, -0.2); g.add(mon);
+      g.position.set(x, 0, z); g.rotation.y = rotY;
+      scene.add(g);
     }
 
-    function createBot(key, x, z, suitHex, title, sub, drawerMode, skinHex = 0xf1c27d, hairHex = 0x1f1b18) {
-      const station = new THREE.Group();
-      station.position.set(x, 0, z);
-
-      // Walnut & Steel Executive Desk
-      const deskTop = new THREE.Mesh(
-        new THREE.BoxGeometry(1.55, 0.08, 0.78),
-        new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.45 })
-      );
-      deskTop.position.set(0, 0.72, -0.25); deskTop.castShadow = true; deskTop.receiveShadow = true;
-      station.add(deskTop);
-
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
-      [-0.68, 0.68].forEach(lx => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 0.65), legMat);
-        leg.position.set(lx, 0.36, -0.25); station.add(leg);
-      });
-
-      // Widescreen Monitor + Stand
-      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.08, 0.18, 8), legMat);
-      stand.position.set(0, 0.84, -0.4); station.add(stand);
-      const monitor = new THREE.Mesh(
-        new THREE.BoxGeometry(0.84, 0.46, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.45 })
-      );
-      monitor.position.set(0, 1.08, -0.4); station.add(monitor);
-
-      // Ergonomic Swivel Office Chair
-      const chairSeat = new THREE.Mesh(
-        new THREE.BoxGeometry(0.48, 0.08, 0.46),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
-      );
-      chairSeat.position.set(0, 0.44, 0.38); station.add(chairSeat);
-      const chairBack = new THREE.Mesh(
-        new THREE.BoxGeometry(0.46, 0.52, 0.07),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
-      );
-      chairBack.position.set(0, 0.72, 0.58); station.add(chairBack);
-      const chairStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.44, 8), legMat);
-      chairStem.position.set(0, 0.22, 0.38); station.add(chairStem);
-      scene.add(station);
-
-      // --- Realistic 3D Human Character ---
-      const actor = new THREE.Group();
-      actor.position.set(x, 0, z + 0.35);
-
-      const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.6 });
-      const suitMat = new THREE.MeshStandardMaterial({ color: suitHex, roughness: 0.55 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
-      const hairMat = new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.8 });
-
-      // Torso (Suit/Shirt + White Collar)
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.56, 12), suitMat);
-      torso.position.y = 0.96; torso.castShadow = true; actor.add(torso);
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0xffffff }));
-      collar.position.y = 1.24; actor.add(collar);
-
-      // Neck & Rounded Human Head
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 10), skinMat);
-      neck.position.y = 1.3; actor.add(neck);
-
-      const headGroup = new THREE.Group();
-      headGroup.position.y = 1.5;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 18, 16), skinMat);
-      head.scale.set(0.95, 1.08, 0.98); head.castShadow = true;
-      headGroup.add(head);
-
-      // Hair Cap
-      const hair = new THREE.Mesh(
-        new THREE.SphereGeometry(0.22, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
-        hairMat
-      );
-      hair.position.set(0, 0.03, -0.02); hair.rotation.x = -0.18;
-      headGroup.add(hair);
-
-      // Real Eyes (White Sclera + Dark Pupils) + Eyebrows + Smile
-      [-0.075, 0.075].forEach(ex => {
-        const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-        sclera.position.set(ex, 0.02, 0.18); headGroup.add(sclera);
-        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
-        pupil.position.set(ex, 0.02, 0.202); headGroup.add(pupil);
-        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.014, 0.02), hairMat);
-        brow.position.set(ex, 0.068, 0.19); headGroup.add(brow);
-      });
-      const smile = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.015, 0.02), new THREE.MeshBasicMaterial({ color: 0x991b1b }));
-      smile.position.set(0, -0.075, 0.195); headGroup.add(smile);
-      actor.add(headGroup);
-
-      // Articulated Arms (Suit sleeves + Skin hands)
-      const armGeo = new THREE.CylinderGeometry(0.065, 0.055, 0.46, 10);
-      const handGeo = new THREE.SphereGeometry(0.055, 10, 10);
-      const armL = new THREE.Group(); armL.position.set(-0.27, 1.18, 0);
-      const armLMesh = new THREE.Mesh(armGeo, suitMat); armLMesh.position.y = -0.2; armL.add(armLMesh);
-      const handL = new THREE.Mesh(handGeo, skinMat); handL.position.y = -0.45; armL.add(handL);
-      actor.add(armL);
-
-      const armR = new THREE.Group(); armR.position.set(0.27, 1.18, 0);
-      const armRMesh = new THREE.Mesh(armGeo, suitMat); armRMesh.position.y = -0.2; armR.add(armRMesh);
-      const handR = new THREE.Mesh(handGeo, skinMat); handR.position.y = -0.45; armR.add(handR);
-      actor.add(armR);
-
-      // Articulated Legs (Trousers + Shoes)
-      const legGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.58, 10);
-      const shoeGeo = new THREE.BoxGeometry(0.13, 0.08, 0.22);
-      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
-
-      const legL = new THREE.Group(); legL.position.set(-0.11, 0.65, 0);
-      const legLMesh = new THREE.Mesh(legGeo, pantsMat); legLMesh.position.y = -0.29; legL.add(legLMesh);
-      const shoeL = new THREE.Mesh(shoeGeo, shoeMat); shoeL.position.set(0, -0.6, 0.04); legL.add(shoeL);
-      actor.add(legL);
-
-      const legR = new THREE.Group(); legR.position.set(0.11, 0.65, 0);
-      const legRMesh = new THREE.Mesh(legGeo, pantsMat); legRMesh.position.y = -0.29; legR.add(legRMesh);
-      const shoeR = new THREE.Mesh(shoeGeo, shoeMat); shoeR.position.set(0, -0.6, 0.04); legR.add(shoeR);
-      actor.add(legR);
-
-      // Carried Tablet / Document Folder when walking
-      const packet = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.2, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.6 })
-      );
-      packet.position.set(0, 0.96, 0.34);
-      packet.visible = false;
-      actor.add(packet);
-
-      const labelEl = addLabel(actor, title, sub, drawerMode);
-      scene.add(actor);
-
-      const record = {
-        key, actor, legL, legR, armL, armR, packet, labelEl, title, origSub: sub,
-        home: new THREE.Vector3(x, 0, z + 0.35),
-        phase: Math.random() * Math.PI * 2
-      };
-      animatedBots.push(record);
-      agentsByKey[key] = record;
-      return record;
-    }
-
-    function connectWire(x1, z1, x2, z2) {
-      const pts = [new THREE.Vector3(x1, 0.08, z1), new THREE.Vector3(x2, 0.08, z2)];
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      scene.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x6366f1 })));
-      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-      scene.add(orb);
-      pulses.push({ orb, a: pts[0], b: pts[1], t: Math.random() });
-    }
-
-    // Center Conference Meeting Room (White Table + Projector Screen Stand + Spotlight Ring)
-    const brainGroup = new THREE.Group();
-    const confTable = new THREE.Mesh(
-      new THREE.BoxGeometry(3.1, 0.1, 1.7),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
-    );
-    confTable.position.y = 0.72; confTable.castShadow = true; brainGroup.add(confTable);
-    [-1.2, 1.2].forEach(lx => {
-      const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 8), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-      tLeg.position.set(lx, 0.36, 0); brainGroup.add(tLeg);
+    addDesk(-6.5, -7.2, 0);
+    const ceoVisitorSeats = [
+      new THREE.Vector3(-7.6, 0, -5.2),
+      new THREE.Vector3(-5.4, 0, -5.2),
+      new THREE.Vector3(-7.6, 0, -3.9),
+      new THREE.Vector3(-5.4, 0, -3.9),
+    ];
+    ceoVisitorSeats.forEach(pt => {
+      const ch = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.55), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      ch.position.set(pt.x, 0.25, pt.z); ch.castShadow = true; scene.add(ch);
     });
 
-    // Projector / Whiteboard Presentation Screen at Front of Meeting Room
-    const projBoard = new THREE.Mesh(
-      new THREE.BoxGeometry(2.6, 1.45, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 0.25 })
-    );
-    projBoard.position.set(0, 1.65, -2.0); projBoard.castShadow = true; brainGroup.add(projBoard);
-    const projFrame = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(2.64, 1.49, 0.08)),
-      new THREE.LineBasicMaterial({ color: 0x1e293b })
-    );
-    projFrame.position.copy(projBoard.position); brainGroup.add(projFrame);
-    [-1.0, 1.0].forEach(px => {
-      const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-      stand.position.set(px, 0.8, -2.0); brainGroup.add(stand);
-    });
+    addDesk(5.0, -7.8, 0); addDesk(8.0, -7.8, 0);
+    addDesk(5.0, -0.5, 0); addDesk(8.0, -0.5, 0);
+    addDesk(-8.2, 0.6, 0); addDesk(-4.8, 0.6, 0);
+    addDesk(-8.2, 2.8, Math.PI); addDesk(-4.8, 2.8, Math.PI);
+    addDesk(-8.2, 7.2, 0); addDesk(-4.8, 7.2, 0);
+    addDesk(-8.2, 9.8, Math.PI); addDesk(-4.8, 9.8, Math.PI);
+    addDesk(-0.2, -5.0, 0); addDesk(-0.2, 0.0, 0);
 
-    const brainCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.28, 1),
-      new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0xd946ef, emissiveIntensity: 0.75, wireframe: true })
-    );
-    brainCore.position.set(0, 1.05, 0);
-    brainGroup.add(brainCore);
+    const confTable = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.1, 2.2), darkWoodMat);
+    confTable.position.set(5.8, 0.78, 8.2); confTable.castShadow = true; confTable.receiveShadow = true;
+    scene.add(confTable);
+    const wb = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.6, 0.12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+    wb.position.set(5.8, 1.6, 4.15); scene.add(wb);
 
-    // Glowing Spotlight Ring for whichever agent is currently presenting
-    const speakerRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.35, 0.55, 24),
-      new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide })
-    );
+    const animatedBots = [];
+    const agentsByKey = {};
+
+    function createPerson(key, title, sub, x, z, shirtColor, drawerMode, isCeo = false) {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.88, 14), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.45 }));
+      body.position.y = 0.74; body.castShadow = true; group.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.5 }));
+      head.position.y = 1.42; head.castShadow = true; group.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: isCeo ? 0x0f172a : 0x1e293b }));
+      hair.position.y = 1.47; group.add(hair);
+      group.position.set(x, 0, z);
+      scene.add(group);
+
+      const labelEl = addLabel(group, title, sub, drawerMode);
+      const rec = { key, title, origSub: sub, actor: group, home: new THREE.Vector3(x, 0, z), labelEl, phase: Math.random() * 6.28 };
+      if (!isCeo) {
+        animatedBots.push(rec);
+        agentsByKey[key] = rec;
+      }
+      return rec;
+    }
+
+    const ceoActor = createPerson('ceo', '👔 Piyush (CEO)', 'Boss • CEO Cabin', -6.5, -8.2, 0x1e293b, 'meeting', true);
+    createPerson('hr', '👩‍💼 Ananya (HR)', 'Meeting & Team Coordinator', -0.2, -5.9, 0xec4899, 'meeting');
+    createPerson('pub', '🚀 Arjun (Publish)', 'IG Scheduler & Publisher', -0.2, -0.9, 0x0ea5e9, 'agenda');
+
+    createPerson('res1', '🔬 Ayush (Research)', 'Deep Research & Signals', 5.0, -8.7, 0x3b82f6, 'signals');
+    createPerson('res2', '🕵️ Riya (Rivals)', 'IG Competitor Analyst', 8.0, -8.7, 0x6366f1, 'signals');
+
+    createPerson('scr1', '✍️ Kabir (Scripts)', 'Hinglish Script Writer', 5.0, -1.4, 0xa855f7, 'reels');
+    createPerson('scr2', '🪝 Neha (Hooks)', '0-3s Hook Specialist', 8.0, -1.4, 0xc084fc, 'reels');
+
+    createPerson('ed1', '🎬 Vikram (Editor)', 'Multi-Clip MP4 Director', -8.2, -0.3, 0xf43f5e, 'reels');
+    createPerson('ed2', '🎙️ Rohan (Voice)', 'Neural TTS & Audio Sync', -4.8, -0.3, 0xfb7185, 'reels');
+    createPerson('ed3', '🎨 Aarav (3D GFX)', '3D Perspective Graphics', -8.2, 3.7, 0xe879f9, 'reels');
+    createPerson('ed4', '✨ Zoya (Motion)', 'Kinetic Captions & Themes', -4.8, 3.7, 0xf472b6, 'reels');
+
+    createPerson('sal1', '💼 Meera (Sales)', 'IG Comment & DM Closer', -8.2, 6.3, 0x10b981, 'sales');
+    createPerson('sal2', '💬 Karan (DM Closer)', 'Inbound DM Qualifying', -4.8, 6.3, 0x34d399, 'sales');
+    createPerson('sal3', '📩 Pooja (Leads)', 'WEB Trigger Monitor', -8.2, 10.7, 0x22c55e, 'sales');
+    createPerson('sal4', '📞 Dev (Follow-up)', 'Cold Pitch & WhatsApp', -4.8, 10.7, 0x4ade80, 'sales');
+
+    const speakerRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 28), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
     speakerRing.rotation.x = -Math.PI / 2;
-    speakerRing.position.y = 0.04;
     speakerRing.visible = false;
     scene.add(speakerRing);
 
-    addLabel(brainGroup, '🏢 Meeting Room & Whiteboard', 'Click Call Meeting', 'meeting');
-    scene.add(brainGroup);
-
-    // Founder / CEO Cabin (Piyush)
-    createCabin(0, -5.8, 3.4, 2.5, 0x60a5fa);
-    createBot('chief', 0, -5.8, 0x1d4ed8, '👔 Piyush (CEO)', 'Founder & Chief', 'reels', 0xf1c27d, 0x1c1917);
-    connectWire(0, -5.8, 0, 0);
-
-    // 4 Office Cabins with Named Indian Team Members + Dedicated HR Cabin
-    createCabin(-6.0, -3.6, 5.6, 3.2, 0x8b5cf6);
-    createBot('trend', -7.3, -3.6, 0x0f766e, '🔍 Ayush (Research)', 'Deep Researcher', 'signals', 0xe0ac69, 0x27272a);
-    createBot('spy', -4.7, -3.6, 0x4338ca, '🕵️ Riya (Rivals)', 'Competitor Spy', 'signals', 0xffdbac, 0x451a03);
-    connectWire(-6.0, -3.6, 0, 0);
-
-    createCabin(6.0, -3.6, 5.6, 3.2, 0xa855f7);
-    createBot('script', 4.7, -3.6, 0x7e22ce, '✍️ Kabir (Scripts)', 'Hooks & Guion', 'reels', 0xf1c27d, 0x09090b);
-    createBot('guard', 7.3, -3.6, 0x334155, '👩‍💼 Ananya (HR Cabin)', 'HR & Guardrails', 'audit', 0xc68642, 0x18181b);
-    connectWire(6.0, -3.6, 0, 0);
-
-    createCabin(-6.0, 4.4, 5.6, 3.2, 0xec4899);
-    createBot('sales', -7.3, 4.4, 0xbe185d, '💼 Meera (Sales)', 'Client Pitch', 'sales', 0xe0ac69, 0x1f1b18);
-    createBot('pub', -4.7, 4.4, 0x9d174d, '🚀 Arjun (Publish)', '@piyushshri253', 'access', 0xf1c27d, 0x27272a);
-    connectWire(-6.0, 4.4, 0, 0);
-
-    createCabin(6.0, 4.4, 5.6, 3.2, 0x38bdf8);
-    createBot('tts', 4.7, 4.4, 0x0369a1, '🎙️ Rohan (Voice)', 'Hindi/Hinglish TTS', 'studio', 0xffdbac, 0x3f2e21);
-    createBot('mp4', 7.3, 4.4, 0x0284c7, '🎬 Vikram (Editor)', '1080x1920 MP4', 'studio', 0xe0ac69, 0x18181b);
-    connectWire(6.0, 4.4, 0, 0);
-
-    addLabel(gateGroup, '🚪 Gate & Punch-In', 'Biometric Attendance', 'audit');
-    addLabel(lunchTable, '🍽️ Cafeteria Lounge', 'Lunch Break Zone', 'agenda');
-
-    // Walking Handoff Choreography Queue
-    const handoffScript = [
-      { from: 'trend', to: 'chief', msg: 'Ayush -> Piyush (Viral Research)' },
-      { from: 'chief', to: 'script', msg: 'Piyush -> Kabir (Assigning Script)' },
-      { from: 'script', to: 'mp4', msg: 'Kabir -> Vikram (Delivering Script)' },
-      { from: 'mp4', to: 'pub', msg: 'Vikram -> Arjun (1080p MP4 Ready)' },
-      { from: 'sales', to: 'guard', msg: 'Meera -> Ananya HR (Pitch Check)' },
+    const meetingSeatList = [
+      new THREE.Vector3(3.2, 0, 6.6), new THREE.Vector3(4.9, 0, 6.6), new THREE.Vector3(6.6, 0, 6.6), new THREE.Vector3(8.3, 0, 6.6),
+      new THREE.Vector3(3.2, 0, 9.8), new THREE.Vector3(4.9, 0, 9.8), new THREE.Vector3(6.6, 0, 9.8), new THREE.Vector3(8.3, 0, 9.8),
+      new THREE.Vector3(2.3, 0, 8.2), new THREE.Vector3(9.2, 0, 8.2),
+      new THREE.Vector3(4.0, 0, 5.8), new THREE.Vector3(7.5, 0, 5.8),
+      new THREE.Vector3(4.0, 0, 10.6), new THREE.Vector3(7.5, 0, 10.6),
     ];
-    let hIndex = 0;
-    let activeWalk = null;
 
-    // Office Modes: 'work' | 'meeting' | 'lunch' | 'punchin'
-    let officeMode = 'work';
-    let activeSpeakerKey = null;
-    const meetingSeats = {};
-    const lunchSeats = {};
     const agentNameToKey = {
-      'Ananya (HR)': 'chief',
-      'Chief of Staff': 'chief',
-      'Ayush (Research)': 'trend',
-      'Deep Researcher': 'trend',
-      'Trend Scout': 'trend',
-      'Riya (Rivals)': 'spy',
-      'Competitor Spy': 'spy',
-      'Kabir (Scripts)': 'script',
-      'Script Writer': 'script',
-      'Vikram (Editor)': 'mp4',
-      'Video Studio': 'mp4',
-      'Rohan (Voice)': 'clip',
-      'Meera (Sales)': 'sales',
-      'Sales & DM Closer': 'sales',
+      'Ananya (HR)': 'hr', 'Chief of Staff': 'hr',
+      'Ayush (Research)': 'res1', 'Riya (Rivals)': 'res2',
+      'Kabir (Scripts)': 'scr1', 'Neha (Hooks)': 'scr2',
+      'Vikram (Editor)': 'ed1', 'Rohan (Voice)': 'ed2', 'Aarav (3D GFX)': 'ed3', 'Zoya (Motion)': 'ed4',
+      'Meera (Sales)': 'sal1', 'Karan (DM Closer)': 'sal2', 'Pooja (Leads)': 'sal3', 'Dev (Follow-up)': 'sal4',
       'Arjun (Publish)': 'pub',
-      'Auto-Publisher': 'pub',
     };
 
-    function assignSeats() {
-      const keys = Object.keys(agentsByKey);
-      keys.forEach((k, idx) => {
-        const angle = (idx / keys.length) * Math.PI * 2;
-        meetingSeats[k] = new THREE.Vector3(Math.cos(angle) * 2.35, 0, Math.sin(angle) * 2.35);
-        lunchSeats[k] = new THREE.Vector3(-9.2 + Math.cos(angle) * 1.85, 0, 6.6 + Math.sin(angle) * 1.85);
-      });
-    }
-    assignSeats();
+    let officeMode = 'work';
+    let activeSpeakerKey = null;
+    let targetCam = null;
 
-    window.triggerPunchIn = () => {
-      officeMode = 'punchin';
-      activeWalk = null;
-      activeSpeakerKey = null;
-      speakerRing.visible = false;
-      Object.values(agentsByKey).forEach((a, i) => {
-        a.actor.position.set((i % 3 - 1) * 0.8, 0, 10.2 + Math.floor(i / 3) * 0.8);
-        a.punchedIn = false;
-        a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">Entering Gate...</span>`;
-      });
-      targetCam = new THREE.Vector3(2, 6.5, 14.5);
+    window.flyTo = (x, y, z) => { targetCam = new THREE.Vector3(x, y, z); };
+
+    window.setCeoRoom = (room) => {
+      window.ceoRoom = room === 'ceo' ? 'ceo' : 'meeting';
+      officeMode = 'meeting';
+      activeSpeakerKey = 'hr';
+      speakerRing.visible = true;
+      const rb = document.getElementById('roomBadge');
+      if (rb) rb.textContent = window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin';
+      if (window.ceoRoom === 'ceo') {
+        targetCam = new THREE.Vector3(-4, 10.5, -1);
+        ceoActor.labelEl.innerHTML = '👔 Piyush (CEO)<span class="label-sub" style="color:#4ade80;">In CEO Cabin</span>';
+      } else {
+        targetCam = new THREE.Vector3(6, 10.5, 14);
+        ceoActor.labelEl.innerHTML = '👔 Piyush (CEO)<span class="label-sub" style="color:#4ade80;">In Meeting Cabin</span>';
+      }
+      if (typeof showToast === 'function') showToast(`CEO moved to ${window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin'}`);
+    };
+
+    window.callMeetingRoom = () => {
+      window.setCeoRoom('meeting');
+      window.openDrawer('meeting');
     };
 
     window.triggerLunch = () => {
       officeMode = 'lunch';
-      activeWalk = null;
-      activeSpeakerKey = null;
       speakerRing.visible = false;
-      Object.values(agentsByKey).forEach(a => {
-        a.packet.visible = false;
-        a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#fbbf24;">🍽️ Lunch Break</span>`;
-      });
-      targetCam = new THREE.Vector3(-6.5, 7.5, 13.5);
+      targetCam = new THREE.Vector3(12, 13.5, 15);
+      animatedBots.forEach(b => { b.labelEl.innerHTML = `${b.title}<span class="label-sub" style="color:#fbbf24;">🍽️ Lunch Break</span>`; });
     };
 
     window.resumeWork = () => {
       officeMode = 'work';
-      activeSpeakerKey = null;
+      window.ceoRoom = 'ceo';
       speakerRing.visible = false;
-      Object.values(agentsByKey).forEach(a => {
-        a.labelEl.innerHTML = `${a.title}<span class="label-sub">${a.origSub}</span>`;
-      });
-      targetCam = new THREE.Vector3(0, 12.2, 17.5);
-      setTimeout(startNextWalk, 1500);
-    };
-
-    window.callMeetingRoom = () => {
-      officeMode = 'meeting';
-      activeWalk = null;
-      activeSpeakerKey = 'chief';
-      speakerRing.visible = true;
-      Object.values(agentsByKey).forEach(a => {
-        a.packet.visible = false;
-        if (a.key === 'chief') {
-          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">In Google Meet</span>`;
-        } else {
-          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#94a3b8;">At Desk</span>`;
-        }
-      });
-      targetCam = new THREE.Vector3(0, 8.2, 9.5);
-      window.openDrawer('meeting');
+      targetCam = new THREE.Vector3(13, 14.5, 16.5);
+      ceoActor.labelEl.innerHTML = '👔 Piyush (CEO)<span class="label-sub">At CEO Desk</span>';
+      animatedBots.forEach(b => { b.labelEl.innerHTML = `${b.title}<span class="label-sub">${b.origSub}</span>`; });
     };
 
     window.endMeetingRoom = () => window.resumeWork();
 
     window.highlightSpeaker = (agentName) => {
-      activeSpeakerKey = agentNameToKey[agentName] || 'chief';
-      Object.values(agentsByKey).forEach(a => {
+      activeSpeakerKey = agentNameToKey[agentName] || 'hr';
+      animatedBots.forEach(a => {
         if (a.key === activeSpeakerKey) {
           a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#facc15;">🗣️ Speaking...</span>`;
-        } else if (officeMode === 'meeting' && window.meetParticipants && window.meetParticipants.some(p => agentNameToKey[p] === a.key)) {
-          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">In Google Meet</span>`;
+        } else if (officeMode === 'meeting' && (window.meetParticipants || []).some(p => agentNameToKey[p] === a.key)) {
+          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">In ${window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin'}</span>`;
+        } else {
+          a.labelEl.innerHTML = `${a.title}<span class="label-sub">${a.origSub}</span>`;
         }
       });
     };
 
-    function startNextWalk() {
-      if (officeMode !== 'work') return;
-      const step = handoffScript[hIndex % handoffScript.length];
-      hIndex++;
-      const a = agentsByKey[step.from];
-      const b = agentsByKey[step.to];
-      if (!a || !b) return;
-      const meetPos = b.home.clone().add(new THREE.Vector3(0, 0, 1.35));
-      a.packet.visible = true;
-      a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#f0abfc;">${step.msg}</span>`;
-      activeWalk = { actorObj: a, target: meetPos, stage: 'to', waitTimer: 0 };
-    }
-    setTimeout(startNextWalk, 1200);
-
-    let targetCam = null;
-    window.flyTo = (x, y, z) => { targetCam = new THREE.Vector3(x, y, z); };
-
-    function walkActorTowards(b, dest, t) {
-      const dir = dest.clone().sub(b.actor.position);
-      const dist = dir.length();
-      if (dist > 0.12) {
-        dir.normalize();
-        b.actor.position.addScaledVector(dir, 0.068);
-        b.actor.lookAt(b.actor.position.x + dir.x, 0, b.actor.position.z + dir.z);
-        const swing = Math.sin(t * 14) * 0.65;
-        b.legL.rotation.x = swing; b.legR.rotation.x = -swing;
-        b.armL.rotation.x = -swing * 0.7; b.armR.rotation.x = swing * 0.7;
-        b.actor.position.y = Math.abs(Math.sin(t * 14)) * 0.05;
+    function walkActorTowards(rec, targetPos, t, speed = 0.075) {
+      const dist = rec.actor.position.distanceTo(targetPos);
+      if (dist > 0.14) {
+        const dir = targetPos.clone().sub(rec.actor.position).normalize();
+        rec.actor.position.addScaledVector(dir, Math.min(speed, dist));
+        rec.actor.lookAt(targetPos.x, 0, targetPos.z);
+        rec.actor.position.y = Math.abs(Math.sin(t * 10 + rec.phase)) * 0.08;
         return false;
       }
-      b.legL.rotation.x = 0; b.legR.rotation.x = 0;
+      rec.actor.position.y = 0;
       return true;
     }
 
-    function animate(time) {
+    const clock = new THREE.Clock();
+    function animate() {
       requestAnimationFrame(animate);
-      const t = time * 0.001;
-      brainCore.rotation.y = t * 0.6;
-      brainCore.position.y = 1.45 + Math.sin(t * 2) * 0.1;
+      const t = clock.getElapsedTime();
 
-      if (officeMode === 'punchin') {
-        const punchSpot = new THREE.Vector3(0.8, 0, 9.0);
-        let allDone = true;
-        animatedBots.forEach(b => {
-          if (!b.punchedIn) {
-            allDone = false;
-            const atMachine = walkActorTowards(b, punchSpot, t);
-            if (atMachine) {
-              b.punchedIn = true;
-              b.labelEl.innerHTML = `${b.title}<span class="label-sub" style="color:#22c55e;">✅ Punched In</span>`;
-            }
-          } else {
-            const atDesk = walkActorTowards(b, b.home, t);
-            if (!atDesk) allDone = false;
-            else { b.actor.rotation.set(0, 0, 0); b.labelEl.innerHTML = `${b.title}<span class="label-sub">${b.origSub}</span>`; }
-          }
-        });
-        if (allDone) { officeMode = 'work'; setTimeout(startNextWalk, 1000); }
-      } else if (officeMode === 'lunch') {
-        animatedBots.forEach(b => {
-          const lSeat = lunchSeats[b.key];
-          if (walkActorTowards(b, lSeat, t)) {
-            b.actor.lookAt(-9.2, 0, 6.6);
-            b.actor.position.y = Math.sin(t * 3 + b.phase) * 0.02;
-          }
-        });
-      } else if (officeMode === 'meeting') {
-        const presenterSpot = new THREE.Vector3(1.55, 0, -1.65);
-        const joinedKeys = new Set((window.meetParticipants || ['Ananya (HR)']).map(p => agentNameToKey[p]).filter(Boolean));
-        animatedBots.forEach(b => {
-          if (!joinedKeys.has(b.key)) {
-            if (walkActorTowards(b, b.home, t)) b.actor.rotation.set(0, 0, 0);
-            return;
-          }
-          const seat = meetingSeats[b.key];
-          const isSpeaker = b.key === activeSpeakerKey;
-          const targetPos = isSpeaker ? presenterSpot : seat;
-          const arrived = walkActorTowards(b, targetPos, t);
-          if (arrived) {
-            b.actor.lookAt(0, 0, isSpeaker ? 1.5 : 0);
-            if (isSpeaker) {
-              b.actor.position.y = 0.08 + Math.abs(Math.sin(t * 5)) * 0.04;
-              b.armL.rotation.z = 0.75 + Math.sin(t * 4) * 0.15;
-              b.armR.rotation.x = -0.7 + Math.sin(t * 6) * 0.2;
-              speakerRing.visible = true;
-              speakerRing.position.set(b.actor.position.x, 0.04, b.actor.position.z);
-            } else {
-              b.actor.position.y = 0;
-              b.armL.rotation.z = 0;
-              b.armL.rotation.x = -0.3; b.armR.rotation.x = -0.3;
-            }
-          }
-        });
-      } else {
-        animatedBots.forEach(b => {
-          if (!activeWalk || activeWalk.actorObj !== b) {
-            if (b.actor.position.distanceTo(b.home) > 0.15) {
-              walkActorTowards(b, b.home, t);
-            } else {
-              b.actor.rotation.set(0, 0, 0);
-              b.actor.position.y = Math.sin(t * 2.2 + b.phase) * 0.02;
-              b.legL.rotation.x = 0; b.legR.rotation.x = 0;
-              b.armL.rotation.x = -0.35 + Math.sin(t * 5 + b.phase) * 0.06;
-              b.armR.rotation.x = -0.35 - Math.sin(t * 5 + b.phase) * 0.06;
-            }
-          }
-        });
-
-        if (activeWalk) {
-          const { actorObj, target, stage } = activeWalk;
-          const dest = stage === 'to' ? target : actorObj.home;
-          if (stage === 'wait') {
-            activeWalk.waitTimer += 1;
-            actorObj.legL.rotation.x = 0; actorObj.legR.rotation.x = 0;
-            actorObj.armL.rotation.x = -0.5; actorObj.armR.rotation.x = -0.5;
-            if (activeWalk.waitTimer > 65) {
-              actorObj.packet.visible = false;
-              activeWalk.stage = 'back';
-            }
-          } else {
-            const arrived = walkActorTowards(actorObj, dest, t);
-            if (arrived && stage === 'to') {
-              activeWalk.stage = 'wait';
-              activeWalk.waitTimer = 0;
-            } else if (arrived && stage === 'back') {
-              actorObj.actor.rotation.set(0, 0, 0);
-              actorObj.actor.position.copy(actorObj.home);
-              actorObj.labelEl.innerHTML = `${actorObj.title}<span class="label-sub">${actorObj.origSub}</span>`;
-              activeWalk = null;
-              setTimeout(startNextWalk, 800);
-            }
-          }
-        }
+      const ceoDest = (officeMode === 'meeting' && window.ceoRoom === 'meeting')
+        ? new THREE.Vector3(5.8, 0, 5.4)
+        : ceoActor.home;
+      if (walkActorTowards(ceoActor, ceoDest, t, 0.085)) {
+        ceoActor.actor.lookAt(officeMode === 'meeting' && window.ceoRoom === 'meeting' ? 5.8 : -6.5, 0, officeMode === 'meeting' && window.ceoRoom === 'meeting' ? 8.2 : -6.0);
       }
 
-      pulses.forEach(p => {
-        p.t = (p.t + 0.008) % 1;
-        p.orb.position.lerpVectors(p.a, p.b, p.t);
-      });
+      if (officeMode === 'work') {
+        animatedBots.forEach((b, idx) => {
+          if (walkActorTowards(b, b.home, t)) {
+            b.actor.position.y = Math.sin(t * 2.2 + b.phase) * 0.03;
+            if (b.key.startsWith('ed')) b.actor.lookAt(-6.5, 0, 1.7 + Math.sin(t + idx) * 0.3);
+            else if (b.key.startsWith('sal')) b.actor.lookAt(-6.5, 0, 8.5 + Math.sin(t + idx) * 0.3);
+            else b.actor.rotation.set(0, 0, 0);
+          }
+        });
+      } else if (officeMode === 'lunch') {
+        animatedBots.forEach((b, idx) => {
+          const spot = new THREE.Vector3(-0.2 + (idx % 3) * 1.1, 0, 2.2 + Math.floor(idx / 3) * 0.9);
+          walkActorTowards(b, spot, t);
+        });
+      } else if (officeMode === 'meeting') {
+        const joinedKeys = (window.meetParticipants || ['Ananya (HR)']).map(p => agentNameToKey[p]).filter(Boolean);
+        const seats = window.ceoRoom === 'ceo' ? ceoVisitorSeats : meetingSeatList;
+        animatedBots.forEach(b => {
+          const jIdx = joinedKeys.indexOf(b.key);
+          if (jIdx === -1) {
+            if (walkActorTowards(b, b.home, t)) {
+              b.actor.position.y = Math.sin(t * 2 + b.phase) * 0.025;
+              b.labelEl.innerHTML = `${b.title}<span class="label-sub">${b.origSub}</span>`;
+            }
+            return;
+          }
+          const seat = seats[jIdx % seats.length];
+          if (walkActorTowards(b, seat, t, 0.085)) {
+            const lookTarget = window.ceoRoom === 'ceo' ? ceoActor.home : new THREE.Vector3(5.8, 0, 8.2);
+            b.actor.lookAt(lookTarget.x, 0, lookTarget.z);
+          }
+        });
+      }
+
+      if (speakerRing.visible && activeSpeakerKey && agentsByKey[activeSpeakerKey]) {
+        const sp = agentsByKey[activeSpeakerKey].actor.position;
+        speakerRing.position.set(sp.x, 0.05, sp.z);
+        const s = 1 + Math.sin(t * 6) * 0.14;
+        speakerRing.scale.set(s, s, 1);
+      }
+
       if (targetCam) {
-        camera.position.lerp(targetCam, 0.07);
-        if (camera.position.distanceTo(targetCam) < 0.15) targetCam = null;
+        camera.position.lerp(targetCam, 0.06);
+        if (camera.position.distanceTo(targetCam) < 0.25) targetCam = null;
       }
       controls.update();
       renderer.render(scene, camera);
       labelRenderer.render(scene, camera);
     }
-    animate(0);
+    animate();
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -867,6 +567,7 @@
     let voiceReplyEnabled = true;
     let meetingHistory = [];
     window.meetParticipants = ['Ananya (HR)'];
+    window.ceoRoom = 'meeting';
     let focusedPerson = 'Ananya (HR)';
     let currentMeetSpeaker = 'Ananya (HR)';
 
@@ -966,28 +667,32 @@
           </div>`;
         }).join('') || '<div class="card">No reels yet.</div>';
       } else if (mode === 'meeting') {
-        title.textContent = '📹 Google Meet — Piyush Agency Call';
+        title.textContent = '📹 Google Meet — Cabin Call';
         body.innerHTML = `
           <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <strong>👥 In Call (<span id="meetCount">${window.meetParticipants.length + 1}</span>)</strong>
-              <span style="font-size:11px;color:var(--mint);">Talking to: <b id="focusTag">${focusedPerson}</b></span>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+              <strong>👥 In <span id="roomBadge">${window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin'}</span> (<span id="meetCount">${window.meetParticipants.length + 1}</span>)</strong>
+              <div style="display:flex;gap:4px;">
+                <button class="btn ghost" style="padding:4px 8px;font-size:11px;" onclick="window.setCeoRoom('meeting')">🏢 Meeting Cabin</button>
+                <button class="btn ghost" style="padding:4px 8px;font-size:11px;" onclick="window.setCeoRoom('ceo')">👔 CEO Cabin</button>
+              </div>
             </div>
-            <div id="meetGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px;margin-bottom:10px;"></div>
+            <div style="font-size:11px;color:var(--mint);margin-bottom:6px;">Talking to: <b id="focusTag">${focusedPerson}</b></div>
+            <div id="meetGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin-bottom:10px;"></div>
             <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">
-              💡 HR se bolein: <i>"Kabir aur Vikram ko bulao"</i> ya <i>"poori team join karwao"</i> — ya kisi tile par click karke direct baat karein.
+              💡 HR se bolein: <i>"Sales team ko bulao"</i>, <i>"Vikram ko mere cabin mein bulao"</i>, ya <i>"Vikram wapas jao"</i>
             </div>
-            <input id="mQ" class="field" placeholder="e.g. HR, Kabir ko bulao / Vikram urgent reel banao / Maine kya task diya tha?" />
+            <input id="mQ" class="field" placeholder="e.g. Kabir ko bulao / Editor team ko bulao / Sab apne cabin mein jao" />
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <button id="micBtn" class="btn" onclick="startVoiceInput()">🎤 Speak</button>
               <button class="btn ghost" onclick="askMeeting()">Send</button>
               <button class="btn ghost" onclick="askQuick('Maine kya task diya tha? Real time report do')">📋 Task Report</button>
-              <button class="btn ghost" onclick="window.endMeetingRoom(); closeDrawer();">Leave Call</button>
+              <button class="btn ghost" onclick="askQuick('Sab log wapas apne cabin mein jao')">🚪 Dismiss All</button>
               <label style="font-size:11px;color:var(--lavender);display:flex;align-items:center;gap:4px;">
                 <input type="checkbox" checked onchange="voiceReplyEnabled = this.checked" /> 🔊 Voice
               </label>
             </div>
-            <pre id="mOut" class="out" style="margin-top:10px;">Ananya (HR): Namaste Sir! Meeting ready hai. Kis member ya team ko join karwana hai?</pre>
+            <pre id="mOut" class="out" style="margin-top:10px;">Ananya (HR): Namaste Sir! Aap ${window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin'} mein hain. Kis person ya team ko bulana hai?</pre>
           </div>
           <div class="card">
             <strong>📋 Real-Time Assigned Tasks Report</strong>
@@ -1183,11 +888,15 @@
           question,
           participants: window.meetParticipants,
           focused_person: focusedPerson,
-          history: meetingHistory
+          history: meetingHistory,
+          ceo_room: window.ceoRoom || 'meeting'
         })
       });
       const resData = await r.json();
       window.meetParticipants = resData.participants || window.meetParticipants;
+      if (resData.ceo_room) window.ceoRoom = resData.ceo_room;
+      const rb = document.getElementById('roomBadge');
+      if (rb) rb.textContent = window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin';
       focusedPerson = resData.focused_person || focusedPerson;
       currentMeetSpeaker = resData.speaker || focusedPerson;
 
