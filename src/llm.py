@@ -9,15 +9,15 @@ import time
 from typing import Any
 import httpx
 
-from src.config import FORCE_DEMO_MODE, GEMINI_API_KEY, GEMINI_MODEL
+from src.config import FORCE_DEMO_MODE, GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL
 
 FALLBACK_MODELS = ("gemini-4-argon", "gemini-3.8-flash")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "").strip()
 
 
 def is_demo_mode() -> bool:
-    """Return True if running without a Gemini API key or if DEMO_MODE=1."""
-    return FORCE_DEMO_MODE or not GEMINI_API_KEY
+    """Return True if running without Gemini/Groq API keys or if DEMO_MODE=1."""
+    return FORCE_DEMO_MODE or (not GEMINI_API_KEY and not GROQ_API_KEY)
 
 
 def _extract_json(text: str) -> Any:
@@ -29,8 +29,24 @@ def _extract_json(text: str) -> Any:
     return json.loads(cleaned)
 
 
+def _call_groq(prompt: str, system_role: str = "") -> str:
+    """Call Groq OpenAI-compatible API (works globally from any cloud IP)."""
+    messages = []
+    if system_role:
+        messages.append({"role": "system", "content": system_role})
+    messages.append({"role": "user", "content": prompt})
+    with httpx.Client(timeout=40.0) as client:
+        resp = client.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+            json={"model": GROQ_MODEL, "messages": messages, "temperature": 0.6},
+        )
+        resp.raise_for_status()
+        return (resp.json()["choices"][0]["message"]["content"] or "").strip()
+
+
 def call_llm(prompt: str, system_role: str = "") -> str:
-    """Call local Ollama (if OLLAMA_MODEL set) or Gemini via google-genai with fallback."""
+    """Call local Ollama, Gemini, or Groq fallback."""
     if OLLAMA_MODEL:
         full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
         with httpx.Client(timeout=60.0) as client:
@@ -44,38 +60,45 @@ def call_llm(prompt: str, system_role: str = "") -> str:
     if is_demo_mode():
         raise RuntimeError("LLM called in demo mode")
 
-    from google import genai
-
-    client = genai.Client(api_key=GEMINI_API_KEY.strip())
-    full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
-    models_to_try = []
-    for m in (GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", *FALLBACK_MODELS):
-        if m and m not in models_to_try:
-            models_to_try.append(m)
-
     last_err: Exception | None = None
-    for model_name in models_to_try:
-        try:
-            if hasattr(client, "interactions"):
-                interaction = client.interactions.create(
-                    model=model_name,
-                    input=full_input,
-                    store=False,
-                )
-                txt = (getattr(interaction, "output_text", None) or "").strip()
+    if GEMINI_API_KEY:
+        from google import genai
+
+        client = genai.Client(api_key=GEMINI_API_KEY.strip())
+        full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
+        models_to_try = []
+        for m in (GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", *FALLBACK_MODELS):
+            if m and m not in models_to_try:
+                models_to_try.append(m)
+
+        for model_name in models_to_try:
+            try:
+                if hasattr(client, "interactions"):
+                    interaction = client.interactions.create(
+                        model=model_name,
+                        input=full_input,
+                        store=False,
+                    )
+                    txt = (getattr(interaction, "output_text", None) or "").strip()
+                    if txt:
+                        return txt
+            except Exception as exc:
+                last_err = exc
+
+            try:
+                resp = client.models.generate_content(model=model_name, contents=full_input)
+                txt = (getattr(resp, "text", None) or "").strip()
                 if txt:
                     return txt
-        except Exception as exc:
-            last_err = exc
+            except Exception as exc:
+                last_err = exc
+                if "FAILED_PRECONDITION" in str(exc) or "location is not supported" in str(exc):
+                    break
+                continue
 
-        try:
-            resp = client.models.generate_content(model=model_name, contents=full_input)
-            txt = (getattr(resp, "text", None) or "").strip()
-            if txt:
-                return txt
-        except Exception as exc:
-            last_err = exc
-            continue
+    if GROQ_API_KEY:
+        return _call_groq(prompt, system_role=system_role)
+
     raise RuntimeError(f"All Gemini models failed: {last_err}") from last_err
 
 
