@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+import re
 import subprocess
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from src.config import APPROVED_DIR, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
 from src.integrations.instagram_api import is_cloudinary_configured, is_instagram_configured
@@ -186,23 +188,61 @@ def update_task(task_id: int, status: str, result: str = "") -> dict[str, Any] |
 
 
 def _collect_live_snapshot() -> dict[str, Any]:
-    """Gather real counts, schedule plan, publish status, and recent tasks."""
+    """Gather real IST time, slot status (PASSED vs UPCOMING), actual MP4/PNG files, and sales logs."""
     state = load_state()
+    now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+    today_str = now_ist.strftime("%Y-%m-%d")
+    now_min = now_ist.hour * 60 + now_ist.minute
+
     approved = sorted(APPROVED_DIR.glob("reel_*.json"))
     pending = sorted(PENDING_DIR.glob("reel_*.json"))
     latest_reels = []
+    ready_media_files = []
     publish_errors = []
-    for p in (approved + pending)[-4:]:
+    for p in (approved + pending)[-6:]:
         try:
             d = json.loads(p.read_text(encoding="utf-8"))
-            latest_reels.append(f"Reel #{d['id']:03d} ({d['status']}): {d['script']['title']}")
+            rid = d["id"]
+            pub_id = d.get("published_ig_id")
+            mp4_ok = bool(d.get("mp4_video")) or (p.parent / f"reel_{rid:03d}.mp4").exists()
+            png_ok = bool(d.get("cover_image")) or (p.parent / f"reel_{rid:03d}_cover.png").exists()
+            media_tag = ("MP4 " if mp4_ok else "") + ("3D-GFX" if png_ok else "")
+            pub_tag = f" [PUBLISHED IG:{pub_id}]" if pub_id else f" [{d['status'].upper()}]"
+            latest_reels.append(f"Reel #{rid:03d}{pub_tag} ({media_tag.strip() or 'Script only'}): {d['script']['title']}")
+            if mp4_ok or png_ok:
+                ready_media_files.append(f"Reel #{rid:03d}: {media_tag.strip()} -> {d['script']['title']}")
             if d.get("publish_error"):
-                publish_errors.append(f"Reel #{d['id']:03d}: {d['publish_error']}")
+                publish_errors.append(f"Reel #{rid:03d}: {d['publish_error']}")
         except Exception:
             pass
 
+    # Also list any standalone 3D graphic files created
+    for png in sorted(PENDING_DIR.glob("*.png"))[-3:]:
+        ready_media_files.append(f"Graphic: {png.name} ({png.stat().st_size // 1024} KB)")
+
     plan_file = OUTPUT_DIR / "schedule_plan.json"
     schedule_plan = json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else None
+    formatted_slots = []
+    if schedule_plan:
+        for s in schedule_plan.get("slots", []):
+            t_str = s.get("time", "")
+            m = re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", t_str, re.IGNORECASE)
+            slot_state = "UPCOMING"
+            if s.get("posted_date") == today_str:
+                slot_state = "ALREADY POSTED TODAY"
+            elif m:
+                hh, mm = int(m.group(1)), int(m.group(2))
+                ampm = (m.group(3) or "").upper()
+                if ampm == "PM" and hh < 12:
+                    hh += 12
+                elif ampm == "AM" and hh == 12:
+                    hh = 0
+                diff = (hh * 60 + mm) - now_min
+                if diff < 0:
+                    slot_state = "ALREADY PASSED TODAY (missed/over)"
+                else:
+                    slot_state = f"UPCOMING in {diff // 60}h {diff % 60}m"
+            formatted_slots.append(f"{t_str} ({s.get('type', 'reel').upper()}) -> {slot_state}")
     tasks = load_tasks()
 
     sales_file = OUTPUT_DIR / "sales_log.json"
@@ -214,6 +254,7 @@ def _collect_live_snapshot() -> dict[str, Any]:
             pass
 
     return {
+        "now_ist": now_ist.strftime("%I:%M %p IST (%Y-%m-%d)"),
         "scripts_written": state.get("scripts_written", 0),
         "approved_count": len(approved),
         "pending_count": len(pending),
@@ -222,7 +263,9 @@ def _collect_live_snapshot() -> dict[str, Any]:
         "ig_connected": is_instagram_configured(),
         "cloudinary_ready": is_cloudinary_configured(),
         "latest_reels": latest_reels,
+        "ready_media_files": ready_media_files,
         "publish_errors": publish_errors,
+        "formatted_slots": formatted_slots,
         "schedule_plan": schedule_plan,
         "tasks": tasks[-8:],
         "sales_log": sales_log,
@@ -484,19 +527,23 @@ def handle_meet_message(
 IMPORTANT: ONLY YOU ({speaker}) are speaking right now. Other team members (including HR if you are not HR) are silent.
 
 STRICT HONESTY RULE (MANDATORY):
+- Current real IST time is **{snap['now_ist']}**. NEVER say a slot marked "ALREADY PASSED TODAY" is still going to post later! Only cite UPCOMING slots as future schedule.
 - NEVER make fake future promises like "30 min mein PDF dungi", "kal deck bhej dungi", "report final touch mein hai", or "spreadsheet bana raha hoon".
 - Only state what actually exists RIGHT NOW in REAL-TIME ASSIGNED TASK BOARD, LIVE SYSTEM STATE, or LIVE REAL SIGNALS below!
-- If Sir asks for competitor/research report, quote the exact live signals & Reel topics directly right here in your answer.
+- If Sir asks Arjun (Publish) what was posted vs pending vs schedule, give exact PUBLISHED / PENDING reels and UPCOMING vs PASSED slots.
+- If Sir asks Vikram / Aarav / Rohan / Zoya (Editor Studio) what videos or graphics are ready, list exact files from READY MP4 & 3D GRAPHIC FILES below.
 
 REAL-TIME ASSIGNED TASK BOARD:
 {tasks_summary}
 
 LIVE SYSTEM STATE:
+- Current IST Time: {snap['now_ist']}
 - Total Scripts Written: {snap['scripts_written']} | Approved: {snap['approved_count']} | Pending: {snap['pending_count']}
 - Last Run: {snap['last_run']}
 - Instagram (@piyushshri253): {'Connected' if snap['ig_connected'] else 'Not Connected'} | Cloudinary: {'Ready' if snap['cloudinary_ready'] else 'Not Ready'}
-- Scheduled Slots Today: {snap['schedule_plan'].get('slots') if snap['schedule_plan'] else 'Not set'}
-- Latest Reels: {snap['latest_reels']}
+- Today's Schedule Slots (Real-Time Status): {snap['formatted_slots'] or 'Not set'}
+- Latest Reels/Posts (Published vs Pending): {snap['latest_reels'] or 'None yet'}
+- Ready MP4 & 3D Graphic Files: {snap['ready_media_files'] or 'None yet'}
 - Publish Errors: {snap['publish_errors'] or 'None'}
 - Recent Sales Replies (Meera Comment + DM Log): {snap['sales_log'] or 'No replies logged yet'}
 {live_signals_block}
