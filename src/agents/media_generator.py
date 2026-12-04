@@ -207,7 +207,7 @@ def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
         td = ImageDraw.Draw(toast)
         td.rounded_rectangle([0, 0, 419, 159], radius=26, fill=(15, 23, 42, 242), outline=(*theme["accent2"], 250), width=4)
         sc_last = scenes[-1] if scenes else {}
-        td.text((28, 26), "⚡ LIVE RESULT", fill=theme["accent"], font=f_sm)
+        td.text((28, 26), ">> LIVE RESULT", fill=theme["accent"], font=f_sm)
         td.text((28, 72), (sc_last.get("card_metric") or "3.5 Hrs Saved/Day")[:22], fill=(255, 255, 255), font=f_big)
 
         dst_toast = (
@@ -233,7 +233,7 @@ def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
             hy += 58
 
         draw.rounded_rectangle([65, 920, 1015, 1018], radius=28, fill=(*theme["accent"], 245))
-        draw.text((190, 952), 'Comment "WEB" for Free 3D Demo 🚀', fill=(10, 14, 26), font=f_cta)
+        draw.text((190, 952), 'Comment "WEB" for Free 3D Demo ->', fill=(10, 14, 26), font=f_cta)
 
         canvas.convert("RGB").save(out_path)
         return out_path
