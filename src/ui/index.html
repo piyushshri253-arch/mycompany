@@ -176,20 +176,22 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
-    // --- 1. Isometric Cutaway "The Office" Diorama Architecture ---
+    // --- 1. Realistic Isometric Cutaway Architectural Office ---
     const container = document.getElementById('canvas3d');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xefe6d5);
-    scene.fog = new THREE.FogExp2(0xefe6d5, 0.008);
+    scene.background = new THREE.Color(0xeaddca);
+    scene.fog = new THREE.FogExp2(0xeaddca, 0.006);
 
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
-    camera.position.set(13, 14.5, 16.5);
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
+    camera.position.set(14, 15.0, 17.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
     const labelRenderer = new CSS2DRenderer();
@@ -202,128 +204,177 @@
     controls.minDistance = 6;
     controls.maxDistance = 36;
 
-    scene.add(new THREE.HemisphereLight(0xfffbeb, 0xcbd5e1, 1.15));
-    const sun = new THREE.DirectionalLight(0xfff7ed, 1.35);
-    sun.position.set(12, 22, 14);
+    // Warm Architectural Lighting
+    scene.add(new THREE.HemisphereLight(0xfffdf5, 0xa89f91, 1.05));
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.55);
+    sun.position.set(13, 24, 15);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -18; sun.shadow.camera.right = 18;
     sun.shadow.camera.top = 18; sun.shadow.camera.bottom = -18;
+    sun.shadow.bias = -0.0005;
     scene.add(sun);
 
-    const floorBase = new THREE.Mesh(new THREE.BoxGeometry(22, 0.4, 23), new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.85 }));
-    floorBase.position.set(0, -0.2, 0.5);
+    // Procedural Wood Plank Texture for realistic floor
+    function makeWoodFloorTex() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#d9c5a8';
+      g.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y += 32) {
+        g.fillStyle = (y / 32) % 2 === 0 ? '#d2bc9c' : '#decbb0';
+        g.fillRect(0, y, 512, 30);
+        g.fillStyle = 'rgba(110,80,50,0.14)';
+        g.fillRect(0, y + 30, 512, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      return tex;
+    }
+
+    const floorBase = new THREE.Mesh(
+      new THREE.BoxGeometry(22.4, 0.5, 23.4),
+      new THREE.MeshStandardMaterial({ map: makeWoodFloorTex(), roughness: 0.78 })
+    );
+    floorBase.position.set(0, -0.25, 0.5);
     floorBase.receiveShadow = true;
     scene.add(floorBase);
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf5f0e6, roughness: 0.7 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.34, roughness: 0.1 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb47b48, roughness: 0.55 });
-    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x784b2a, roughness: 0.6 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf7f2ea, roughness: 0.75 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x293241, roughness: 0.45 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xcbe7f5, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.1 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb67b48, roughness: 0.5 });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.55 });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.5 });
 
-    function addWall(x1, z1, x2, z2, h = 2.3, isGlass = false) {
+    function addWall(x1, z1, x2, z2, h = 2.45, isGlass = false) {
       const dx = x2 - x1, dz = z2 - z1;
       const len = Math.hypot(dx, dz);
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.16), isGlass ? glassMat : wallMat);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.18), isGlass ? glassMat : wallMat);
       mesh.position.set((x1 + x2) / 2, h / 2, (z1 + z2) / 2);
       mesh.rotation.y = -Math.atan2(dz, dx);
       mesh.castShadow = !isGlass;
       mesh.receiveShadow = true;
       scene.add(mesh);
-      if (isGlass) {
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(len, 0.12, 0.2), trimMat);
-        frame.position.set((x1 + x2) / 2, h, (z1 + z2) / 2);
-        frame.rotation.y = mesh.rotation.y;
-        scene.add(frame);
-      }
+      // Baseboard & top architectural trim
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(len, 0.09, 0.22), trimMat);
+      cap.position.set((x1 + x2) / 2, h, (z1 + z2) / 2);
+      cap.rotation.y = mesh.rotation.y;
+      scene.add(cap);
     }
 
-    function addZoneFloor(x, z, w, d, color) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+    function addZoneCarpet(x, z, w, d, color) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
       m.position.set(x, 0.015, z);
       m.receiveShadow = true;
       scene.add(m);
     }
 
-    function addLabel(obj, title, sub, drawerMode) {
+    function addPlant(x, z) {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.42, 12), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 }));
+      pot.position.set(x, 0.21, z); pot.castShadow = true; scene.add(pot);
+      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 }));
+      leaf.position.set(x, 0.68, z); leaf.castShadow = true; scene.add(leaf);
+    }
+
+    function addCabinDeptSign(x, z, deptName, drawerMode) {
+      const anchor = new THREE.Object3D();
+      anchor.position.set(x, 0.25, z);
+      scene.add(anchor);
       const div = document.createElement('div');
       div.className = 'label-3d';
-      div.innerHTML = `${title}<span class="label-sub">${sub}</span>`;
+      div.style.background = 'rgba(15, 23, 42, 0.92)';
+      div.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+      div.textContent = deptName;
       div.onclick = () => drawerMode && window.openDrawer(drawerMode);
       const label = new CSS2DObject(div);
-      label.position.set(0, 2.35, 0);
-      obj.add(label);
-      return div;
+      label.position.set(0, 2.55, 0);
+      anchor.add(label);
     }
 
-    function addRoomSign(x, z, title, sub, drawerMode) {
-      const anchor = new THREE.Object3D();
-      anchor.position.set(x, 0.6, z);
-      scene.add(anchor);
-      addLabel(anchor, title, sub, drawerMode);
-    }
-
-    // Outer Perimeter Walls
+    // Outer Architectural Cutaway Walls
     addWall(-11, -11, 11, -11);
     addWall(-11, -11, -11, 12);
     addWall(11, -11, 11, 12);
 
-    // 1. CEO Cabin
-    addZoneFloor(-6.5, -6.75, 8.6, 8.2, 0xcbd5e1);
-    addWall(-2, -11, -2, -5.5, 2.3, true);
-    addWall(-2, -3.5, -2, -2.5, 2.3, true);
+    // 1. CEO CABIN (-11..-2, -11..-2.5)
+    addZoneCarpet(-6.5, -6.75, 8.2, 7.8, 0xcbd5e1);
+    addWall(-2, -11, -2, -5.5, 2.45, true);
+    addWall(-2, -3.5, -2, -2.5, 2.45, true);
     addWall(-11, -2.5, -5.5, -2.5);
-    addWall(-3.5, -2.5, -2, -2.5, 2.3, true);
-    addRoomSign(-6.5, -9.8, '👔 CEO Cabin (Piyush)', 'Private Executive Suite', 'meeting');
+    addWall(-3.5, -2.5, -2, -2.5, 2.45, true);
+    addCabinDeptSign(-2.1, -4.5, '👔 CEO CABIN', 'meeting');
+    addPlant(-10.2, -10.2);
 
-    // 2. Research Cabin (2)
-    addZoneFloor(6.5, -7, 8.6, 7.6, 0xdbeafe);
-    addWall(2, -11, 2, -6.5, 2.3, true);
-    addWall(2, -4.5, 2, -3, 2.3, true);
+    // 2. RESEARCH CABIN (2..11, -11..-3)
+    addZoneCarpet(6.5, -7, 8.2, 7.2, 0xdbeafe);
+    addWall(2, -11, 2, -6.5, 2.45, true);
+    addWall(2, -4.5, 2, -3, 2.45, true);
     addWall(2, -3, 7, -3);
-    addWall(9, -3, 11, -3, 2.3, true);
-    addRoomSign(6.5, -9.8, '🔬 Research Cabin (2)', 'Ayush + Riya', 'signals');
+    addWall(9, -3, 11, -3, 2.45, true);
+    addCabinDeptSign(1.9, -5.5, '🔬 RESEARCH', 'signals');
+    addPlant(10.2, -10.2);
 
-    // 3. Script Cabin (2)
-    addZoneFloor(6.5, 0.25, 8.6, 6.2, 0xf3e8ff);
-    addWall(2, -3, 2, -0.5, 2.3, true);
-    addWall(2, 1.5, 2, 3.5, 2.3, true);
-    addWall(2, 3.5, 7, 3.5, 2.3, true);
+    // 3. SCRIPT CABIN (2..11, -3..3.5)
+    addZoneCarpet(6.5, 0.25, 8.2, 5.8, 0xf3e8ff);
+    addWall(2, -3, 2, -0.5, 2.45, true);
+    addWall(2, 1.5, 2, 3.5, 2.45, true);
+    addWall(2, 3.5, 7, 3.5, 2.45, true);
     addWall(9, 3.5, 11, 3.5);
-    addRoomSign(6.5, -2.2, '✍️ Script Cabin (2)', 'Kabir + Neha', 'reels');
+    addCabinDeptSign(1.9, 0.5, '✍️ SCRIPTS', 'reels');
 
-    // 4. Editor & 3D Graphic Cabin (4)
-    addZoneFloor(-6.5, 1.25, 8.6, 6.2, 0xfce7f3);
-    addWall(-2, -2, -2, 0.5, 2.3, true);
-    addWall(-2, 2.5, -2, 4.5, 2.3, true);
+    // 4. EDITOR & 3D GRAPHIC STUDIO (-11..-2, -2..4.5)
+    addZoneCarpet(-6.5, 1.25, 8.2, 5.8, 0xfce7f3);
+    addWall(-2, -2, -2, 0.5, 2.45, true);
+    addWall(-2, 2.5, -2, 4.5, 2.45, true);
     addWall(-11, 4.5, -6, 4.5);
-    addWall(-4, 4.5, -2, 4.5, 2.3, true);
-    addRoomSign(-6.5, -1.2, '🎬 Editor & 3D Studio (4)', 'Vikram, Rohan, Aarav, Zoya', 'reels');
+    addWall(-4, 4.5, -2, 4.5, 2.45, true);
+    addCabinDeptSign(-1.9, 1.5, '🎬 EDITOR & 3D STUDIO', 'reels');
+    addPlant(-10.2, 3.8);
 
-    // 5. Sales Cabin (4)
-    addZoneFloor(-6.5, 8.25, 8.6, 7.2, 0xdcfce7);
-    addWall(-2, 4.5, -2, 7.5, 2.3, true);
-    addWall(-2, 9.5, -2, 12, 2.3, true);
-    addRoomSign(-6.5, 5.4, '💼 Sales Cabin (4)', 'Meera, Karan, Pooja, Dev', 'sales');
+    // 5. SALES CABIN (-11..-2, 4.5..12)
+    addZoneCarpet(-6.5, 8.25, 8.2, 6.8, 0xdcfce7);
+    addWall(-2, 4.5, -2, 7.5, 2.45, true);
+    addWall(-2, 9.5, -2, 12, 2.45, true);
+    addCabinDeptSign(-1.9, 8.5, '💼 SALES', 'sales');
+    addPlant(-10.2, 11.2);
 
-    // 6. Conference Meeting Cabin
-    addZoneFloor(5.75, 8, 10.2, 7.6, 0xfef3c7);
-    addWall(0.5, 4, 0.5, 7, 2.3, true);
-    addWall(0.5, 9, 0.5, 12, 2.3, true);
-    addRoomSign(5.75, 4.7, '🏢 Conference Meeting Cabin', 'Click Call Meeting', 'meeting');
+    // 6. CONFERENCE MEETING CABIN (0.5..11, 4..12)
+    addZoneCarpet(5.75, 8, 9.8, 7.2, 0xfef3c7);
+    addWall(0.5, 4, 0.5, 7, 2.45, true);
+    addWall(0.5, 9, 0.5, 12, 2.45, true);
+    addCabinDeptSign(0.4, 8.0, '🏢 MEETING CABIN', 'meeting');
+    addPlant(10.2, 11.2);
 
+    // Center Reception / HR / Coffee Area
+    addCabinDeptSign(-0.2, -3.5, '👩‍💼 HR & PUBLISH', 'meeting');
+    const cooler = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.35, 0.55), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+    cooler.position.set(1.3, 0.675, 2.8); cooler.castShadow = true; scene.add(cooler);
+
+    // Realistic Desk + Dual Monitor + Ergonomic Chair Builder
     function addDesk(x, z, rotY = 0) {
       const g = new THREE.Group();
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.95), woodMat);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.08, 0.95), woodMat);
       top.position.y = 0.76; top.castShadow = true; top.receiveShadow = true;
       g.add(top);
-      [[-0.85, -0.4], [0.85, -0.4], [-0.85, 0.4], [0.85, 0.4]].forEach(([lx, lz]) => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.75, 0.07), trimMat);
+      [[-0.86, -0.4], [0.86, -0.4], [-0.86, 0.4], [0.86, 0.4]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.75, 0.06), trimMat);
         leg.position.set(lx, 0.375, lz); g.add(leg);
       });
-      const mon = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.05), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.35 }));
-      mon.position.set(0, 1.12, -0.2); g.add(mon);
+      // Monitor + Stand + Keyboard
+      const mon = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.52, 0.05), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.3 }));
+      mon.position.set(0, 1.14, -0.22); g.add(mon);
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.12), trimMat);
+      stand.position.set(0, 0.85, -0.22); g.add(stand);
+      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.02, 0.18), trimMat);
+      kb.position.set(0, 0.81, 0.12); g.add(kb);
+      // Office Chair
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 0.52), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      seat.position.set(0, 0.48, 0.72); g.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      back.position.set(0, 0.82, 0.96); g.add(back);
       g.position.set(x, 0, z); g.rotation.y = rotY;
       scene.add(g);
     }
@@ -354,30 +405,60 @@
     const wb = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.6, 0.12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
     wb.position.set(5.8, 1.6, 4.15); scene.add(wb);
 
+    // --- 2. Realistic Human Avatars (Hidden Name Pills — Shown ONLY on Hover!) ---
     const animatedBots = [];
     const agentsByKey = {};
+    const hoverMeshes = [];
 
     function createPerson(key, title, sub, x, z, shirtColor, drawerMode, isCeo = false) {
       const group = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.88, 14), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.45 }));
-      body.position.y = 0.74; body.castShadow = true; group.add(body);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), new THREE.MeshStandardMaterial({ color: 0xfdba74, roughness: 0.5 }));
-      head.position.y = 1.42; head.castShadow = true; group.add(head);
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: isCeo ? 0x0f172a : 0x1e293b }));
-      hair.position.y = 1.47; group.add(hair);
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.5 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf6c397, roughness: 0.55 });
+
+      // Legs + Torso + Arms + Head + Hair
+      [-0.1, 0.1].forEach(lx => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.56, 10), pantsMat);
+        leg.position.set(lx, 0.28, 0); leg.castShadow = true; group.add(leg);
+      });
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.24), shirtMat);
+      torso.position.y = 0.84; torso.castShadow = true; group.add(torso);
+      [-0.27, 0.27].forEach(ax => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.46, 8), shirtMat);
+        arm.position.set(ax, 0.82, 0.06); arm.rotation.x = -0.35; arm.castShadow = true; group.add(arm);
+      });
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), skinMat);
+      head.position.y = 1.32; head.castShadow = true; group.add(head);
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: isCeo ? 0x0f172a : 0x292524 }));
+      hair.position.y = 1.36; group.add(hair);
+
+      // Invisible hit-box for smooth hover detection
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.8, 0.75), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 0.9;
+      hit.userData = { personKey: key };
+      group.add(hit);
+      hoverMeshes.push(hit);
+
       group.position.set(x, 0, z);
       scene.add(group);
 
-      const labelEl = addLabel(group, title, sub, drawerMode);
-      const rec = { key, title, origSub: sub, actor: group, home: new THREE.Vector3(x, 0, z), labelEl, phase: Math.random() * 6.28 };
-      if (!isCeo) {
-        animatedBots.push(rec);
-        agentsByKey[key] = rec;
-      }
+      // Name pill HIDDEN by default (only appears on hover or active speaker)
+      const div = document.createElement('div');
+      div.className = 'label-3d';
+      div.style.display = 'none';
+      div.innerHTML = `${title}<span class="label-sub">${sub}</span>`;
+      div.onclick = () => drawerMode && window.openDrawer(drawerMode);
+      const label = new CSS2DObject(div);
+      label.position.set(0, 1.95, 0);
+      group.add(label);
+
+      const rec = { key, title, origSub: sub, actor: group, home: new THREE.Vector3(x, 0, z), labelEl: div, phase: Math.random() * 6.28 };
+      agentsByKey[key] = rec;
+      if (!isCeo) animatedBots.push(rec);
       return rec;
     }
 
-    const ceoActor = createPerson('ceo', '👔 Piyush (CEO)', 'Boss • CEO Cabin', -6.5, -8.2, 0x1e293b, 'meeting', true);
+    const ceoActor = createPerson('ceo', '👔 Piyush (CEO)', 'Boss • CEO Cabin', -6.5, -8.2, 0x0f172a, 'meeting', true);
     createPerson('hr', '👩‍💼 Ananya (HR)', 'Meeting & Team Coordinator', -0.2, -5.9, 0xec4899, 'meeting');
     createPerson('pub', '🚀 Arjun (Publish)', 'IG Scheduler & Publisher', -0.2, -0.9, 0x0ea5e9, 'agenda');
 
@@ -396,6 +477,30 @@
     createPerson('sal2', '💬 Karan (DM Closer)', 'Inbound DM Qualifying', -4.8, 6.3, 0x34d399, 'sales');
     createPerson('sal3', '📩 Pooja (Leads)', 'WEB Trigger Monitor', -8.2, 10.7, 0x22c55e, 'sales');
     createPerson('sal4', '📞 Dev (Follow-up)', 'Cold Pitch & WhatsApp', -4.8, 10.7, 0x4ade80, 'sales');
+
+    // Hover Raycaster: show ONLY the hovered person's name!
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2(-99, -99);
+    let hoveredKey = null;
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(hoverMeshes, false);
+      const newKey = hits.length ? hits[0].object.userData.personKey : null;
+      if (newKey !== hoveredKey) {
+        if (hoveredKey && agentsByKey[hoveredKey] && hoveredKey !== activeSpeakerKey) {
+          agentsByKey[hoveredKey].labelEl.style.display = 'none';
+        }
+        hoveredKey = newKey;
+        if (hoveredKey && agentsByKey[hoveredKey]) {
+          agentsByKey[hoveredKey].labelEl.style.display = 'block';
+        }
+      }
+      renderer.domElement.style.cursor = hoveredKey ? 'pointer' : 'default';
+    });
 
     const speakerRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 28), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
     speakerRing.rotation.x = -Math.PI / 2;
@@ -432,50 +537,40 @@
       speakerRing.visible = true;
       const rb = document.getElementById('roomBadge');
       if (rb) rb.textContent = window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin';
-      if (window.ceoRoom === 'ceo') {
-        targetCam = new THREE.Vector3(-4, 10.5, -1);
-        ceoActor.labelEl.innerHTML = '👔 Piyush (CEO)<span class="label-sub" style="color:#4ade80;">In CEO Cabin</span>';
-      } else {
-        targetCam = new THREE.Vector3(6, 10.5, 14);
-        ceoActor.labelEl.innerHTML = '👔 Piyush (CEO)<span class="label-sub" style="color:#4ade80;">In Meeting Cabin</span>';
-      }
+      targetCam = window.ceoRoom === 'ceo' ? new THREE.Vector3(-4, 10.5, -1) : new THREE.Vector3(6, 10.5, 14);
       if (typeof showToast === 'function') showToast(`CEO moved to ${window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin'}`);
     };
 
-    window.callMeetingRoom = () => {
-      window.setCeoRoom('meeting');
-      window.openDrawer('meeting');
-    };
+    window.callMeetingRoom = () => { window.setCeoRoom('meeting'); window.openDrawer('meeting'); };
 
     window.triggerLunch = () => {
       officeMode = 'lunch';
       speakerRing.visible = false;
       targetCam = new THREE.Vector3(12, 13.5, 15);
-      animatedBots.forEach(b => { b.labelEl.innerHTML = `${b.title}<span class="label-sub" style="color:#fbbf24;">🍽️ Lunch Break</span>`; });
     };
 
     window.resumeWork = () => {
       officeMode = 'work';
       window.ceoRoom = 'ceo';
+      activeSpeakerKey = null;
       speakerRing.visible = false;
-      targetCam = new THREE.Vector3(13, 14.5, 16.5);
-      ceoActor.labelEl.innerHTML = '👔 Piyush (CEO)<span class="label-sub">At CEO Desk</span>';
-      animatedBots.forEach(b => { b.labelEl.innerHTML = `${b.title}<span class="label-sub">${b.origSub}</span>`; });
+      targetCam = new THREE.Vector3(14, 15.0, 17.5);
+      Object.values(agentsByKey).forEach(a => { if (a.key !== hoveredKey) a.labelEl.style.display = 'none'; });
     };
 
     window.endMeetingRoom = () => window.resumeWork();
 
     window.highlightSpeaker = (agentName) => {
+      const prev = activeSpeakerKey;
       activeSpeakerKey = agentNameToKey[agentName] || 'hr';
-      animatedBots.forEach(a => {
-        if (a.key === activeSpeakerKey) {
-          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#facc15;">🗣️ Speaking...</span>`;
-        } else if (officeMode === 'meeting' && (window.meetParticipants || []).some(p => agentNameToKey[p] === a.key)) {
-          a.labelEl.innerHTML = `${a.title}<span class="label-sub" style="color:#4ade80;">In ${window.ceoRoom === 'ceo' ? 'CEO Cabin' : 'Meeting Cabin'}</span>`;
-        } else {
-          a.labelEl.innerHTML = `${a.title}<span class="label-sub">${a.origSub}</span>`;
-        }
-      });
+      if (prev && agentsByKey[prev] && prev !== hoveredKey) {
+        agentsByKey[prev].labelEl.style.display = 'none';
+      }
+      if (agentsByKey[activeSpeakerKey]) {
+        const sp = agentsByKey[activeSpeakerKey];
+        sp.labelEl.innerHTML = `${sp.title}<span class="label-sub" style="color:#facc15;">🗣️ Speaking...</span>`;
+        sp.labelEl.style.display = 'block';
+      }
     };
 
     function walkActorTowards(rec, targetPos, t, speed = 0.075) {
@@ -506,7 +601,7 @@
       if (officeMode === 'work') {
         animatedBots.forEach((b, idx) => {
           if (walkActorTowards(b, b.home, t)) {
-            b.actor.position.y = Math.sin(t * 2.2 + b.phase) * 0.03;
+            b.actor.position.y = Math.sin(t * 2.2 + b.phase) * 0.025;
             if (b.key.startsWith('ed')) b.actor.lookAt(-6.5, 0, 1.7 + Math.sin(t + idx) * 0.3);
             else if (b.key.startsWith('sal')) b.actor.lookAt(-6.5, 0, 8.5 + Math.sin(t + idx) * 0.3);
             else b.actor.rotation.set(0, 0, 0);
@@ -523,10 +618,7 @@
         animatedBots.forEach(b => {
           const jIdx = joinedKeys.indexOf(b.key);
           if (jIdx === -1) {
-            if (walkActorTowards(b, b.home, t)) {
-              b.actor.position.y = Math.sin(t * 2 + b.phase) * 0.025;
-              b.labelEl.innerHTML = `${b.title}<span class="label-sub">${b.origSub}</span>`;
-            }
+            if (walkActorTowards(b, b.home, t)) b.actor.position.y = Math.sin(t * 2 + b.phase) * 0.02;
             return;
           }
           const seat = seats[jIdx % seats.length];
