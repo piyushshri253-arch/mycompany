@@ -184,7 +184,7 @@ def send_media_email(
     attached_name = ""
     if attachment_path:
         ap = Path(attachment_path)
-        if ap.exists() and ap.stat().st_size <= 23 * 1024 * 1024:
+        if ap.exists() and ap.stat().st_size <= 8 * 1024 * 1024:
             is_mp4 = ap.suffix.lower() == ".mp4"
             msg.add_attachment(
                 ap.read_bytes(),
@@ -193,10 +193,18 @@ def send_media_email(
                 filename=ap.name,
             )
             attached_name = ap.name
+        elif ap.exists() and not video_url:
+            try:
+                from src.integrations.instagram_api import upload_media_public
+
+                video_url = upload_media_public(ap)
+                msg.set_content(body + f"\n\nDirect Watch Link: {video_url}")
+            except Exception:
+                pass
 
     try:
         ctx = ssl.create_default_context()
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=45) as server:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=90) as server:
             server.login(SMTP_EMAIL, SMTP_APP_PASSWORD.replace(" ", ""))
             server.send_message(msg)
         _append_email_log({
