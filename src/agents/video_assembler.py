@@ -17,63 +17,44 @@ from src.config import OUTPUT_DIR
 VOICE_BY_LANG = {
     "hindi": "hi-IN-MadhurNeural",
     "hinglish": "en-IN-PrabhatNeural",
-    "english": "en-US-AndrewNeural",
+    "english": "en-US-AndrewMultilingualNeural",
 }
 
 DESIGN_THEMES: dict[str, dict[str, Any]] = {
-    "cyber_neon": {
-        "layout": "glass_bottom",
-        "card_bg": (12, 19, 36, 228),
+    "deep_dive_3d": {
+        "style": "deep_dive_3d",
+        "card_bg": (12, 19, 36, 232),
         "accent": (34, 211, 238),
         "text_main": (255, 255, 255),
-        "text_sub": (186, 230, 253),
-        "cap_bg": (10, 15, 30, 220),
         "cap_fg": (34, 211, 238),
     },
-    "editorial_gold": {
-        "layout": "top_banner",
-        "card_bg": (20, 20, 24, 230),
+    "night_file_3d": {
+        "style": "night_file_3d",
+        "card_bg": (24, 10, 14, 238),
+        "accent": (248, 113, 113),
+        "text_main": (255, 241, 242),
+        "cap_fg": (251, 191, 36),
+    },
+    "inside_out_blueprint": {
+        "style": "inside_out_blueprint",
+        "card_bg": (8, 28, 48, 235),
+        "accent": (56, 189, 248),
+        "text_main": (224, 242, 254),
+        "cap_fg": (125, 211, 252),
+    },
+    "stick_story": {
+        "style": "stick_story",
+        "card_bg": (20, 24, 38, 236),
         "accent": (250, 204, 21),
         "text_main": (255, 255, 255),
-        "text_sub": (229, 231, 235),
-        "cap_bg": (15, 15, 18, 230),
         "cap_fg": (250, 204, 21),
     },
-    "terminal_emerald": {
-        "layout": "terminal",
-        "card_bg": (9, 22, 18, 232),
-        "accent": (52, 211, 153),
-        "text_main": (236, 253, 245),
-        "text_sub": (167, 243, 208),
-        "cap_bg": (6, 18, 14, 225),
-        "cap_fg": (52, 211, 153),
-    },
-    "minimal_light": {
-        "layout": "light_card",
-        "card_bg": (248, 250, 252, 242),
-        "accent": (99, 102, 241),
-        "text_main": (15, 23, 42),
-        "text_sub": (71, 85, 105),
-        "cap_bg": (15, 23, 42, 230),
-        "cap_fg": (255, 255, 255),
-    },
-    "sunset_founder": {
-        "layout": "toast",
-        "card_bg": (34, 15, 28, 228),
-        "accent": (251, 113, 133),
-        "text_main": (255, 241, 242),
-        "text_sub": (253, 164, 175),
-        "cap_bg": (28, 12, 24, 225),
-        "cap_fg": (253, 186, 116),
-    },
-    "royal_saas": {
-        "layout": "split_card",
-        "card_bg": (22, 14, 46, 232),
-        "accent": (168, 85, 247),
-        "text_main": (255, 255, 255),
-        "text_sub": (216, 180, 254),
-        "cap_bg": (17, 10, 36, 225),
-        "cap_fg": (232, 121, 249),
+    "paper_atlas": {
+        "style": "paper_atlas",
+        "card_bg": (246, 239, 224, 242),
+        "accent": (217, 70, 39),
+        "text_main": (28, 25, 23),
+        "cap_fg": (251, 191, 36),
     },
 }
 
@@ -129,7 +110,8 @@ def _generate_scene_audio(spoken_text: str, out_mp3: Path, language: str = "hing
         voice_name = VOICE_BY_LANG.get(language.lower(), "en-IN-PrabhatNeural")
 
         async def _save() -> None:
-            comm = edge_tts.Communicate(text, voice=voice_name, rate="+10%")
+            # Energetic creator cadence (+14% rate, +4Hz pitch) for attractive delivery
+            comm = edge_tts.Communicate(text, voice=voice_name, rate="+14%", pitch="+4Hz")
             await comm.save(str(out_mp3))
 
         asyncio.run(_save())
@@ -219,6 +201,39 @@ def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[P
     return chosen
 
 
+def _ensure_sfx_files(ffmpeg: str) -> tuple[Path | None, Path | None]:
+    """Generate crisp cached studio transition SFX (pop chime + whoosh) via ffmpeg."""
+    sfx_dir = OUTPUT_DIR / "sfx"
+    sfx_dir.mkdir(parents=True, exist_ok=True)
+    pop_wav = sfx_dir / "pop.wav"
+    whoosh_wav = sfx_dir / "whoosh.wav"
+    if not pop_wav.exists():
+        subprocess.run(
+            [ffmpeg, "-y", "-f", "lavfi", "-i", "sine=frequency=920:duration=0.14", "-af", "afade=t=in:d=0.01,afade=t=out:st=0.05:d=0.09,volume=0.35", str(pop_wav)],
+            capture_output=True, timeout=10,
+        )
+    if not whoosh_wav.exists():
+        subprocess.run(
+            [ffmpeg, "-y", "-f", "lavfi", "-i", "anoisesrc=color=pink:duration=0.32", "-af", "bandpass=f=900:width_type=h:width=600,afade=t=in:d=0.08,afade=t=out:st=0.16:d=0.16,volume=0.30", str(whoosh_wav)],
+            capture_output=True, timeout=10,
+        )
+    return (pop_wav if pop_wav.exists() else None), (whoosh_wav if whoosh_wav.exists() else None)
+
+
+def _draw_stick_figure(draw: ImageDraw.ImageDraw, cx: int, cy: int, color: tuple[int, int, int], happy: bool = True) -> None:
+    """Draw an expressive Stick Story character inside the card."""
+    draw.ellipse([cx - 24, cy - 88, cx + 24, cy - 40], outline=color, width=6)
+    draw.line([(cx, cy - 40), (cx, cy + 28)], fill=color, width=6)
+    if happy:
+        draw.line([(cx, cy - 22), (cx - 34, cy - 48)], fill=color, width=6)
+        draw.line([(cx, cy - 22), (cx + 34, cy - 48)], fill=color, width=6)
+    else:
+        draw.line([(cx, cy - 22), (cx - 32, cy + 4)], fill=color, width=6)
+        draw.line([(cx, cy - 22), (cx + 32, cy + 4)], fill=color, width=6)
+    draw.line([(cx, cy + 28), (cx - 26, cy + 78)], fill=color, width=6)
+    draw.line([(cx, cy + 28), (cx + 26, cy + 78)], fill=color, width=6)
+
+
 def _render_scene_overlay(
     theme: dict[str, Any],
     scene: dict[str, Any],
@@ -227,46 +242,61 @@ def _render_scene_overlay(
     out_png: Path,
     scene_idx: int = 0,
 ) -> None:
-    """Render Faceless Shorts style overlay: sleek 3D tilted scene card + large outlined 3-word captions."""
+    """Render Nafay-3D inspired Faceless Shorts overlay across 5 distinct visual styles + 3-word captions."""
     from src.agents.media_generator import _perspective_coeffs
 
     img = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
-    f_badge = _load_font(26, bold=True)
+    f_badge = _load_font(25, bold=True)
     f_title = _load_font(44, bold=True)
-    f_metric = _load_font(36, bold=True)
+    f_metric = _load_font(34, bold=True)
     f_cap = _load_font(66, bold=True)
 
-    # Sleek top progress bar
+    # Top progress bar
     draw.rectangle([50, 95, 1030, 104], fill=(255, 255, 255, 55))
     fill_w = int(50 + (980 * max(0.05, min(1.0, progress_ratio))))
     draw.rectangle([50, 95, fill_w, 104], fill=(*theme["accent"], 250))
 
-    # Build a crisp flat card (820x340) and warp it in 3D perspective (alternating tilt per scene!)
     badge = (scene.get("card_badge") or "KEY INSIGHT").upper()[:22]
-    title = (scene.get("card_title") or scene.get("on_screen_text") or "Custom Web App")[:42]
+    title = (scene.get("card_title") or scene.get("on_screen_text") or "Custom Web App")[:40]
     metric = (scene.get("card_metric") or "")[:30]
+    style_name = theme.get("style", "deep_dive_3d")
 
-    cw, ch = 840, 330
+    cw, ch = 840, 340
     card = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
     cd = ImageDraw.Draw(card)
-    cd.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=30, fill=theme["card_bg"], outline=(*theme["accent"], 245), width=5)
-    cd.rounded_rectangle([28, 26, 340, 74], radius=14, fill=(*theme["accent"], 245))
-    badge_fg = (12, 16, 28) if theme["accent"] != (99, 102, 241) else (255, 255, 255)
+    cd.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=28 if style_name != "paper_atlas" else 8, fill=theme["card_bg"], outline=(*theme["accent"], 245), width=5)
+
+    # Style-specific visual artwork inside card
+    if style_name == "inside_out_blueprint":
+        for gx in range(0, cw, 56):
+            cd.line([(gx, 0), (gx, ch)], fill=(56, 189, 248, 35), width=1)
+        for gy in range(0, ch, 56):
+            cd.line([(0, gy), (cw, gy)], fill=(56, 189, 248, 35), width=1)
+    elif style_name == "stick_story":
+        _draw_stick_figure(cd, 735, 190, theme["accent"], happy=(scene_idx >= 2))
+    elif style_name == "night_file_3d":
+        cd.rectangle([0, 0, 16, ch], fill=(248, 113, 113, 240))
+    elif style_name == "paper_atlas":
+        cd.rounded_rectangle([14, 14, cw - 14, ch - 14], radius=6, outline=(180, 83, 9, 120), width=2)
+
+    cd.rounded_rectangle([28, 26, 350, 72], radius=12, fill=(*theme["accent"], 245))
+    badge_fg = (255, 255, 255) if style_name in ("paper_atlas", "night_file_3d") else (12, 16, 28)
     cd.text((48, 34), badge, fill=badge_fg, font=f_badge)
 
+    wrap_w = 21 if style_name == "stick_story" else 26
     ty = 96
-    for line in textwrap.wrap(title, width=26)[:2]:
+    for line in textwrap.wrap(title, width=wrap_w)[:2]:
         cd.text((32, ty), line, fill=theme["text_main"], font=f_title)
         ty += 56
     if metric:
         cd.text((32, ty + 16), metric, fill=theme["accent"], font=f_metric)
 
-    # Diagonal glass specular shine on card (alpha_composite so card body is preserved)
-    shine = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-    ImageDraw.Draw(shine).polygon([(0, 0), (260, 0), (110, ch), (0, ch)], fill=(255, 255, 255, 20))
-    card = Image.alpha_composite(card, shine)
+    if style_name == "deep_dive_3d":
+        shine = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        ImageDraw.Draw(shine).polygon([(0, 0), (260, 0), (110, ch), (0, ch)], fill=(255, 255, 255, 20))
+        card = Image.alpha_composite(card, shine)
 
     src_quad = [(0.0, 0.0), (float(cw), 0.0), (float(cw), float(ch)), (0.0, float(ch))]
     dst_quad = (
@@ -279,7 +309,6 @@ def _render_scene_overlay(
     img = Image.alpha_composite(img, warped)
     draw = ImageDraw.Draw(img)
 
-    # Large 3-word kinetic Hormozi/Faceless Shorts captions with thick black outline + accent highlight
     if caption_chunk:
         words = caption_chunk.upper().split()
         lines = textwrap.wrap(" ".join(words), width=16)[:2]
@@ -406,18 +435,35 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     if not final_segments:
         return None
 
+    # 3. Mix studio broadcast-EQ voiceover + transition SFX (pop + whoosh) on scene cuts
+    pop_wav, whoosh_wav = _ensure_sfx_files(ffmpeg)
     b_list = work_dir / "broll_list.txt"
     b_list.write_text("\n".join(f"file '{p.as_posix()}'" for p in final_segments), encoding="utf-8")
 
     cmd = [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(b_list)]
     if full_voice.exists() and full_voice.stat().st_size > 500:
-        cmd.extend(["-i", str(full_voice)])
+        if whoosh_wav and pop_wav and len(scene_timings) > 1:
+            cmd.extend(["-i", str(full_voice), "-i", str(pop_wav), "-i", str(whoosh_wav)])
+            # Boost & compress voice + place subtle transition pop/whoosh at scene starts
+            a_filters = [
+                "[1:a]acompressor=threshold=-18dB:ratio=3:attack=5:release=50,equalizer=f=120:width_type=h:width=80:g=3,equalizer=f=4500:width_type=h:width=1000:g=2[voice]"
+            ]
+            mix_labels = ["[voice]"]
+            for s_i, (_, t0, _) in enumerate(scene_timings[1:], start=1):
+                ms = int(t0 * 1000)
+                src_a = "2:a" if s_i % 2 == 1 else "3:a"
+                a_filters.append(f"[{src_a}]adelay={ms}|{ms},volume=0.45[sfx{s_i}]")
+                mix_labels.append(f"[sfx{s_i}]")
+            a_filters.append(f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:normalize=0[aout]")
+            cmd.extend(["-filter_complex", ";".join(a_filters), "-map", "0:v", "-map", "[aout]"])
+        else:
+            cmd.extend(["-i", str(full_voice), "-af", "acompressor=threshold=-18dB:ratio=3:attack=5:release=50,equalizer=f=120:width_type=h:width=80:g=3", "-map", "0:v", "-map", "1:a"])
     else:
-        cmd.extend(["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"])
+        cmd.extend(["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100", "-map", "0:v", "-map", "1:a"])
 
     cmd.extend([
         "-c:v", "copy",
-        "-c:a", "aac", "-b:a", "128k",
+        "-c:a", "aac", "-b:a", "160k",
         "-movflags", "+faststart",
         "-shortest",
         str(out_mp4),
