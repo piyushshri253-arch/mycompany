@@ -313,6 +313,7 @@ def run_researcher(
     knowledge: dict[str, str],
     topic_override: str | None = None,
     deep_report: str | None = None,
+    avoid_topics: list[str] | None = None,
 ) -> dict[str, Any]:
     """Select the best trending topic from IG competitors & live signals for an Instagram Reel."""
     if topic_override:
@@ -356,7 +357,7 @@ def run_researcher(
         f"- [{s.source}] {s.title} (score={s.score}, comments={s.comments}, url={s.url})"
         for s in signals[:10]
     )
-    recent_titles = _get_recent_reel_titles()
+    recent_titles = _get_recent_reel_titles() + list(avoid_topics or [])
     suggested_niche = NICHE_ANGLES[len(recent_titles) % len(NICHE_ANGLES)]
     deep_block = f"\nDEEP RESEARCH REPORT (MUST USE THIS FOR TOPIC, HOOK & PAIN POINTS):\n{deep_report[:1800]}\n" if deep_report else ""
     prompt = f"""{ctx}

@@ -115,7 +115,8 @@ def run_pipeline(
     for i in range(count):
         selected_signals = signals[i:] if i < len(signals) else signals
         log(f"Agent 1/5 (Researcher): Selecting best Deep-Research topic (#{i + 1})...")
-        research = run_researcher(selected_signals, knowledge, topic_override=topic_override, deep_report=deep_report)
+        batch_avoid = [r.get("script", {}).get("title", "") for r in created_reels]
+        research = run_researcher(selected_signals, knowledge, topic_override=topic_override, deep_report=deep_report, avoid_topics=batch_avoid)
 
         log("Agent 2/5 (Competitor Analyst): Picking winning Reel format, angle & language...")
         analysis = run_competitor_analyst(research, knowledge, language=language)
