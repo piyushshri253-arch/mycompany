@@ -9,7 +9,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 import httpx
 
-from src.config import APPROVED_DIR, IG_ACCESS_TOKEN, IG_USER_ID, KNOWLEDGE_DIR, OUTPUT_DIR, PENDING_DIR
+from src.config import APIFY_TOKEN, APPROVED_DIR, IG_ACCESS_TOKEN, IG_USER_ID, KNOWLEDGE_DIR, OUTPUT_DIR, PENDING_DIR
 from src.knowledge_loader import format_knowledge_context, load_knowledge_base
 from src.llm import call_llm, call_llm_json, is_demo_mode
 
@@ -208,11 +208,51 @@ IG_DISCOVERY_QUERIES = [
 ]
 
 
+def _fetch_apify_instagram_reels() -> list[TrendSignal]:
+    """Scrape real top-viewed Instagram Reels, views, likes & trending songs across IG via Apify."""
+    if not APIFY_TOKEN:
+        return []
+    import random as _rand
+
+    hashtags = ["aiagents", "webapp", "saas", "aiautomation", "techreels", "coding", "startupindia", "nocode"]
+    tag = _rand.choice(hashtags)
+    results: list[TrendSignal] = []
+    try:
+        with httpx.Client(timeout=35.0) as client:
+            resp = client.post(
+                f"https://api.apify.com/v2/acts/apify~instagram-hashtag-scraper/run-sync-get-dataset-items?token={APIFY_TOKEN}&timeout=30",
+                json={"hashtags": [tag], "resultsType": "reels", "resultsLimit": 6},
+            )
+            if resp.is_success:
+                for item in resp.json():
+                    views = int(item.get("videoPlayCount") or item.get("videoViewCount") or 0)
+                    likes = int(item.get("likesCount") or 0)
+                    comms = int(item.get("commentsCount") or 0)
+                    cap = (item.get("caption") or "").replace("\n", " ").strip()
+                    music = item.get("musicInfo") or {}
+                    song = music.get("song_name") or music.get("artist_name") or ""
+                    owner = item.get("ownerUsername") or "creator"
+                    if cap:
+                        results.append(
+                            TrendSignal(
+                                source=f"IG Viral #{tag} (@{owner})",
+                                title=f"[Views:{views:,} | Song:{song or 'Original'}] {cap[:105]}",
+                                url=item.get("url") or f"https://www.instagram.com/{owner}/",
+                                score=1500 + (views // 100) + likes,
+                                comments=comms,
+                            )
+                        )
+    except Exception:
+        pass
+    return results
+
+
 def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> list[TrendSignal]:
     """Dynamically discover viral IG Reels, rotating creators, trending audio & web signals across Instagram."""
     import random as _rand
 
     ig_signals: list[TrendSignal] = []
+    ig_signals.extend(_fetch_apify_instagram_reels())
     ig_signals.extend(_fetch_own_ig_performance())
 
     # 1. Rotate across configured competitors + auto-discovered creators (never stuck on 2-3 fixed IDs!)
