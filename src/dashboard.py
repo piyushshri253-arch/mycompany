@@ -21,7 +21,7 @@ from src.agents.style_cloner import clone_creator_style, load_editing_style
 from src.config import APPROVED_DIR, GEMINI_MODEL, GROQ_API_KEY, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
 from src.integrations.instagram_api import auto_reply_dms, auto_reply_to_leads, discover_high_engagement_prospects, is_instagram_configured
 from src.llm import is_demo_mode
-from src.pipeline import load_state, render_reel_markdown, run_pipeline, save_state
+from src.pipeline import load_state, publish_existing_reel, render_reel_markdown, run_pipeline, save_state
 
 UI_HTML = Path(__file__).resolve().parent / "ui" / "index.html"
 
@@ -159,6 +159,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         count=1,
                         topic_override=body.get("topic"),
                         with_image=bool(body.get("with_image", False)),
+                        with_carousel=bool(body.get("with_carousel", body.get("with_image", False))),
                         with_mp4=bool(body.get("with_mp4", False)),
                         auto_approve=bool(body.get("auto_approve", False)),
                         language=body.get("language", "auto"),
@@ -263,6 +264,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({"ok": ok})
             return
 
+        if self.path == "/api/publish-now":
+            try:
+                res = publish_existing_reel(int(body["id"]))
+                self._send_json(res, status=200 if res.get("ok") else 400)
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
         if self.path == "/api/reject":
             rid = int(body["id"])
             ok = _move_reel_by_id(rid, REJECTED_DIR, "rejected")
@@ -325,6 +334,12 @@ def _background_comment_poller() -> None:
             if is_instagram_configured():
                 auto_reply_to_leads(dry_run=False)
                 auto_reply_dms(dry_run=False)
+                # Keep at least 1 pre-rendered Reel ready in queue for 1-click Publish Now
+                if not list(PENDING_DIR.glob("reel_*.json")):
+                    try:
+                        run_pipeline(count=1, with_mp4=True, auto_approve=False)
+                    except Exception:
+                        pass
                 plan = load_latest_plan()
                 if plan:
                     from datetime import timedelta, timezone

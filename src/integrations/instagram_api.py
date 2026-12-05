@@ -202,6 +202,42 @@ def publish_reel(video_public_url: str, caption: str) -> dict[str, Any]:
         return pub_resp.json()
 
 
+def publish_carousel(image_public_urls: list[str], caption: str) -> dict[str, Any]:
+    """Publish a multi-slide Instagram Carousel (2-10 images) via Graph API."""
+    if not is_instagram_configured():
+        raise RuntimeError("Instagram Graph API configured nahi hai.")
+    if len(image_public_urls) < 2:
+        return publish_photo(image_public_urls[0], caption)
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    with httpx.Client(timeout=35.0) as client:
+        child_ids: list[str] = []
+        for url in image_public_urls[:10]:
+            cr = client.post(
+                f"{base}/{IG_USER_ID}/media",
+                data={"image_url": url, "is_carousel_item": "true", "access_token": IG_ACCESS_TOKEN},
+            )
+            cr.raise_for_status()
+            child_ids.append(cr.json()["id"])
+
+        parent = client.post(
+            f"{base}/{IG_USER_ID}/media",
+            data={
+                "media_type": "CAROUSEL",
+                "children": ",".join(child_ids),
+                "caption": caption,
+                "access_token": IG_ACCESS_TOKEN,
+            },
+        )
+        parent.raise_for_status()
+        creation_id = parent.json()["id"]
+        pub = client.post(
+            f"{base}/{IG_USER_ID}/media_publish",
+            data={"creation_id": creation_id, "access_token": IG_ACCESS_TOKEN},
+        )
+        pub.raise_for_status()
+        return pub.json()
+
+
 def publish_photo(image_public_url: str, caption: str) -> dict[str, Any]:
     """Publish a single Graphic/Photo post via Instagram Graph API."""
     if not is_instagram_configured():
@@ -225,6 +261,42 @@ def publish_photo(image_public_url: str, caption: str) -> dict[str, Any]:
         )
         pub_resp.raise_for_status()
         return pub_resp.json()
+
+
+def publish_carousel(image_public_urls: list[str], caption: str) -> dict[str, Any]:
+    """Publish a multi-slide Instagram Carousel (2-10 images) via Graph API."""
+    if not is_instagram_configured():
+        raise RuntimeError("Instagram Graph API configured nahi hai.")
+    if len(image_public_urls) < 2:
+        return publish_photo(image_public_urls[0], caption)
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    with httpx.Client(timeout=35.0) as client:
+        child_ids: list[str] = []
+        for url in image_public_urls[:10]:
+            cr = client.post(
+                f"{base}/{IG_USER_ID}/media",
+                data={"image_url": url, "is_carousel_item": "true", "access_token": IG_ACCESS_TOKEN},
+            )
+            cr.raise_for_status()
+            child_ids.append(cr.json()["id"])
+
+        parent = client.post(
+            f"{base}/{IG_USER_ID}/media",
+            data={
+                "media_type": "CAROUSEL",
+                "children": ",".join(child_ids),
+                "caption": caption,
+                "access_token": IG_ACCESS_TOKEN,
+            },
+        )
+        parent.raise_for_status()
+        creation_id = parent.json()["id"]
+        pub = client.post(
+            f"{base}/{IG_USER_ID}/media_publish",
+            data={"creation_id": creation_id, "access_token": IG_ACCESS_TOKEN},
+        )
+        pub.raise_for_status()
+        return pub.json()
 
 
 def reply_to_comment(comment_id: str, message: str) -> dict[str, Any]:

@@ -739,25 +739,30 @@
       d.classList.add('open');
 
       if (mode === 'reels') {
-        title.textContent = '📂 Reels & Media Preview';
+        title.textContent = '📂 Reels, Carousels & 1-Click Publish';
         const all = [...(cachedStatus.approved || []), ...(cachedStatus.pending || [])].reverse();
         body.innerHTML = all.map(r => {
           const mp4Rel = r.mp4_video ? r.mp4_video.split('output')[1].replace(/\\/g, '/') : '';
           const imgRel = r.cover_image ? r.cover_image.split('output')[1].replace(/\\/g, '/') : '';
+          const slides = (r.carousel_images || []).map(p => p.split('output')[1].replace(/\\/g, '/'));
+          const pubTag = r.published_ig_id ? `<span class="tag" style="color:#4ade80;">✅ IG LIVE (${r.published_ig_id})</span>` : `<span class="tag">${r.status.toUpperCase()}</span>`;
           return `
           <div class="card">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <strong>Reel #${String(r.id).padStart(3,'0')}: ${r.script.title}</strong>
-              <span class="tag">${r.status.toUpperCase()}</span>
+              ${pubTag}
             </div>
-            <div style="font-size:11px;color:var(--lavender);margin-top:4px;">Score ${r.review.score}/10 ${r.mp4_video ? '• 🎬 MP4 Ready' : ''}</div>
+            <div style="font-size:11px;color:var(--lavender);margin-top:4px;">📅 ${r.created_at || ''} • Score ${r.review.score}/10 ${r.mp4_video ? '• 🎬 MP4 Ready' : ''} ${slides.length > 1 ? `• 🖼️ ${slides.length}-Slide Carousel` : ''}</div>
             ${mp4Rel ? `<video controls style="width:100%;max-height:320px;border-radius:10px;margin:10px 0;background:#000;" src="/media${mp4Rel}"></video>` : ''}
-            ${imgRel ? `<img style="width:100%;border-radius:10px;margin:10px 0;" src="/media${imgRel}" />` : ''}
+            ${slides.length > 1 ? `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0;">${slides.map(s => `<img style="width:100%;border-radius:8px;" src="/media${s}" />`).join('')}</div>` : (imgRel ? `<img style="width:100%;border-radius:10px;margin:10px 0;" src="/media${imgRel}" />` : '')}
             <div class="hook-box"><strong>Hook:</strong> ${r.script.hook}</div>
-            <button class="btn ghost" onclick="runAB(${r.id})">🧪 A/B Variants</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${!r.published_ig_id ? `<button class="btn" onclick="publishNow(${r.id}, this)">🚀 Publish to IG Now</button>` : ''}
+              <button class="btn ghost" onclick="runAB(${r.id})">🧪 A/B Variants</button>
+            </div>
             <div id="ab-${r.id}" style="margin-top:8px;"></div>
           </div>`;
-        }).join('') || '<div class="card">No reels yet.</div>';
+        }).join('') || '<div class="card">No reels yet — background worker bana raha hai...</div>';
       } else if (mode === 'meeting') {
         title.textContent = '📹 Google Meet — Cabin Call';
         body.innerHTML = `
@@ -1032,6 +1037,14 @@
       }
     }
 
+    async function publishNow(id, btn) {
+      btn.disabled = true; btn.textContent = '🚀 Publishing...';
+      try {
+        const d = await (await fetch('/api/publish-now', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) })).json();
+        if (d.ok) { showToast(`Published Live to @piyushshri253! (IG ID: ${d.published_ig_id})`); await loadStatus(); openDrawer('reels'); }
+        else { showToast('Publish error: ' + d.error); btn.disabled = false; btn.textContent = '🚀 Publish to IG Now'; }
+      } catch (e) { showToast('Error: ' + e); btn.disabled = false; btn.textContent = '🚀 Publish to IG Now'; }
+    }
     async function runAB(id) { const box = document.getElementById('ab-' + id); box.innerHTML = 'Generating...'; const d = await (await fetch('/api/ab-test', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id }) })).json(); box.innerHTML = (d.variants || []).map(v => `<div class="hook-box"><strong>${v.name}</strong> (${v.color_theme})<br>${v.hook}</div>`).join(''); }
     async function runDeepRes() { const query = document.getElementById('drQ').value.trim(); document.getElementById('drOut').textContent = 'Researching IG/Web, HN, Reddit, Dev.to & Rivals...'; const d = await (await fetch('/api/deep-research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ query }) })).json(); document.getElementById('drOut').textContent = d.report; }
     async function runDeconstruct() { const text = document.getElementById('drQ').value.trim() || 'Replacing Excel & WhatsApp with Custom Web Apps'; document.getElementById('drOut').textContent = 'Deconstructing viral structure into 5-card storyboard...'; const d = await (await fetch('/api/deconstruct', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text }) })).json(); document.getElementById('drOut').textContent = `HOOK: ${d.extracted_hook}\nWHY IT WORKS: ${d.why_it_works}\n\n` + (d.storyboard || []).map(c => `[${c.card}] ${c.text}\n   Visual: ${c.visual}`).join('\n'); }
@@ -1079,6 +1092,7 @@
 
     function updateLiveClock() {
       const now = new Date();
+      const istDate = now.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short' });
       const istStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
       const istParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(now);
       const curH = parseInt(istParts.find(p => p.type === 'hour')?.value || '0', 10);
@@ -1086,9 +1100,9 @@
       const curMin = curH * 60 + curM;
 
       const el = document.getElementById('liveClockTag');
-      if (el) el.textContent = `🕒 ${istStr} IST`;
+      if (el) el.textContent = `🕒 ${istDate}, ${istStr} IST`;
       const ag = document.getElementById('agendaClock');
-      if (ag) ag.textContent = `🕒 ${istStr} IST`;
+      if (ag) ag.textContent = `🕒 ${istDate}, ${istStr} IST`;
 
       const nextEl = document.getElementById('nextSlotTag');
       if (nextEl && cachedSlots.length) {

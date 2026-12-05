@@ -10,7 +10,7 @@ from typing import Any, Callable
 from src.agents.competitor_analyst import run_competitor_analyst
 from src.agents.guardrail_reviewer import run_guardrail_reviewer
 from src.agents.hook_writer import run_hook_writer
-from src.agents.media_generator import generate_cover_image, generate_reel_clip
+from src.agents.media_generator import generate_carousel_images, generate_cover_image, generate_reel_clip
 from src.agents.memory_store import record_learning
 from src.agents.researcher import TrendSignal, fetch_live_signals, run_deep_research, run_researcher
 from src.agents.script_writer import run_script_writer
@@ -20,6 +20,7 @@ from src.integrations.instagram_api import (
     is_cloudinary_configured,
     is_instagram_configured,
     is_r2_configured,
+    publish_carousel,
     publish_photo,
     publish_reel,
     upload_media_public,
@@ -83,6 +84,7 @@ def run_pipeline(
     count: int = 1,
     topic_override: str | None = None,
     with_image: bool = False,
+    with_carousel: bool = False,
     with_video: bool = False,
     with_mp4: bool = False,
     auto_approve: bool = False,
@@ -155,9 +157,16 @@ def run_pipeline(
 
         base_name = f"reel_{reel_id:03d}"
         if with_image:
-            log("Agent 6/7 (Image Generator): Creating 9:16 Reel cover image...")
+            log("Agent 6/7 (Image Generator): Creating 3D Graphic...")
             img_path = generate_cover_image(script, target_dir / f"{base_name}_cover.png")
             reel_data["cover_image"] = str(img_path) if img_path else None
+
+        if with_carousel:
+            log("Agent 6/7 (Carousel Studio): Creating 4-slide 3D Instagram Carousel...")
+            slides = generate_carousel_images(script, target_dir, base_name)
+            reel_data["carousel_images"] = [str(s) for s in slides]
+            if slides and not reel_data.get("cover_image"):
+                reel_data["cover_image"] = str(slides[0])
 
         if with_video:
             log("Agent 6/7 (Video Generator): Creating 9:16 B-roll video clip...")
@@ -180,6 +189,14 @@ def run_pipeline(
                     reel_data["public_video_url"] = public_url
                 except Exception as exc:
                     reel_data["publish_error"] = str(exc)
+            elif reel_data.get("carousel_images") and len(reel_data["carousel_images"]) >= 2:
+                log("Agent 9 (Auto-Publisher): Uploading 4-slide Carousel to @piyushshri253...")
+                try:
+                    urls = [upload_media_public(p) for p in reel_data["carousel_images"]]
+                    pub_res = publish_carousel(urls, caption)
+                    reel_data["published_ig_id"] = pub_res.get("id")
+                except Exception as exc:
+                    reel_data["publish_error"] = str(exc)
             elif reel_data.get("cover_image"):
                 log("Agent 9 (Auto-Publisher): Uploading Graphic & publishing Photo to @piyushshri253...")
                 try:
@@ -200,3 +217,41 @@ def run_pipeline(
         save_state(state)
 
     return created_reels
+
+
+def publish_existing_reel(reel_id: int) -> dict[str, Any]:
+    """1-Click Publish an already-rendered Reel or Carousel from pending/approved to @piyushshri253."""
+    for folder in (PENDING_DIR, APPROVED_DIR):
+        jp = folder / f"reel_{reel_id:03d}.json"
+        if jp.exists():
+            data = json.loads(jp.read_text(encoding="utf-8"))
+            script = data.get("script", {})
+            caption = f"{script.get('caption', '')}\n\n{' '.join(script.get('hashtags', []))}".strip()
+            if data.get("mp4_video") and Path(data["mp4_video"]).exists():
+                url = upload_media_public(data["mp4_video"])
+                res = publish_reel(url, caption)
+                data["published_ig_id"] = res.get("id")
+                data["public_video_url"] = url
+            elif data.get("carousel_images") and len(data["carousel_images"]) >= 2:
+                urls = [upload_media_public(p) for p in data["carousel_images"] if Path(p).exists()]
+                res = publish_carousel(urls, caption)
+                data["published_ig_id"] = res.get("id")
+            elif data.get("cover_image") and Path(data["cover_image"]).exists():
+                url = upload_media_public(data["cover_image"])
+                res = publish_photo(url, caption)
+                data["published_ig_id"] = res.get("id")
+                data["public_image_url"] = url
+            else:
+                return {"ok": False, "error": "No rendered MP4/Carousel/Image file found for this reel."}
+            data["status"] = "approved"
+            APPROVED_DIR.mkdir(parents=True, exist_ok=True)
+            out_jp = APPROVED_DIR / jp.name
+            out_jp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+            if jp != out_jp:
+                jp.unlink(missing_ok=True)
+                mp = folder / f"reel_{reel_id:03d}.md"
+                if mp.exists():
+                    (APPROVED_DIR / mp.name).write_text(mp.read_text(encoding="utf-8"), encoding="utf-8")
+                    mp.unlink(missing_ok=True)
+            return {"ok": True, "published_ig_id": data.get("published_ig_id"), "reel": data}
+    return {"ok": False, "error": f"Reel #{reel_id:03d} not found."}

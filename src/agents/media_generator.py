@@ -245,6 +245,25 @@ def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
         return None
 
 
+def generate_carousel_images(script: dict[str, Any], out_dir: Path, base_name: str) -> list[Path]:
+    """Generate a 4-slide 3D SaaS Instagram Carousel (Hook -> Problem -> Solution -> CTA)."""
+    slides: list[Path] = []
+    scenes = script.get("scenes") or []
+    title = script.get("title") or "Custom Web App"
+    slide_specs = [
+        {"title": title, "hook": script.get("hook", ""), "scenes": scenes},
+        {"title": (scenes[0].get("on_screen_text") if scenes else None) or "The Bottleneck", "hook": (scenes[0].get("spoken") if scenes else ""), "scenes": scenes[:1]},
+        {"title": (scenes[min(2, len(scenes) - 1)].get("on_screen_text") if scenes else None) or "Automated System", "hook": (scenes[min(2, len(scenes) - 1)].get("spoken") if scenes else ""), "scenes": scenes[1:]},
+        {"title": 'Save & Comment "WEB"', "hook": "DM or Comment WEB for your custom Web App blueprint.", "scenes": scenes[-1:]},
+    ]
+    for idx, spec in enumerate(slide_specs, start=1):
+        p = out_dir / f"{base_name}_slide_{idx}.png"
+        res = generate_cover_image(spec, p)
+        if res:
+            slides.append(res)
+    return slides
+
+
 def generate_reel_clip(script: dict[str, Any], out_path: Path, duration: int = 8) -> Path | None:
     """Generate a vertical 9:16 B-roll video clip using Gemini Omni 1.2 Flash."""
     if is_demo_mode():

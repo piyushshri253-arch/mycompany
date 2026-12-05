@@ -325,6 +325,10 @@ def _is_dismiss_command(text: str) -> bool:
 def _detect_action(question: str) -> str:
     """Detect if CEO Piyush is ordering an immediate executable action."""
     q = question.lower()
+    if any(k in q for k in ("mail", "email", "gmail", "piyushshri253")) and any(
+        k in q for k in ("report", "share", "bhej", "send", "status", "kaam")
+    ):
+        return "email_report"
     if any(k in q for k in ("dikhao", "dikha", "show", "watch", "play", "dekhna")) and any(
         k in q for k in ("video", "reel", "graphic", "photo", "image")
     ):
@@ -451,6 +455,41 @@ def handle_meet_message(
 
     snap = _collect_live_snapshot()
     role = AGENT_ROLES.get(speaker, "Team Member in Piyush's Agency.")
+
+    if action == "email_report":
+        from src.agents.email_marketer import send_cold_email
+
+        subject = f"Agency Live Report — {snap['now_ist']}"
+        body = (
+            f"Agency Live Status Report ({snap['now_ist']})\n"
+            f"==================================================\n"
+            f"Scripts Written: {snap['scripts_written']} | Approved/Published: {snap['approved_count']} | Pending Queue: {snap['pending_count']}\n"
+            f"Schedule Slots: {snap['formatted_slots'] or 'Not set'}\n\n"
+            f"Latest Reels / Posts:\n" + ("\n".join(f"- {r}" for r in snap['latest_reels']) or "- None") + "\n\n"
+            f"Ready Media Files:\n" + ("\n".join(f"- {f}" for f in snap['ready_media_files']) or "- None") + "\n\n"
+            f"Assigned Tasks:\n" + ("\n".join(f"- #{t['id']} [{t['status']}] {t['assigned_to']}: {t['task']} ({t.get('result') or 'in progress'})" for t in snap['tasks']) or "- None") + "\n\n"
+            f"Recent Sales Replies:\n" + ("\n".join(f"- @{s['user']} ({s['channel']}): {s['incoming']}" for s in snap['sales_log']) or "- None")
+        )
+        em_res = send_cold_email("piyushshri253@gmail.com", subject, body, niche="Agency Report")
+        if em_res.get("ok"):
+            rep = f"Ji Sir! Maine poori live report ({snap['now_ist']}) aapki Gmail piyushshri253@gmail.com par bhej di hai ✅."
+        else:
+            rep = f"Sir, report ready karke log kar di hai (Gmail SMTP ke liye `SMTP_APP_PASSWORD` set karna hoga: {em_res.get('error', '')}).\n\n{body[:350]}"
+        append_meeting_history("🧑‍💼 Sir", question)
+        saved_hist = append_meeting_history(speaker, rep)
+        return {
+            "speaker": speaker,
+            "reply": rep,
+            "action": "none",
+            "participants": current_members,
+            "added_participants": [],
+            "removed_participants": [],
+            "focused_person": speaker,
+            "ceo_room": ceo_room,
+            "task_id": task_id,
+            "tasks": snap["tasks"],
+            "history": saved_hist[-12:],
+        }
 
     if action == "show_media":
         return {
