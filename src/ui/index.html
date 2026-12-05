@@ -1040,6 +1040,10 @@
           await runPipeline(false, false, resData.task_id, 'piyushshri253@gmail.com');
         }
         await refreshMeetTasks();
+      } else if (resData.action === 'create_reel_only') {
+        showToast('🎬 Video Editor + Deep Researcher + Script Writer kaam shuru kar rahe hain...');
+        await runPipeline(false, false, resData.task_id, 'piyushshri253@gmail.com');
+        await refreshMeetTasks();
       } else if (resData.action === 'post_reel') {
         await runPipeline(true, false, resData.task_id, 'piyushshri253@gmail.com');
         await refreshMeetTasks();

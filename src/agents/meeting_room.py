@@ -358,8 +358,10 @@ def _detect_action(question: str) -> str:
         return "publish_and_create"
     if has_video and has_publish and any(k in q for k in ("jo bnai", "jo bani", "bani hai", "bnai", "ready", "pending", "usko")):
         return "publish_latest"
-    if has_video and (has_create or has_publish or any(k in q for k in ("nikal", "bhej", "jaan", "karn", "krn", "kro", "karo"))):
+    if has_video and has_publish:
         return "post_reel"
+    if has_video and (has_create or any(k in q for k in ("nikal", "bhej", "jaan", "karn", "krn", "kro", "karo"))):
+        return "create_reel_only"
     if "algo" in q and any(k in q for k in ("plan", "check", "bna", "run")):
         return "run_algo"
     if "research" in q and any(k in q for k in ("kro", "karo", "run", "naya")):
@@ -368,7 +370,7 @@ def _detect_action(question: str) -> str:
 
 
 def _is_task_assignment(question: str, action: str) -> bool:
-    if action in ("post_reel", "post_graphic", "publish_latest", "publish_and_create", "run_algo", "deep_research"):
+    if action in ("create_reel_only", "post_reel", "post_graphic", "publish_latest", "publish_and_create", "run_algo", "deep_research"):
         return True
     q = question.lower()
     return any(w in q for w in ("karo", "kro", "karna", "krna", "banao", "bnao", "taiyar", "ready rakho", "bhej", "check karo")) and "?" not in q
@@ -466,7 +468,7 @@ def handle_meet_message(
     action = _detect_action(question)
     task_id = None
     if _is_task_assignment(question, action):
-        init_status = "running" if action in ("post_reel", "post_graphic", "run_algo", "deep_research") else "assigned"
+        init_status = "running" if action in ("create_reel_only", "post_reel", "post_graphic", "run_algo", "deep_research") else "assigned"
         t_entry = record_task(assigned_to=speaker, task_text=question, status=init_status)
         task_id = t_entry["id"]
 
