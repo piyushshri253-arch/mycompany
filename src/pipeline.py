@@ -112,7 +112,22 @@ def run_pipeline(
 
     log("Agent 1/5 (Deep Researcher): Scanning IG competitors & running Deep Research...")
     signals: list[TrendSignal] = [] if topic_override else fetch_live_signals()
-    deep_report = "" if topic_override else run_deep_research("Custom Web Apps, SaaS MVPs & Business Automation for Indian Clients", signals=signals)
+    deep_cache = OUTPUT_DIR / "deep_research_cache.json"
+    deep_report = ""
+    if not topic_override:
+        if deep_cache.exists():
+            try:
+                dc = json.loads(deep_cache.read_text(encoding="utf-8"))
+                if (datetime.now().timestamp() - float(dc.get("ts", 0))) < 10800 and dc.get("report"):
+                    deep_report = dc["report"]
+            except Exception:
+                pass
+        if not deep_report:
+            deep_report = run_deep_research("Custom Web Apps, SaaS MVPs & Business Automation for Indian Clients", signals=signals)
+            try:
+                deep_cache.write_text(json.dumps({"ts": datetime.now().timestamp(), "report": deep_report}, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
 
     created_reels: list[dict[str, Any]] = []
     for i in range(count):

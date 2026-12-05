@@ -13,6 +13,15 @@ from src.config import FORCE_DEMO_MODE, GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_K
 
 FALLBACK_MODELS = ("gemini-4-argon", "gemini-3.8-flash")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "").strip()
+_GROQ_COOLDOWN: dict[str, float] = {}
+
+
+def _groq_keys() -> list[str]:
+    """Support single GROQ_API_KEY or comma-separated GROQ_API_KEYS for zero-429 rotation."""
+    raw = ",".join(
+        x for x in (GROQ_API_KEY, os.getenv("GROQ_API_KEYS", ""), os.getenv("GROQ_API_KEY_2", "")) if x
+    )
+    return list(dict.fromkeys(k.strip() for k in raw.split(",") if k.strip()))
 
 
 def is_demo_mode() -> bool:
@@ -30,7 +39,7 @@ def _extract_json(text: str) -> Any:
 
 
 def _call_groq(prompt: str, system_role: str = "") -> str:
-    """Call Groq OpenAI-compatible API with multi-family model rotation & smart 429 retry."""
+    """Call Groq API with per-model cooldown memory, multi-family + multi-key rotation."""
     messages = []
     if system_role:
         messages.append({"role": "system", "content": system_role})
@@ -39,35 +48,43 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
     models = list(
         dict.fromkeys(
             m for m in (
+                "llama-3.1-8b-instant",
                 GROQ_MODEL,
                 "llama-3.3-70b-versatile",
-                "llama-3.1-8b-instant",
+                "meta-llama/llama-4-scout-17b-16e-instruct",
                 "openai/gpt-oss-20b",
                 "openai/gpt-oss-120b",
             ) if m
         )
     )
+    keys = _groq_keys() or [GROQ_API_KEY]
     with httpx.Client(timeout=40.0) as client:
         last_resp = None
         max_retry_wait = 4.0
         for attempt in range(3):
-            for gm in models:
-                resp = client.post(
-                    "https://api.groq.com/openai/v1/chat/completions",
-                    headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
-                    json={"model": gm, "messages": messages, "temperature": 0.6},
-                )
-                last_resp = resp
-                if resp.is_success:
-                    return (resp.json()["choices"][0]["message"]["content"] or "").strip()
-                if resp.status_code == 429:
-                    try:
-                        max_retry_wait = max(max_retry_wait, min(20.0, float(resp.headers.get("retry-after", "6") or "6")))
-                    except Exception:
-                        pass
-                    # Immediately try next model family (separate rate-limit bucket)
-                    continue
-            # Only sleep if every model family in this round was rate-limited
+            now = time.time()
+            # Prefer models not currently in 429 cooldown
+            ordered = sorted(models, key=lambda m: 1 if _GROQ_COOLDOWN.get(m, 0.0) > now else 0)
+            for key in keys:
+                for gm in ordered:
+                    if _GROQ_COOLDOWN.get(gm, 0.0) > time.time() and attempt == 0:
+                        continue
+                    resp = client.post(
+                        "https://api.groq.com/openai/v1/chat/completions",
+                        headers={"Authorization": f"Bearer {key}"},
+                        json={"model": gm, "messages": messages, "temperature": 0.6},
+                    )
+                    last_resp = resp
+                    if resp.is_success:
+                        return (resp.json()["choices"][0]["message"]["content"] or "").strip()
+                    if resp.status_code == 429:
+                        try:
+                            ra = min(30.0, float(resp.headers.get("retry-after", "8") or "8"))
+                        except Exception:
+                            ra = 8.0
+                        _GROQ_COOLDOWN[gm] = time.time() + ra
+                        max_retry_wait = max(max_retry_wait, min(18.0, ra))
+                        continue
             if attempt < 2:
                 time.sleep(max_retry_wait)
         if last_resp is not None:
