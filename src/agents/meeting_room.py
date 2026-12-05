@@ -254,6 +254,17 @@ def _collect_live_snapshot() -> dict[str, Any]:
         except Exception:
             pass
 
+    ig_growth_audit = ""
+    if is_instagram_configured():
+        try:
+            from src.agents.researcher import diagnose_ig_growth
+
+            audit = diagnose_ig_growth()
+            if audit.get("ok"):
+                ig_growth_audit = audit.get("summary", "")
+        except Exception:
+            pass
+
     return {
         "now_ist": now_ist.strftime("%I:%M %p IST (%Y-%m-%d)"),
         "scripts_written": state.get("scripts_written", 0),
@@ -263,6 +274,7 @@ def _collect_live_snapshot() -> dict[str, Any]:
         "last_run": state.get("last_run") or "Never",
         "ig_connected": is_instagram_configured(),
         "cloudinary_ready": is_cloudinary_configured(),
+        "ig_growth_audit": ig_growth_audit,
         "latest_reels": latest_reels,
         "ready_media_files": ready_media_files,
         "publish_errors": publish_errors,
@@ -582,6 +594,8 @@ LIVE SYSTEM STATE:
 - Ready MP4 & 3D Graphic Files: {snap['ready_media_files'] or 'None yet'}
 - Publish Errors: {snap['publish_errors'] or 'None'}
 - Recent Sales Replies (Meera Comment + DM Log): {snap['sales_log'] or 'No replies logged yet'}
+- @piyushshri253 Growth & Low-Views Diagnostic:
+{snap.get('ig_growth_audit') or 'Unavailable'}
 {live_signals_block}
 
 RECENT MEET CHAT:

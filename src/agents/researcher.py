@@ -143,9 +143,10 @@ def _fetch_own_ig_performance() -> list[TrendSignal]:
     if not (IG_ACCESS_TOKEN and IG_USER_ID):
         return own
     try:
+        base = "https://graph.instagram.com/v21.0" if IG_ACCESS_TOKEN.startswith("IG") else "https://graph.facebook.com/v21.0"
         with httpx.Client(timeout=8.0) as client:
             r = client.get(
-                f"https://graph.facebook.com/v21.0/{IG_USER_ID}/media",
+                f"{base}/{IG_USER_ID}/media",
                 params={"fields": "caption,like_count,comments_count,media_type,permalink", "limit": 8, "access_token": IG_ACCESS_TOKEN},
             )
             if r.is_success:
@@ -166,6 +167,153 @@ def _fetch_own_ig_performance() -> list[TrendSignal]:
     except Exception:
         pass
     return own
+
+
+def diagnose_ig_growth() -> dict[str, Any]:
+    """Audit @piyushshri253's real Instagram profile & post history to explain low views/followers."""
+    if not (IG_ACCESS_TOKEN and IG_USER_ID):
+        return {
+            "ok": False,
+            "summary": "Instagram Graph API credentials missing — cannot audit @piyushshri253.",
+            "reasons": [],
+            "fixes": [],
+        }
+
+    from datetime import datetime as _dt
+
+    base = "https://graph.instagram.com/v21.0" if IG_ACCESS_TOKEN.startswith("IG") else "https://graph.facebook.com/v21.0"
+    reasons: list[str] = []
+    fixes: list[str] = []
+    profile: dict[str, Any] = {}
+    media_items: list[dict[str, Any]] = []
+    insights_available = False
+
+    try:
+        with httpx.Client(timeout=10.0) as client:
+            pr = client.get(
+                f"{base}/{IG_USER_ID}",
+                params={
+                    "fields": "username,name,followers_count,follows_count,media_count,biography,website",
+                    "access_token": IG_ACCESS_TOKEN,
+                },
+            )
+            if pr.is_success:
+                profile = pr.json()
+
+            mr = client.get(
+                f"{base}/{IG_USER_ID}/media",
+                params={
+                    "fields": "id,caption,like_count,comments_count,media_type,media_product_type,timestamp,permalink",
+                    "limit": 15,
+                    "access_token": IG_ACCESS_TOKEN,
+                },
+            )
+            if mr.is_success:
+                media_items = mr.json().get("data", [])
+
+            # Probe insights permission on latest post (optional)
+            if media_items:
+                ir = client.get(
+                    f"{base}/{media_items[0]['id']}/insights",
+                    params={"metric": "reach,saved,shares", "access_token": IG_ACCESS_TOKEN},
+                )
+                insights_available = ir.is_success
+    except Exception as exc:
+        return {"ok": False, "summary": f"Audit error: {exc}", "reasons": [], "fixes": []}
+
+    username = profile.get("username", "piyushshri253")
+    disp_name = (profile.get("name") or "").strip()
+    followers = int(profile.get("followers_count") or 0)
+    following = int(profile.get("follows_count") or 0)
+    media_count = int(profile.get("media_count") or len(media_items))
+
+    # 1. Profile Trust & Identity Check
+    if disp_name.lower() in ("", "tester", "test", "user", "admin"):
+        reasons.append(f"Profile Display Name is '{disp_name or 'empty'}' — looks like a test/bot account, so visitors don't trust or follow.")
+        fixes.append("Change Instagram Display Name from 'tester' to 'Piyush | AI & Web Apps' and add a clear portfolio/WhatsApp link.")
+
+    if following == 0:
+        reasons.append(f"Following count is 0 (Followers: {followers}) — zero outbound engagement signals make IG treat the account as cold/automated.")
+        fixes.append("Follow & genuinely comment on 15-20 target creators/founders daily in AI, SaaS & Indian startup niches.")
+
+    # 2. Burst-Posting / Spam Trigger Check (posts within < 60 mins)
+    timestamps: list[_dt] = []
+    for m in media_items:
+        ts_raw = m.get("timestamp")
+        if ts_raw:
+            try:
+                timestamps.append(_dt.fromisoformat(ts_raw.replace("Z", "+00:00")))
+            except Exception:
+                pass
+    timestamps.sort()
+    burst_pairs = 0
+    min_gap_sec: int | None = None
+    for i in range(1, len(timestamps)):
+        gap = int((timestamps[i] - timestamps[i - 1]).total_seconds())
+        if min_gap_sec is None or gap < min_gap_sec:
+            min_gap_sec = gap
+        if gap < 3600:
+            burst_pairs += 1
+    if burst_pairs >= 2:
+        gap_note = f"{min_gap_sec}s" if min_gap_sec is not None and min_gap_sec < 120 else f"{(min_gap_sec or 0) // 60}m"
+        reasons.append(
+            f"Burst-posting detected: {burst_pairs} back-to-back posts within <1 hour (tightest gap: {gap_note}). "
+            "Instagram's spam filter throttles Explore/Reels reach when multiple posts drop in minutes."
+        )
+        fixes.append("Strictly space posts 5-8 hours apart (max 2 posts/day: e.g. 12:30 PM & 8:00 PM IST).")
+
+    # 3. Topic & Hook Repetition Check
+    cliche_hits = 0
+    total_likes = 0
+    total_comments = 0
+    reels_count = 0
+    for m in media_items:
+        cap = (m.get("caption") or "").lower()
+        if any(k in cap for k in ("excel", "whatsapp", "static website", "generic template", "cousin")):
+            cliche_hits += 1
+        total_likes += int(m.get("like_count") or 0)
+        total_comments += int(m.get("comments_count") or 0)
+        if (m.get("media_product_type") or m.get("media_type")) == "REELS":
+            reels_count += 1
+
+    if media_items and cliche_hits >= max(3, len(media_items) // 2):
+        reasons.append(
+            f"Low topic diversity: {cliche_hits}/{len(media_items)} posts repeat the exact same 'Excel / WhatsApp / Static website' pitch. "
+            "Viewers & IG's topic classifier see repetitive content and skip within 1-2 seconds."
+        )
+        fixes.append("Rotate diverse hooks: AI agent demos, SaaS tear-downs, live automation builds, founder case studies & trending tech news.")
+
+    # 4. Engagement & Insights Status
+    avg_likes = round(total_likes / len(media_items), 2) if media_items else 0.0
+    if media_items and total_comments == 0:
+        reasons.append(f"Zero comments across all {len(media_items)} recent posts (total likes: {total_likes}, avg: {avg_likes}/post) — no save/share/comment triggers.")
+        fixes.append("End every Reel with a specific save/comment trigger (e.g. checklist/prompt/template keyword) + pinned controversy/question comment.")
+
+    summary_lines = [
+        f"@{username} Live Audit -> Name: '{disp_name}' | Followers: {followers} | Following: {following} | Posts: {media_count} (Reels: {reels_count}/{len(media_items)})",
+        f"Engagement -> Total Likes: {total_likes} | Total Comments: {total_comments} | Per-Post Reach/Views Insights API: {'Available' if insights_available else 'Blocked (token lacks instagram_manage_insights permission)'}",
+    ]
+    if reasons:
+        summary_lines.append("Root Causes for Low Views & Followers:\n" + "\n".join(f"- {r}" for r in reasons))
+    if fixes:
+        summary_lines.append("Required Fixes:\n" + "\n".join(f"- {f}" for f in fixes))
+
+    return {
+        "ok": True,
+        "username": username,
+        "display_name": disp_name,
+        "followers": followers,
+        "following": following,
+        "media_count": media_count,
+        "total_likes": total_likes,
+        "total_comments": total_comments,
+        "burst_pairs": burst_pairs,
+        "cliche_hits": cliche_hits,
+        "insights_available": insights_available,
+        "reasons": reasons,
+        "fixes": fixes,
+        "summary": "\n".join(summary_lines),
+    }
 
 
 def _fetch_github_trending_ai() -> list[TrendSignal]:
@@ -203,18 +351,28 @@ IG_DISCOVERY_QUERIES = [
     "instagram reels freelance web developer client",
     "instagram reels voice ai chatbot whatsapp business",
     "instagram reels nextjs react dashboard saas mvp",
+    "instagram reels build in public indie hacker revenue",
+    "instagram reels ecommerce shopify automation growth",
+    "instagram reels tech news viral breakdown",
+    "instagram reels digital marketing agency case study",
     "site:instagram.com/reel ai automation",
     "site:instagram.com/reel web app saas",
+    "site:instagram.com/reel ai tools coding",
 ]
 
 
 def _fetch_apify_instagram_reels() -> list[TrendSignal]:
-    """Scrape real top-viewed Instagram Reels, views, likes & trending songs across IG via Apify."""
+    """Scrape real top-viewed Instagram Reels, views, likes & trending songs across broad IG hashtags via Apify."""
     if not APIFY_TOKEN:
         return []
     import random as _rand
 
-    hashtags = ["aiagents", "webapp", "saas", "aiautomation", "techreels", "coding", "startupindia", "nocode"]
+    hashtags = [
+        "aiagents", "webapp", "saas", "aiautomation", "techreels",
+        "coding", "startupindia", "nocode", "buildinpublic", "aitools",
+        "webdesign", "softwareengineer", "entrepreneur", "digitalmarketing",
+        "chatgpt", "claudeai", "freelance", "businessgrowth", "productivity",
+    ]
     tag = _rand.choice(hashtags)
     results: list[TrendSignal] = []
     try:
@@ -274,11 +432,12 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
     _rand.shuffle(handles)
 
     if IG_ACCESS_TOKEN and IG_USER_ID and handles:
-        with httpx.Client(timeout=8.0) as client:
-            for handle in handles[:5]:
+        base = "https://graph.instagram.com/v21.0" if IG_ACCESS_TOKEN.startswith("IG") else "https://graph.facebook.com/v21.0"
+        with httpx.Client(timeout=5.0) as client:
+            for handle in handles[:3]:
                 try:
                     resp = client.get(
-                        f"https://graph.facebook.com/v21.0/{IG_USER_ID}",
+                        f"{base}/{IG_USER_ID}",
                         params={
                             "fields": f"business_discovery.username({handle}){{username,followers_count,media.limit(3){{caption,like_count,comments_count,permalink,media_type}}}}",
                             "access_token": IG_ACCESS_TOKEN,
@@ -345,7 +504,10 @@ def fetch_live_signals() -> list[TrendSignal]:
         f_hn = pool.submit(_fetch_hacker_news, 20)
         f_dev = pool.submit(_fetch_devto, 8)
         f_r1 = pool.submit(_fetch_reddit, "SaaS", 5)
-        ig_signals = f_ig.result(timeout=12)
+        try:
+            ig_signals = f_ig.result(timeout=20)
+        except Exception:
+            ig_signals = []
         other_signals = []
         for fut in (f_gh, f_hn, f_dev, f_r1):
             try:
@@ -474,15 +636,18 @@ def run_deep_research(
     query: str = "Web App Development & AI Automation for Businesses",
     signals: list[TrendSignal] | None = None,
 ) -> str:
-    """Deep Researcher Agent: synthesizes Instagram competitor reels + HN, Reddit, Dev.to."""
+    """Deep Researcher Agent: synthesizes Instagram competitor reels + HN, Reddit, Dev.to + @piyushshri253 growth audit."""
     signals = signals if signals is not None else fetch_live_signals()
+    ig_audit = diagnose_ig_growth()
+    audit_block = ig_audit.get("summary") or "Account audit unavailable."
+
     if is_demo_mode():
         top = "\n".join(f"- [{s.source}] {s.title}" for s in signals[:5])
         return (
             f"Deep Research Report ({query}):\n\n"
-            f"1. Live Market Signals:\n{top}\n\n"
-            "2. Client Pain Points: Businesses still waste hours on Excel & manual WhatsApp tracking.\n"
-            "3. Best Reel Angles: Show 30s Before/After Custom Web App dashboards + Comment 'WEB' CTA."
+            f"1. @piyushshri253 Growth & Low-Views Audit:\n{audit_block}\n\n"
+            f"2. Live Market Signals:\n{top}\n\n"
+            "3. Best Reel Angles: Show 30s Before/After AI & Web App workflows + Comment 'WEB' CTA."
         )
 
     knowledge = load_knowledge_base()
@@ -500,6 +665,9 @@ def run_deep_research(
 
     prompt = f"""{ctx}
 
+REAL @piyushshri253 INSTAGRAM ACCOUNT & LOW-VIEWS DIAGNOSTIC (LIVE DATA):
+{audit_block}
+
 VERIFIED VIRAL INSTAGRAM REFERENCE REELS:
 {ref_lines}
 
@@ -509,8 +677,8 @@ LIVE MULTI-SOURCE SIGNALS (IG/Web Trends, HackerNews, Reddit, Dev.to):
 DEEP RESEARCH QUERY: "{query}"
 
 Prepare a crisp, actionable Cross-Platform Deep Research Report in Hinglish covering:
-1. **@piyushshri253 Profile & Follower-Growth Pattern** (from Your IG signals above — what worked & what to replicate)
-2. **Top 3 Viral Content Ideas** (combining IG Competitors + GitHub Viral AI + Reference Reels, zero repeat!)
+1. **Why Views & Followers Are Low on @piyushshri253 (Real Audit + Exact Fixes)** — cite the EXACT live numbers and root causes from the diagnostic above (display name, burst-posting timestamps, topic repetition, zero comments/following).
+2. **Top 3 Viral Content Ideas** (combining broad IG niches + GitHub Viral AI + Reference Reels, zero repeat!)
 3. **Trending Instagram Song / Audio Vibe Recommendation** (exact beat/mood from IG Trending Audio signals for Reels background energy)
 4. **Target Business Niches & Recommended Hook + CTA**"""
     return call_llm(prompt, system_role="You are the Deep Researcher Agent.")
