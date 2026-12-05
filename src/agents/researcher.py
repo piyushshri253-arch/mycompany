@@ -9,7 +9,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 import httpx
 
-from src.config import APPROVED_DIR, IG_ACCESS_TOKEN, IG_USER_ID, KNOWLEDGE_DIR, PENDING_DIR
+from src.config import APPROVED_DIR, IG_ACCESS_TOKEN, IG_USER_ID, KNOWLEDGE_DIR, OUTPUT_DIR, PENDING_DIR
 from src.knowledge_loader import format_knowledge_context, load_knowledge_base
 from src.llm import call_llm, call_llm_json, is_demo_mode
 
@@ -192,23 +192,49 @@ def _fetch_github_trending_ai() -> list[TrendSignal]:
     return gh
 
 
+IG_DISCOVERY_QUERIES = [
+    "instagram reels ai agents automation workflow",
+    "instagram reels saas founder web app startup",
+    "instagram reels claude ai cursor coding developer",
+    "instagram reels ui ux web design portfolio",
+    "instagram reels n8n make automation business",
+    "instagram reels ai tools productivity india 2026",
+    "trending instagram reels songs audio india 2026",
+    "instagram reels freelance web developer client",
+    "instagram reels voice ai chatbot whatsapp business",
+    "instagram reels nextjs react dashboard saas mvp",
+    "site:instagram.com/reel ai automation",
+    "site:instagram.com/reel web app saas",
+]
+
+
 def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> list[TrendSignal]:
-    """Scan @piyushshri253 performance, competitor IG accounts, trending IG reels audio & web signals."""
+    """Dynamically discover viral IG Reels, rotating creators, trending audio & web signals across Instagram."""
+    import random as _rand
+
     ig_signals: list[TrendSignal] = []
     ig_signals.extend(_fetch_own_ig_performance())
 
-    # 1. Try Instagram Graph API business_discovery for configured competitors
+    # 1. Rotate across configured competitors + auto-discovered creators (never stuck on 2-3 fixed IDs!)
     comp_file = KNOWLEDGE_DIR / "competitors.txt"
+    disc_file = OUTPUT_DIR / "discovered_creators.json"
     handles: list[str] = []
     if comp_file.exists():
-        handles = [
+        handles.extend(
             line.strip().lstrip("@")
             for line in comp_file.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.strip().startswith("#")
-        ]
+        )
+    if disc_file.exists():
+        try:
+            handles.extend(json.loads(disc_file.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    handles = list(dict.fromkeys(h for h in handles if h))
+    _rand.shuffle(handles)
 
     if IG_ACCESS_TOKEN and IG_USER_ID and handles:
-        with httpx.Client(timeout=10.0) as client:
+        with httpx.Client(timeout=8.0) as client:
             for handle in handles[:5]:
                 try:
                     resp = client.get(
@@ -229,20 +255,19 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
                                     source=f"IG @{handle}",
                                     title=cap[:140],
                                     url=m.get("permalink", f"https://www.instagram.com/{handle}/"),
-                                    score=int(m.get("like_count", 0)),
+                                    score=1050 + int(m.get("like_count", 0)),
                                     comments=int(m.get("comments_count", 0)),
                                 )
                             )
                 except Exception:
                     continue
 
-    # 2. India-localized Google News RSS for viral Instagram Reels, Trending Songs/Audio & SaaS/AI competitors
-    for rss_query in (
-        f"instagram reels {query}",
-        "trending instagram reels songs audio india 2026",
-        "site:instagram.com/reel ai automation web app",
-        "viral ai tools small business india 2026",
-    ):
+    # 2. Rotate 3 fresh IG discovery queries every run so trends never repeat
+    chosen_queries = _rand.sample(IG_DISCOVERY_QUERIES, min(3, len(IG_DISCOVERY_QUERIES)))
+    if query and f"instagram reels {query}" not in chosen_queries:
+        chosen_queries.insert(0, f"instagram reels {query}")
+
+    for rss_query in chosen_queries[:4]:
         try:
             q_enc = urllib.parse.quote(rss_query)
             rss_url = f"https://news.google.com/rss/search?q={q_enc}&hl=en-IN&gl=IN&ceid=IN:en"
