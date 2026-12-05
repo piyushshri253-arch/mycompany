@@ -1,40 +1,15 @@
-name: Daily Instagram Auto-Pilot
+name: 24x7 Cloud Auto-Pilot & Wake-Up
 
 on:
   schedule:
-    # Runs daily at 03:30 UTC = 09:00 AM IST
-    - cron: "30 3 * * *"
+    # Runs every 15 minutes 24/7 in GitHub Cloud (even when your PC is shut down)
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 jobs:
-  autopilot:
+  tick-cloud:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install FFmpeg and fonts
+      - name: Wake Render & Run Scheduled Publish + Comment/DM Auto-Reply
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
-
-      - name: Install Python dependencies
-        run: pip install -r requirements.txt
-
-      - name: Run Auto-Pilot (Research + Script + MP4 + Cloudinary + Publish)
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-3.5-flash-lite
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
-        run: |
-          python -m src.cli run --count 1 --with-mp4 --auto
-          python -m src.cli auto-reply --live
-          python -m src.cli status
+          curl -sS --max-time 60 https://social-media-agent-force.onrender.com/api/tick || true

@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 from typing import Any
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from src.agents.ab_tester import generate_ab_variants
 from src.agents.algo_strategist import PLAN_FILE, compute_algo_strategy, load_latest_plan, sync_windows_schedule
 from src.agents.deconstructor import deconstruct_viral_reel
@@ -124,6 +124,51 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json(run_harness_audit())
             return
 
+        if self.path == "/api/tick":
+            # Cloud cron endpoint: wake Render, process comments/DMs, and publish due IST slots
+            res: dict[str, Any] = {"ok": True, "ist": datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d %H:%M IST")}
+            if is_instagram_configured():
+                try:
+                    c_res = auto_reply_to_leads(dry_run=False)
+                    d_res = auto_reply_dms(dry_run=False)
+                    res["comments_replied"] = len(c_res)
+                    res["dms_replied"] = len(d_res)
+                except Exception as exc:
+                    res["reply_err"] = str(exc)
+                plan = load_latest_plan()
+                if plan:
+                    now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+                    today = now.strftime("%Y-%m-%d")
+                    changed = False
+                    for slot in plan.get("slots", []):
+                        if slot.get("posted_date") == today:
+                            continue
+                        import re as _re
+                        m = _re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", slot.get("time", ""), _re.IGNORECASE)
+                        if not m:
+                            continue
+                        hh, mm = int(m.group(1)), int(m.group(2))
+                        ampm = (m.group(3) or "").upper()
+                        if ampm == "PM" and hh < 12:
+                            hh += 12
+                        elif ampm == "AM" and hh == 12:
+                            hh = 0
+                        diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
+                        if 0 <= diff_min <= 20:
+                            is_gfx = slot.get("type") == "graphic"
+                            threading.Thread(
+                                target=run_pipeline,
+                                kwargs={"count": 1, "with_image": is_gfx, "with_carousel": is_gfx, "with_mp4": not is_gfx, "auto_approve": True},
+                                daemon=True,
+                            ).start()
+                            slot["posted_date"] = today
+                            changed = True
+                            res["triggered_slot"] = slot
+                    if changed:
+                        PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+            self._send_json(res)
+            return
+
         if self.path == "/api/algo-plan":
             self._send_json(load_latest_plan() or compute_algo_strategy())
             return
@@ -227,6 +272,51 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         if self.path == "/api/deconstruct":
             res = deconstruct_viral_reel(body.get("text") or "Replacing Excel & WhatsApp with Custom Web Apps")
+            self._send_json(res)
+            return
+
+        if self.path == "/api/tick":
+            # Cloud cron endpoint: wake Render, process comments/DMs, and publish due IST slots
+            res: dict[str, Any] = {"ok": True, "ist": datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d %H:%M IST")}
+            if is_instagram_configured():
+                try:
+                    c_res = auto_reply_to_leads(dry_run=False)
+                    d_res = auto_reply_dms(dry_run=False)
+                    res["comments_replied"] = len(c_res)
+                    res["dms_replied"] = len(d_res)
+                except Exception as exc:
+                    res["reply_err"] = str(exc)
+                plan = load_latest_plan()
+                if plan:
+                    now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+                    today = now.strftime("%Y-%m-%d")
+                    changed = False
+                    for slot in plan.get("slots", []):
+                        if slot.get("posted_date") == today:
+                            continue
+                        import re as _re
+                        m = _re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", slot.get("time", ""), _re.IGNORECASE)
+                        if not m:
+                            continue
+                        hh, mm = int(m.group(1)), int(m.group(2))
+                        ampm = (m.group(3) or "").upper()
+                        if ampm == "PM" and hh < 12:
+                            hh += 12
+                        elif ampm == "AM" and hh == 12:
+                            hh = 0
+                        diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
+                        if 0 <= diff_min <= 20:
+                            is_gfx = slot.get("type") == "graphic"
+                            threading.Thread(
+                                target=run_pipeline,
+                                kwargs={"count": 1, "with_image": is_gfx, "with_carousel": is_gfx, "with_mp4": not is_gfx, "auto_approve": True},
+                                daemon=True,
+                            ).start()
+                            slot["posted_date"] = today
+                            changed = True
+                            res["triggered_slot"] = slot
+                    if changed:
+                        PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
             self._send_json(res)
             return
 
