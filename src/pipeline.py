@@ -89,6 +89,7 @@ def run_pipeline(
     with_mp4: bool = False,
     auto_approve: bool = False,
     language: str = "auto",
+    email_to: str | None = None,
     on_step: Callable[[str], None] | None = None,
 ) -> list[dict[str, Any]]:
     """Run the 5-agent pipeline and save pending reels for human approval."""
@@ -215,6 +216,21 @@ def run_pipeline(
         created_reels.append(reel_data)
         record_learning(reel_data)
         save_state(state)
+
+        if email_to:
+            try:
+                from src.agents.email_marketer import send_media_email
+
+                att = reel_data.get("mp4_video") or reel_data.get("cover_image")
+                send_media_email(
+                    email_to,
+                    f"Urgent Reel #{reel_id:03d} Ready: {script.get('title', '')}",
+                    f"Sir,\n\nAapka urgent Reel #{reel_id:03d} ready hai!\nHook: {script.get('hook', '')}\nGuardrail Score: {review.get('score')}/10\n\nVideo attached hai — Gmail mein hi play karke dekh sakte hain.",
+                    attachment_path=att,
+                    video_url=reel_data.get("public_video_url") or reel_data.get("public_image_url") or "",
+                )
+            except Exception:
+                pass
 
     return created_reels
 

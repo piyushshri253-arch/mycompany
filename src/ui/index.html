@@ -688,7 +688,7 @@
       document.getElementById('statsTag').textContent = `${cachedStatus.approved_count} Auto-Approved`;
     }
 
-    async function runPipeline(autoMode, isGraphic = false, taskId = null) {
+    async function runPipeline(autoMode, isGraphic = false, taskId = null, emailTo = null) {
       const btn = isGraphic ? document.getElementById('gfxBtn') : document.getElementById('autoBtn');
       btn.disabled = true; btn.textContent = '⏳ Creating & Publishing...';
       try {
@@ -703,6 +703,7 @@
             auto_approve: autoMode,
             language,
             task_id: taskId,
+            email_to: emailTo,
             async: true
           })
         });
@@ -1025,10 +1026,10 @@
       if (resData.action === 'show_media') {
         await openDrawer('reels');
       } else if (resData.action === 'post_reel') {
-        await runPipeline(true, false, resData.task_id);
+        await runPipeline(true, false, resData.task_id, 'piyushshri253@gmail.com');
         await refreshMeetTasks();
       } else if (resData.action === 'post_graphic') {
-        await runPipeline(true, true, resData.task_id);
+        await runPipeline(true, true, resData.task_id, 'piyushshri253@gmail.com');
         await refreshMeetTasks();
       } else if (resData.action === 'run_algo') {
         await refreshAlgo();

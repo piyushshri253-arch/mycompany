@@ -163,6 +163,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         with_mp4=bool(body.get("with_mp4", False)),
                         auto_approve=bool(body.get("auto_approve", False)),
                         language=body.get("language", "auto"),
+                        email_to=body.get("email_to"),
                     )
                     if tid and reels:
                         r0 = reels[0]

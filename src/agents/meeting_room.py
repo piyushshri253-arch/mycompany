@@ -327,18 +327,18 @@ def _detect_action(question: str) -> str:
     q = question.lower()
     if any(k in q for k in ("mail", "email", "gmail", "piyushshri253")) and any(
         k in q for k in ("report", "share", "bhej", "send", "status", "kaam")
-    ):
+    ) and not any(k in q for k in ("bna", "create", "naya")):
         return "email_report"
     if any(k in q for k in ("dikhao", "dikha", "show", "watch", "play", "dekhna")) and any(
         k in q for k in ("video", "reel", "graphic", "photo", "image")
-    ):
+    ) and not any(k in q for k in ("urgent", "bna", "naya", "create")):
         return "show_media"
     is_diagnostic_q = any(w in q for w in ("kyun", "ku ", "ku?", "kab ", "why", "when", "bhul", "kya task", "report", "status", "hua kya")) and not any(
         w in q for w in ("abhi", "urgent", "turant", "naya bna", "create", "jaani", "karni", "krni")
     )
     if is_diagnostic_q:
         return "none"
-    if any(k in q for k in ("graphic", "photo", "image")) and any(k in q for k in ("post", "bna", "create", "dal", "urgent", "bhej", "jaan", "karn", "krn")):
+    if any(k in q for k in ("graphic", "carousel", "photo", "image")) and any(k in q for k in ("post", "bna", "create", "dal", "urgent", "bhej", "jaan", "karn", "krn")):
         return "post_graphic"
     if any(k in q for k in ("reel", "video", "urgent", "post")):
         if any(k in q for k in ("urgent", "bna", "create", "dal", "upload", "nikal", "bhej", "jaan", "karn", "krn", "kro", "karo")):

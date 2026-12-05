@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from email.message import EmailMessage
 import json
+from pathlib import Path
 import re
 import smtplib
 import ssl
@@ -159,3 +160,53 @@ def send_cold_email(to_email: str, subject: str, body: str, niche: str = "") -> 
             "status": f"error: {exc}",
         })
         return {"ok": False, "status": "error", "error": str(exc)}
+
+
+def send_media_email(
+    to_email: str,
+    subject: str,
+    body: str,
+    attachment_path: str | Path | None = None,
+    video_url: str = "",
+) -> dict[str, Any]:
+    """Send an email with the rendered MP4 Reel (<=22MB) or 3D Graphic attached so CEO can watch directly in Gmail."""
+    to_clean = (to_email or SMTP_EMAIL).strip()
+    if not is_smtp_configured():
+        return {"ok": False, "error": "SMTP_APP_PASSWORD not set"}
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = SMTP_EMAIL
+    msg["To"] = to_clean
+    full_body = body + (f"\n\nDirect Watch Link: {video_url}" if video_url else "")
+    msg.set_content(full_body)
+
+    attached_name = ""
+    if attachment_path:
+        ap = Path(attachment_path)
+        if ap.exists() and ap.stat().st_size <= 23 * 1024 * 1024:
+            is_mp4 = ap.suffix.lower() == ".mp4"
+            msg.add_attachment(
+                ap.read_bytes(),
+                maintype="video" if is_mp4 else "image",
+                subtype="mp4" if is_mp4 else "png",
+                filename=ap.name,
+            )
+            attached_name = ap.name
+
+    try:
+        ctx = ssl.create_default_context()
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=45) as server:
+            server.login(SMTP_EMAIL, SMTP_APP_PASSWORD.replace(" ", ""))
+            server.send_message(msg)
+        _append_email_log({
+            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "to": to_clean,
+            "niche": "CEO Video Delivery",
+            "subject": subject,
+            "body": f"Attached: {attached_name or 'link only'}",
+            "status": "sent",
+        })
+        return {"ok": True, "to": to_clean, "attached": attached_name}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
