@@ -299,11 +299,26 @@ def _render_scene_overlay(
         card = Image.alpha_composite(card, shine)
 
     src_quad = [(0.0, 0.0), (float(cw), 0.0), (float(cw), float(ch)), (0.0, float(ch))]
-    dst_quad = (
-        [(110.0, 220.0), (965.0, 185.0), (975.0, 540.0), (100.0, 515.0)]
-        if scene_idx % 2 == 0
-        else [(115.0, 185.0), (970.0, 220.0), (980.0, 515.0), (105.0, 540.0)]
-    )
+    if style_name == "inside_out_blueprint":
+        # Center X-Ray Diagram + full-screen subtle CAD grid
+        for gx in range(0, 1080, 90):
+            draw.line([(gx, 0), (gx, 1920)], fill=(56, 189, 248, 28), width=1)
+        dst_quad = [(90.0, 560.0), (990.0, 560.0), (990.0, 930.0), (90.0, 930.0)]
+    elif style_name == "night_file_3d":
+        # High-suspense centered dark alert card
+        dst_quad = [(105.0, 440.0), (975.0, 480.0), (965.0, 840.0), (115.0, 800.0)]
+    elif style_name == "stick_story":
+        # Large centered story board
+        dst_quad = [(95.0, 520.0), (985.0, 520.0), (985.0, 900.0), (95.0, 900.0)]
+    elif style_name == "paper_atlas":
+        # Lower-middle stacked editorial paper card
+        dst_quad = [(110.0, 740.0), (970.0, 710.0), (975.0, 1070.0), (105.0, 1090.0)]
+    else:
+        dst_quad = (
+            [(110.0, 220.0), (965.0, 185.0), (975.0, 540.0), (100.0, 515.0)]
+            if scene_idx % 2 == 0
+            else [(115.0, 185.0), (970.0, 220.0), (980.0, 515.0), (105.0, 540.0)]
+        )
     coeffs = _perspective_coeffs(src_quad, dst_quad)
     warped = card.transform((1080, 1920), Image.Transform.PERSPECTIVE, coeffs, resample=Image.Resampling.BICUBIC)
     img = Image.alpha_composite(img, warped)

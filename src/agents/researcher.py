@@ -357,8 +357,15 @@ def run_researcher(
         f"- [{s.source}] {s.title} (score={s.score}, comments={s.comments}, url={s.url})"
         for s in signals[:10]
     )
-    recent_titles = _get_recent_reel_titles() + list(avoid_topics or [])
-    suggested_niche = NICHE_ANGLES[len(recent_titles) % len(NICHE_ANGLES)]
+    recent_titles = _get_recent_reel_titles(limit=12) + list(avoid_topics or [])
+    from src.config import STATE_FILE
+    idx_seed = 0
+    if STATE_FILE.exists():
+        try:
+            idx_seed = int(json.loads(STATE_FILE.read_text(encoding="utf-8")).get("next_id", 1))
+        except Exception:
+            pass
+    suggested_niche = NICHE_ANGLES[(idx_seed + len(avoid_topics or [])) % len(NICHE_ANGLES)]
     deep_block = f"\nDEEP RESEARCH REPORT (MUST USE THIS FOR TOPIC, HOOK & PAIN POINTS):\n{deep_report[:1800]}\n" if deep_report else ""
     prompt = f"""{ctx}
 

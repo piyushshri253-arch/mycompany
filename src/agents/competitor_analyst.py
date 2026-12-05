@@ -25,6 +25,22 @@ def run_competitor_analyst(
         }
 
     ctx = format_knowledge_context(knowledge, ["rivals", "formats", "audience"])
+    from src.config import STATE_FILE
+    import json as _json
+    nid = 1
+    if STATE_FILE.exists():
+        try:
+            nid = int(_json.loads(STATE_FILE.read_text(encoding="utf-8")).get("next_id", 1))
+        except Exception:
+            pass
+    formats_list = [
+        "AI Tool / GitHub Breakout Spotlight (30s) — showcase a specific trending AI tool & how it works",
+        "Client Transformation Mini-Story (30s) — Before vs After real business workflow",
+        "Contrarian Myth-Buster (25s) — challenge a common mistake agencies/owners make",
+        "Rapid-Fire 3 Automations Listicle (30s) — 3 crisp takeaways in 25-30s",
+        "Behind-The-Scenes System Build (30s) — how a 48-hour MVP is architected",
+    ]
+    forced_format = formats_list[nid % len(formats_list)]
     lang_rule = (
         "Decide the best 'target_language' ('hinglish', 'hindi', or 'english') based on what gets maximum reach for this topic (Indian local business = hinglish/hindi, global SaaS/AI = english)."
         if language == "auto"
@@ -36,10 +52,11 @@ SELECTED TOPIC:
 {research['selected_topic']}
 Why viral: {research['why_viral']}
 
-Analyze competitor patterns and choose the best Instagram Reel format, viral angle, and language.
+REQUIRED FORMAT FOR VARIETY (DO NOT USE GENERIC PROBLEM->DEMO->CTA):
+Use this exact Reel structure: **{forced_format}**
 {lang_rule}
 Return JSON with keys:
-- "chosen_format": string
+- "chosen_format": string (based on {forced_format})
 - "target_language": "hinglish" | "hindi" | "english"
 - "viral_angle": string
 - "visual_style": string
