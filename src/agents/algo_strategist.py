@@ -89,9 +89,15 @@ Return JSON with keys:
 
 
 def load_latest_plan() -> dict[str, Any] | None:
-    """Load the most recently computed algorithm schedule plan."""
+    """Load the most recently computed algorithm schedule plan, falling back to tracked default_schedule.json."""
     if PLAN_FILE.exists():
         return json.loads(PLAN_FILE.read_text(encoding="utf-8"))
+    default_file = Path(__file__).resolve().parent.parent.parent / "knowledge" / "default_schedule.json"
+    if default_file.exists():
+        plan = json.loads(default_file.read_text(encoding="utf-8"))
+        PLAN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+        return plan
     return None
 
 

@@ -110,7 +110,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "demo_mode": is_demo_mode(),
                 "model": GEMINI_MODEL,
                 "ig_configured": is_instagram_configured(),
+                "cloudinary_configured": is_cloudinary_configured(),
                 "groq_configured": bool(GROQ_API_KEY),
+                "schedule_plan": load_latest_plan(),
                 "last_run_log": (OUTPUT_DIR / "last_run_log.txt").read_text(encoding="utf-8") if (OUTPUT_DIR / "last_run_log.txt").exists() else "",
             })
             return
@@ -154,7 +156,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         elif ampm == "AM" and hh == 12:
                             hh = 0
                         diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
-                        if 0 <= diff_min <= 20:
+                        if 0 <= diff_min <= 45:
                             is_gfx = slot.get("type") == "graphic"
                             threading.Thread(
                                 target=run_pipeline,
@@ -305,7 +307,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         elif ampm == "AM" and hh == 12:
                             hh = 0
                         diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
-                        if 0 <= diff_min <= 20:
+                        if 0 <= diff_min <= 45:
                             is_gfx = slot.get("type") == "graphic"
                             threading.Thread(
                                 target=run_pipeline,
