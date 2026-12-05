@@ -71,7 +71,7 @@ def run_script_writer(
             seed_id = int(_json.loads(STATE_FILE.read_text(encoding="utf-8")).get("next_id", 0))
         except Exception:
             pass
-    blueprint = get_viral_production_blueprint(seed_id)
+    blueprint = get_viral_production_blueprint(seed_id, research=research)
 
     prompt = f"""{ctx}
 

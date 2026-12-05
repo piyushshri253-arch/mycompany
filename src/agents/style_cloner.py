@@ -97,8 +97,32 @@ Return JSON with keys:
     return style
 
 
-def get_viral_production_blueprint(seed: int = 0) -> dict[str, Any]:
-    """Return a full viral Reel production blueprint (graphics, editing, script, voice & video effects)."""
+def get_viral_production_blueprint(
+    seed: int = 0,
+    research: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a viral Reel production blueprint from live discovered trends OR seed reference styles."""
+    themes = ["deep_dive_3d", "inside_out_blueprint", "night_file_3d", "stick_story", "paper_atlas"]
+    voices = ["energetic_creator", "deep_authority", "fast_explainer"]
+    vfx_list = ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"]
+    sfx_list = ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"]
+
+    # If live research discovered a fresh external trend/creator, model dynamically from it (every odd seed or live IG signal)
+    src = (research or {}).get("source", "")
+    if research and (src.startswith("IG ") or seed % 2 == 1):
+        return {
+            "creator": src or "Live Viral Trend",
+            "style": f"Live Trend Adaptation ({src or 'Cross-Platform'})",
+            "hook_pattern": research.get("selected_topic", "")[:90],
+            "why_viral": research.get("why_viral", "Derived dynamically from live viral signals."),
+            "visual_theme": themes[seed % len(themes)],
+            "graphics_style": "3D floating perspective cards + live B-roll + bold kinetic captions",
+            "editing_pace": "1.5s-2.2s dynamic cuts synced with voiceover",
+            "voice_effect": voices[seed % len(voices)],
+            "video_effect": vfx_list[seed % len(vfx_list)],
+            "sfx_style": sfx_list[seed % len(sfx_list)],
+        }
+
     ref_file = KNOWLEDGE_DIR / "reference_reels.json"
     if ref_file.exists():
         try:

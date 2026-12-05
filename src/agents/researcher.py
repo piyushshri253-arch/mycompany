@@ -361,6 +361,20 @@ IG_DISCOVERY_QUERIES = [
 ]
 
 
+def _save_discovered_creators(new_handles: list[str]) -> None:
+    """Persist newly discovered Instagram creator handles to output/discovered_creators.json."""
+    clean = [h.strip().lstrip("@").lower() for h in new_handles if h and h.strip()]
+    if not clean:
+        return
+    disc_file = OUTPUT_DIR / "discovered_creators.json"
+    try:
+        existing = json.loads(disc_file.read_text(encoding="utf-8")) if disc_file.exists() else []
+    except Exception:
+        existing = []
+    merged = list(dict.fromkeys([*existing, *clean]))[-50:]
+    disc_file.write_text(json.dumps(merged, indent=2), encoding="utf-8")
+
+
 def _fetch_apify_instagram_reels() -> list[TrendSignal]:
     """Scrape real top-viewed Instagram Reels, views, likes & trending songs across broad IG hashtags via Apify."""
     if not APIFY_TOKEN:
@@ -375,6 +389,7 @@ def _fetch_apify_instagram_reels() -> list[TrendSignal]:
     ]
     tag = _rand.choice(hashtags)
     results: list[TrendSignal] = []
+    found_owners: list[str] = []
     try:
         with httpx.Client(timeout=35.0) as client:
             resp = client.post(
@@ -390,6 +405,8 @@ def _fetch_apify_instagram_reels() -> list[TrendSignal]:
                     music = item.get("musicInfo") or {}
                     song = music.get("song_name") or music.get("artist_name") or ""
                     owner = item.get("ownerUsername") or "creator"
+                    if owner != "creator":
+                        found_owners.append(owner)
                     if cap:
                         results.append(
                             TrendSignal(
@@ -402,6 +419,8 @@ def _fetch_apify_instagram_reels() -> list[TrendSignal]:
                         )
     except Exception:
         pass
+    if found_owners:
+        _save_discovered_creators(found_owners)
     return results
 
 
