@@ -146,20 +146,8 @@ def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[P
         used_clips.add(cached)
         return cached
 
-    # Rotate across existing vertical B-roll clips first if >= 3 exist (avoids slow yt-dlp cloud hangs)
-    pool = sorted(
-        p for p in broll_dir.glob("*.mp4")
-        if not p.name.startswith("_") and p.name != "tech_broll.mp4" and p.stat().st_size > 200_000
-    )
-    if len(pool) >= 3:
-        unused = [p for p in pool if p not in used_clips]
-        candidates = unused if unused else pool
-        chosen = candidates[(reel_id + scene_idx) % len(candidates)]
-        used_clips.add(chosen)
-        return chosen
-
-    # Try fast yt-dlp B-roll fetch only if local B-roll pool has < 3 clips
-    if ytdlp and ffmpeg and query and not cached.exists() and scene_idx == 0:
+    # On local PC, always fetch scene-specific B-roll via yt-dlp when query isn't cached yet
+    if not _os.getenv("RENDER") and ytdlp and ffmpeg and query and not cached.exists():
         raw = broll_dir / f"_raw_{slug}.mp4"
         try:
             subprocess.run(
@@ -169,13 +157,13 @@ def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[P
                     "-o", str(raw),
                     f"ytsearch1:{query} no copyright b roll",
                 ],
-                capture_output=True, text=True, timeout=12,
+                capture_output=True, text=True, timeout=18,
             )
             if raw.exists() and raw.stat().st_size > 100_000:
                 subprocess.run(
                     [
-                        ffmpeg, "-y", "-i", str(raw), "-t", "15",
-                        "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.06:contrast=1.08",
+                        ffmpeg, "-y", "-i", str(raw), "-t", "12",
+                        "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,eq=brightness=-0.05:contrast=1.08",
                         "-c:v", "libx264", "-preset", "ultrafast", "-an", str(cached),
                     ],
                     capture_output=True, text=True, timeout=22,
@@ -187,18 +175,18 @@ def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[P
         except Exception:
             raw.unlink(missing_ok=True)
 
-    # Rotate across all existing vertical B-roll clips so no two scenes/reels repeat sequentially
+    # Fallback pool rotation
     pool = sorted(
         p for p in broll_dir.glob("*.mp4")
         if not p.name.startswith("_") and p.name != "tech_broll.mp4" and p.stat().st_size > 200_000
     )
-    if not pool:
-        return None
-    unused = [p for p in pool if p not in used_clips]
-    candidates = unused if unused else pool
-    chosen = candidates[(reel_id + scene_idx) % len(candidates)]
-    used_clips.add(chosen)
-    return chosen
+    if pool:
+        unused = [p for p in pool if p not in used_clips]
+        candidates = unused if unused else pool
+        chosen = candidates[(reel_id + scene_idx) % len(candidates)]
+        used_clips.add(chosen)
+        return chosen
+    return None
 
 
 def _ensure_sfx_files(ffmpeg: str) -> tuple[Path | None, Path | None]:
@@ -423,7 +411,12 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         max_offset = max(0.0, src_dur - seg_dur - 0.5)
         offset = ((reel_id * 2.3 + idx * 3.1) % max_offset) if max_offset > 1.0 else 0.0
 
-        filter_seg = "[0:v][1:v]overlay=0:0[v]" if is_cloud_free else f"[0:v]scale={target_w}:{target_h}:force_original_aspect_ratio=increase,crop={target_w}:{target_h}[b];[b][1:v]overlay=0:0[v]"
+        # Add subtle camera pan motion locally so every scene feels alive & dynamic
+        filter_seg = (
+            "[0:v][1:v]overlay=0:0[v]"
+            if is_cloud_free
+            else f"[0:v]scale=1160:2060:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+24*sin(t*1.2)':y='(ih-{target_h})/2+16*cos(t*1.2)'[b];[b][1:v]overlay=0:0[v]"
+        )
         x264_low_ram = ["-threads", "1", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-x264-params", "rc-lookahead=5:bframes=0", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out)]
         if clip_src and clip_src.exists():
             cmd_seg = [

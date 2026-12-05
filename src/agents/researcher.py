@@ -366,21 +366,32 @@ def run_researcher(
         except Exception:
             pass
     suggested_niche = NICHE_ANGLES[(idx_seed + len(avoid_topics or [])) % len(NICHE_ANGLES)]
-    deep_block = f"\nDEEP RESEARCH REPORT (MUST USE THIS FOR TOPIC, HOOK & PAIN POINTS):\n{deep_report[:1800]}\n" if deep_report else ""
+    ref_file = KNOWLEDGE_DIR / "reference_reels.json"
+    ref_pattern = ""
+    if ref_file.exists():
+        try:
+            refs = json.loads(ref_file.read_text(encoding="utf-8"))
+            if refs:
+                chosen_ref = refs[idx_seed % len(refs)]
+                ref_pattern = f"MODEL THIS EXACT VIRAL IG PATTERN: Creator {chosen_ref['creator']} | Style: {chosen_ref['style']} | Winning Hook Pattern: \"{chosen_ref['hook']}\" | Why Viral: {chosen_ref['why_viral']}"
+        except Exception:
+            pass
+
+    deep_block = f"\nDEEP RESEARCH REPORT:\n{deep_report[:1400]}\n" if deep_report else ""
     prompt = f"""{ctx}
 
-LIVE INSTAGRAM COMPETITOR & AI SIGNALS:
+{ref_pattern}
+
+LIVE INSTAGRAM COMPETITOR, GITHUB AI & TECH SIGNALS:
 {signal_lines}
 {deep_block}
-ALREADY MADE REELS (STRICTLY DO NOT REPEAT THESE TOPICS OR 'EXCEL VS WEB APP' AGAIN):
+ALREADY MADE REELS (DO NOT REPEAT):
 {recent_titles}
 
-FRESH NICHE / AI ANGLE FOR THIS RUN:
-"{suggested_niche}"
-
-IMPORTANT RULE: Piyush (@piyushshri253) builds **Custom Web Apps, AI Agents, and SaaS Automation**.
-Pick a **100% FRESH, SPECIFIC** viral Reel/Graphic topic blending the live AI/Instagram trends above with the Fresh Niche ("{suggested_niche}").
-Do NOT write another generic "Excel vs Web App" script! Make it specific to today's AI trend + niche.
+STRICT RULES:
+1. Model your Reel topic directly on the **VIRAL IG PATTERN** above ({ref_pattern[:120]}) + a REAL live signal from LIVE SIGNALS (especially GitHub Viral AI / IG Trends / HN).
+2. **BANNED CLICHÉ WORDS:** Do NOT write topics about "Excel", "Google Forms", or "WhatsApp chaos" — Piyush wants REAL Instagram AI/Web-App viral reels like @thevibefounder.bharat, @vanshh_ai, @nodzconnected.ai, @theblur.io!
+3. Give 4 concrete visual `broll_keywords` so the video editor pulls matching footage for every scene.
 
 Return JSON with keys:
 - "selected_topic": string (business-outcome focused viral Reel topic)
