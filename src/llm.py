@@ -30,21 +30,30 @@ def _extract_json(text: str) -> Any:
 
 
 def _call_groq(prompt: str, system_role: str = "") -> str:
-    """Call Groq OpenAI-compatible API (works globally from any cloud IP)."""
+    """Call Groq OpenAI-compatible API with 429 rate-limit retry + multi-model fallback."""
     messages = []
     if system_role:
         messages.append({"role": "system", "content": system_role})
     messages.append({"role": "user", "content": prompt})
+    models = [GROQ_MODEL, "openai/gpt-oss-20b", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"]
     with httpx.Client(timeout=40.0) as client:
-        for gm in (GROQ_MODEL, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"):
-            resp = client.post(
-                "https://api.groq.com/openai/v1/chat/completions",
-                headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
-                json={"model": gm, "messages": messages, "temperature": 0.6},
-            )
-            if resp.is_success:
-                return (resp.json()["choices"][0]["message"]["content"] or "").strip()
-        resp.raise_for_status()
+        last_resp = None
+        for attempt in range(2):
+            for gm in models:
+                resp = client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+                    json={"model": gm, "messages": messages, "temperature": 0.6},
+                )
+                last_resp = resp
+                if resp.is_success:
+                    return (resp.json()["choices"][0]["message"]["content"] or "").strip()
+                if resp.status_code == 429:
+                    wait_s = min(6.0, float(resp.headers.get("retry-after", "3") or "3"))
+                    time.sleep(wait_s)
+                    continue
+        if last_resp is not None:
+            last_resp.raise_for_status()
         return ""
 
 

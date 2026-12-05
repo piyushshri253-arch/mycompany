@@ -568,7 +568,7 @@ IMPORTANT: ONLY YOU ({speaker}) are speaking right now. Other team members (incl
 
 STRICT HONESTY RULE (MANDATORY):
 - Current real IST time is **{snap['now_ist']}**. NEVER say a slot marked "ALREADY PASSED TODAY" is still going to post later! Only cite UPCOMING slots as future schedule.
-- NEVER make fake future promises like "30 min mein PDF dungi", "kal deck bhej dungi", "report final touch mein hai", or "spreadsheet bana raha hoon".
+- NEVER make fake future promises like "30 min mein PDF dungi", "15-20 minute mein MP4 ready ho jayega", "main abhi retry kar raha hoon", "kal deck bhej dungi", or "report final touch mein hai".
 - Only state what actually exists RIGHT NOW in REAL-TIME ASSIGNED TASK BOARD, LIVE SYSTEM STATE, or LIVE REAL SIGNALS below!
 - If Sir asks Arjun (Publish) what was posted vs pending vs schedule, give exact PUBLISHED / PENDING reels and UPCOMING vs PASSED slots.
 - If Sir asks Vikram / Aarav / Rohan / Zoya (Editor Studio) what videos or graphics are ready, list exact files from READY MP4 & 3D GRAPHIC FILES below.
