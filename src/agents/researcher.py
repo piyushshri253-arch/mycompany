@@ -313,7 +313,8 @@ def fetch_live_signals() -> list[TrendSignal]:
             except Exception:
                 pass
 
-    all_signals = ig_signals + other_signals
+    # Prioritize external IG competitors, trending audio & GitHub/Tech signals (exclude own old posts so topics stay fresh)
+    all_signals = [s for s in (ig_signals + other_signals) if not s.source.startswith("Your IG")]
     if not all_signals:
         all_signals.append(
             TrendSignal(
