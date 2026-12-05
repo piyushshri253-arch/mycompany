@@ -323,26 +323,31 @@ def _is_dismiss_command(text: str) -> bool:
 
 
 def _detect_action(question: str) -> str:
-    """Detect if CEO Piyush is ordering an immediate executable action."""
+    """Detect if CEO Piyush is ordering an immediate executable action (tolerant to Hinglish typos)."""
     q = question.lower()
+    has_video = any(k in q for k in ("reel", "video", "vidoe", "vid", "post"))
+    has_create = any(k in q for k in ("bna", "bnao", "create", "credate", "naya", "new", "urgent"))
+    has_publish = any(k in q for k in ("publish", "live", "upload", "dal", "post kro", "post karo"))
+
     if any(k in q for k in ("mail", "email", "gmail", "piyushshri253")) and any(
         k in q for k in ("report", "share", "bhej", "send", "status", "kaam")
-    ) and not any(k in q for k in ("bna", "create", "naya")):
+    ) and not has_create:
         return "email_report"
-    if any(k in q for k in ("dikhao", "dikha", "show", "watch", "play", "dekhna")) and any(
-        k in q for k in ("video", "reel", "graphic", "photo", "image")
-    ) and not any(k in q for k in ("urgent", "bna", "naya", "create")):
+    if any(k in q for k in ("dikhao", "dikha", "show", "watch", "play", "dekhna")) and (
+        has_video or any(k in q for k in ("graphic", "photo", "image"))
+    ) and not has_create and not has_publish:
         return "show_media"
-    is_diagnostic_q = any(w in q for w in ("kyun", "ku ", "ku?", "kab ", "why", "when", "bhul", "kya task", "report", "status", "hua kya")) and not any(
-        w in q for w in ("abhi", "urgent", "turant", "naya bna", "create", "jaani", "karni", "krni")
-    )
+    is_diagnostic_q = any(w in q for w in ("kyun", "ku ", "ku?", "kab ", "why", "when", "bhul", "kya task", "report", "status", "hua kya")) and not (has_create or has_publish)
     if is_diagnostic_q:
         return "none"
-    if any(k in q for k in ("graphic", "carousel", "photo", "image")) and any(k in q for k in ("post", "bna", "create", "dal", "urgent", "bhej", "jaan", "karn", "krn")):
+    if any(k in q for k in ("graphic", "carousel", "photo", "image")) and (has_create or has_publish):
         return "post_graphic"
-    if any(k in q for k in ("reel", "video", "urgent", "post")):
-        if any(k in q for k in ("urgent", "bna", "create", "dal", "upload", "nikal", "bhej", "jaan", "karn", "krn", "kro", "karo")):
-            return "post_reel"
+    if has_video and has_publish and ("aur ek" in q or "ek aur" in q or "credate" in q or "create" in q or "naya" in q):
+        return "publish_and_create"
+    if has_video and has_publish and any(k in q for k in ("jo bnai", "jo bani", "bani hai", "bnai", "ready", "pending", "usko")):
+        return "publish_latest"
+    if has_video and (has_create or has_publish or any(k in q for k in ("nikal", "bhej", "jaan", "karn", "krn", "kro", "karo"))):
+        return "post_reel"
     if "algo" in q and any(k in q for k in ("plan", "check", "bna", "run")):
         return "run_algo"
     if "research" in q and any(k in q for k in ("kro", "karo", "run", "naya")):
@@ -351,7 +356,7 @@ def _detect_action(question: str) -> str:
 
 
 def _is_task_assignment(question: str, action: str) -> bool:
-    if action in ("post_reel", "post_graphic", "run_algo", "deep_research"):
+    if action in ("post_reel", "post_graphic", "publish_latest", "publish_and_create", "run_algo", "deep_research"):
         return True
     q = question.lower()
     return any(w in q for w in ("karo", "kro", "karna", "krna", "banao", "bnao", "taiyar", "ready rakho", "bhej", "check karo")) and "?" not in q
@@ -491,38 +496,29 @@ def handle_meet_message(
             "history": saved_hist[-12:],
         }
 
-    if action == "show_media":
-        return {
-            "speaker": speaker,
-            "reply": f"Ji Sir, main {speaker.split(' (')[0]} bol raha hoon — yeh rahi aapki latest Reel video aur graphic, screen par play karke dekh lijiye!",
-            "action": "show_media",
-            "participants": current_members,
-            "added_participants": [],
-            "focused_person": speaker,
-            "task_id": task_id,
-            "tasks": snap["tasks"],
+    if action in ("publish_latest", "publish_and_create", "post_reel", "post_graphic", "show_media"):
+        msg_map = {
+            "show_media": f"Ji Sir, main {speaker.split(' (')[0]} bol raha hoon — yeh rahi aapki latest Reel video aur graphic, screen par play karke dekh lijiye!",
+            "publish_latest": f"Ji Sir! Task #{task_id} start kar diya hai — abhi jo ready Reel pending mein hai use turant @piyushshri253 par publish kar raha hoon!",
+            "publish_and_create": f"Ji Sir! Task #{task_id} start — pehle ready Reel turant @piyushshri253 par publish kar raha hoon aur saath hi ek nayi Faceless 3D Reel create karke aapki Gmail par bhi bhej dunga!",
+            "post_reel": f"Ji Sir! Task #{task_id} start — abhi nayi Faceless 3D MP4 Reel create karke @piyushshri253 par publish aur piyushshri253@gmail.com par bhej raha hoon!",
+            "post_graphic": f"Ji Sir! Task #{task_id} start — abhi naya 4-slide 3D Carousel create karke @piyushshri253 par post karwa raha hoon!",
         }
-    if action == "post_reel":
+        rep = msg_map[action]
+        append_meeting_history("🧑‍💼 Sir", question)
+        saved_hist = append_meeting_history(speaker, rep)
         return {
             "speaker": speaker,
-            "reply": f"Ji Sir! Task #{task_id} note kar liya hai — main abhi urgent research + 1080x1920 MP4 Reel bana kar @piyushshri253 par publish karwa raha hoon!",
-            "action": "post_reel",
+            "reply": rep,
+            "action": action,
             "participants": current_members,
             "added_participants": [],
+            "removed_participants": [],
             "focused_person": speaker,
+            "ceo_room": ceo_room,
             "task_id": task_id,
             "tasks": snap["tasks"],
-        }
-    if action == "post_graphic":
-        return {
-            "speaker": speaker,
-            "reply": f"Ji Sir! Task #{task_id} start kar diya hai — urgent Graphic bana kar @piyushshri253 par post karwa raha hoon!",
-            "action": "post_graphic",
-            "participants": current_members,
-            "added_participants": [],
-            "focused_person": speaker,
-            "task_id": task_id,
-            "tasks": snap["tasks"],
+            "history": saved_hist[-12:],
         }
 
     tasks_summary = "\n".join(

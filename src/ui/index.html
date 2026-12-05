@@ -1025,6 +1025,21 @@
 
       if (resData.action === 'show_media') {
         await openDrawer('reels');
+      } else if (resData.action === 'publish_latest' || resData.action === 'publish_and_create') {
+        await loadStatus();
+        const pend = (cachedStatus && cachedStatus.pending) || [];
+        const ready = pend.slice().reverse().find(x => !x.published_ig_id && (x.mp4_video || x.cover_image));
+        if (ready) {
+          showToast(`🚀 Publishing Reel #${ready.id} to @piyushshri253...`);
+          fetch('/api/publish-now', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ id: ready.id }) })
+            .then(r => r.json()).then(d => { showToast(d.ok ? `✅ Reel #${ready.id} Live on IG!` : `Publish error: ${d.error}`); loadStatus(); });
+        } else {
+          showToast('Koi pending ready reel nahi mili — nayi bana raha hoon!');
+        }
+        if (resData.action === 'publish_and_create') {
+          await runPipeline(false, false, resData.task_id, 'piyushshri253@gmail.com');
+        }
+        await refreshMeetTasks();
       } else if (resData.action === 'post_reel') {
         await runPipeline(true, false, resData.task_id, 'piyushshri253@gmail.com');
         await refreshMeetTasks();
