@@ -30,15 +30,27 @@ def _extract_json(text: str) -> Any:
 
 
 def _call_groq(prompt: str, system_role: str = "") -> str:
-    """Call Groq OpenAI-compatible API with 429 rate-limit retry + multi-model fallback."""
+    """Call Groq OpenAI-compatible API with multi-family model rotation & smart 429 retry."""
     messages = []
     if system_role:
         messages.append({"role": "system", "content": system_role})
     messages.append({"role": "user", "content": prompt})
-    models = [GROQ_MODEL, "openai/gpt-oss-20b", "qwen/qwen3.8-27b", "openai/gpt-oss-120b"]
+    # Distinct Groq model families each have separate RPM/TPM buckets
+    models = list(
+        dict.fromkeys(
+            m for m in (
+                GROQ_MODEL,
+                "llama-3.3-70b-versatile",
+                "llama-3.1-8b-instant",
+                "openai/gpt-oss-20b",
+                "openai/gpt-oss-120b",
+            ) if m
+        )
+    )
     with httpx.Client(timeout=40.0) as client:
         last_resp = None
-        for attempt in range(2):
+        max_retry_wait = 4.0
+        for attempt in range(3):
             for gm in models:
                 resp = client.post(
                     "https://api.groq.com/openai/v1/chat/completions",
@@ -49,16 +61,61 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
                 if resp.is_success:
                     return (resp.json()["choices"][0]["message"]["content"] or "").strip()
                 if resp.status_code == 429:
-                    wait_s = min(6.0, float(resp.headers.get("retry-after", "3") or "3"))
-                    time.sleep(wait_s)
+                    try:
+                        max_retry_wait = max(max_retry_wait, min(20.0, float(resp.headers.get("retry-after", "6") or "6")))
+                    except Exception:
+                        pass
+                    # Immediately try next model family (separate rate-limit bucket)
                     continue
+            # Only sleep if every model family in this round was rate-limited
+            if attempt < 2:
+                time.sleep(max_retry_wait)
         if last_resp is not None:
             last_resp.raise_for_status()
         return ""
 
 
+def _call_gemini(prompt: str, system_role: str = "") -> str:
+    """Call Google Gemini API across configured models."""
+    from google import genai
+
+    client = genai.Client(api_key=GEMINI_API_KEY.strip())
+    full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
+    models_to_try = []
+    for m in (GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", *FALLBACK_MODELS):
+        if m and m not in models_to_try:
+            models_to_try.append(m)
+
+    last_err: Exception | None = None
+    for model_name in models_to_try:
+        try:
+            if hasattr(client, "interactions"):
+                interaction = client.interactions.create(
+                    model=model_name,
+                    input=full_input,
+                    store=False,
+                )
+                txt = (getattr(interaction, "output_text", None) or "").strip()
+                if txt:
+                    return txt
+        except Exception as exc:
+            last_err = exc
+
+        try:
+            resp = client.models.generate_content(model=model_name, contents=full_input)
+            txt = (getattr(resp, "text", None) or "").strip()
+            if txt:
+                return txt
+        except Exception as exc:
+            last_err = exc
+            if "FAILED_PRECONDITION" in str(exc) or "location is not supported" in str(exc):
+                break
+            continue
+    raise RuntimeError(f"All Gemini models failed: {last_err}") from last_err
+
+
 def call_llm(prompt: str, system_role: str = "") -> str:
-    """Call local Ollama, Gemini, or Groq fallback."""
+    """Call local Ollama, Gemini, or Groq fallback with cross-provider 429 recovery."""
     if OLLAMA_MODEL:
         full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
         with httpx.Client(timeout=60.0) as client:
@@ -72,50 +129,27 @@ def call_llm(prompt: str, system_role: str = "") -> str:
     if is_demo_mode():
         raise RuntimeError("LLM called in demo mode")
 
-    # On Render/cloud where Gemini blocks datacenter IPs, use Groq directly if configured
-    if os.getenv("RENDER") and GROQ_API_KEY:
-        return _call_groq(prompt, system_role=system_role)
-
     last_err: Exception | None = None
+    # On Render/cloud, prefer Groq first (fast) and fall back to Gemini if Groq hits 429
+    if os.getenv("RENDER") and GROQ_API_KEY:
+        try:
+            return _call_groq(prompt, system_role=system_role)
+        except Exception as exc:
+            last_err = exc
+            if GEMINI_API_KEY:
+                return _call_gemini(prompt, system_role=system_role)
+            raise
+
     if GEMINI_API_KEY:
-        from google import genai
-
-        client = genai.Client(api_key=GEMINI_API_KEY.strip())
-        full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
-        models_to_try = []
-        for m in (GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", *FALLBACK_MODELS):
-            if m and m not in models_to_try:
-                models_to_try.append(m)
-
-        for model_name in models_to_try:
-            try:
-                if hasattr(client, "interactions"):
-                    interaction = client.interactions.create(
-                        model=model_name,
-                        input=full_input,
-                        store=False,
-                    )
-                    txt = (getattr(interaction, "output_text", None) or "").strip()
-                    if txt:
-                        return txt
-            except Exception as exc:
-                last_err = exc
-
-            try:
-                resp = client.models.generate_content(model=model_name, contents=full_input)
-                txt = (getattr(resp, "text", None) or "").strip()
-                if txt:
-                    return txt
-            except Exception as exc:
-                last_err = exc
-                if "FAILED_PRECONDITION" in str(exc) or "location is not supported" in str(exc):
-                    break
-                continue
+        try:
+            return _call_gemini(prompt, system_role=system_role)
+        except Exception as exc:
+            last_err = exc
 
     if GROQ_API_KEY:
         return _call_groq(prompt, system_role=system_role)
 
-    raise RuntimeError(f"All Gemini models failed: {last_err}") from last_err
+    raise RuntimeError(f"All LLM providers failed: {last_err}") from last_err
 
 
 def call_llm_json(prompt: str, system_role: str = "") -> Any:
