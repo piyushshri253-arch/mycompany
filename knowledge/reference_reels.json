@@ -4,34 +4,64 @@
     "creator": "@theblur.io",
     "style": "Rapid-Cut Website Portfolio Montage",
     "hook": "We build websites -> Need a website? Comment 'website'",
-    "why_viral": "Blurred dark desk B-roll + 6 fast-cut client industry UI mockups in 4 seconds."
+    "why_viral": "Blurred dark desk B-roll + 6 fast-cut client industry UI mockups in 4 seconds.",
+    "visual_theme": "deep_dive_3d",
+    "graphics_style": "3D floating UI cards over dark studio B-roll with cyan neon rim & bold 3-word captions",
+    "editing_pace": "1.2s-1.8s rapid cuts with instant visual proof in first 2 seconds",
+    "voice_effect": "fast_explainer",
+    "video_effect": "punch_zoom_shake",
+    "sfx_style": "pop_whoosh_every_cut"
   },
   {
     "url": "https://www.instagram.com/reel/DgXgdgyOQDj/",
     "creator": "@nodzconnected.ai",
     "style": "Animated Multi-Agent Workflow Diagram",
     "hook": "30+ Agents to Automate your Social Media",
-    "why_viral": "Visualizes complex AI automation as cute pixel/3D agents with human approval at the end."
+    "why_viral": "Visualizes complex AI automation as cute pixel/3D agents with human approval at the end.",
+    "visual_theme": "inside_out_blueprint",
+    "graphics_style": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
+    "editing_pace": "2.0s-2.6s step-by-step node reveal",
+    "voice_effect": "energetic_creator",
+    "video_effect": "smooth_blueprint_glide",
+    "sfx_style": "pop_whoosh_every_cut"
   },
   {
     "url": "https://www.instagram.com/reel/DfhjqnLToCK/",
     "creator": "@vanshh_ai",
     "style": "3D Isometric AI Command Center",
     "hook": "AI Content Command Center",
-    "why_viral": "Futuristic 3D room with Brand Brain + Chief of Staff + specialized agent bays."
+    "why_viral": "Futuristic 3D room with Brand Brain + Chief of Staff + specialized agent bays.",
+    "visual_theme": "night_file_3d",
+    "graphics_style": "Dark atmospheric 3D command cards with crimson/amber spotlight highlights",
+    "editing_pace": "1.8s-2.4s punchy storytelling cuts",
+    "voice_effect": "deep_authority",
+    "video_effect": "dynamic_pan_zoom",
+    "sfx_style": "whoosh_heavy"
   },
   {
     "url": "https://www.instagram.com/reel/De9SWYWB8FW/",
     "creator": "@thevibefounder.bharat",
     "style": "GitHub Repo Breakdown + Terminal Demo",
     "hook": "This GitHub Repo Turns Claude Into an AI Team",
-    "why_viral": "High-value open-source reveal + Comment keyword DM trigger."
+    "why_viral": "High-value open-source reveal + Comment keyword DM trigger.",
+    "visual_theme": "stick_story",
+    "graphics_style": "High-contrast yellow kinetic captions + crisp tech breakdown cards",
+    "editing_pace": "1.5s-2.2s creator explanation with quick cutaways",
+    "voice_effect": "energetic_creator",
+    "video_effect": "punch_zoom_shake",
+    "sfx_style": "pop_whoosh_every_cut"
   },
   {
     "url": "https://www.instagram.com/reel/DfxLybhgv2w/",
     "creator": "@curiosfer",
     "style": "Overnight Content-OS Pipeline + A/B Testing",
     "hook": "While I sleep, my AI runs my Instagram",
-    "why_viral": "Shows 5-card deconstruction, word-by-word captions, and 100% automatic scheduling."
+    "why_viral": "Shows 5-card deconstruction, word-by-word captions, and 100% automatic scheduling.",
+    "visual_theme": "paper_atlas",
+    "graphics_style": "Clean editorial paper-atlas cards with bold orange/gold highlights & checklist badges",
+    "editing_pace": "1.8s-2.5s structured 5-card flow",
+    "voice_effect": "deep_authority",
+    "video_effect": "smooth_blueprint_glide",
+    "sfx_style": "minimal_pop"
   }
 ]

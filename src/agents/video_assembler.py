@@ -99,8 +99,20 @@ def _probe_duration(media_path: Path, default: float = 4.0) -> float:
     return default
 
 
-def _generate_scene_audio(spoken_text: str, out_mp3: Path, language: str = "hinglish") -> float:
-    """Generate neural TTS audio for a single scene and return exact duration in seconds."""
+VOICE_EFFECT_PRESETS: dict[str, tuple[str, str]] = {
+    "energetic_creator": ("+14%", "+4Hz"),
+    "deep_authority": ("+6%", "-2Hz"),
+    "fast_explainer": ("+18%", "+5Hz"),
+}
+
+
+def _generate_scene_audio(
+    spoken_text: str,
+    out_mp3: Path,
+    language: str = "hinglish",
+    voice_effect: str = "energetic_creator",
+) -> float:
+    """Generate neural TTS audio for a single scene using modeled viral voice cadence."""
     text = (spoken_text or "").strip()
     if not text:
         return 0.0
@@ -108,10 +120,10 @@ def _generate_scene_audio(spoken_text: str, out_mp3: Path, language: str = "hing
         import edge_tts
 
         voice_name = VOICE_BY_LANG.get(language.lower(), "en-IN-PrabhatNeural")
+        rate, pitch = VOICE_EFFECT_PRESETS.get(voice_effect, ("+14%", "+4Hz"))
 
         async def _save() -> None:
-            # Energetic creator cadence (+14% rate, +4Hz pitch) for attractive delivery
-            comm = edge_tts.Communicate(text, voice=voice_name, rate="+14%", pitch="+4Hz")
+            comm = edge_tts.Communicate(text, voice=voice_name, rate=rate, pitch=pitch)
             await comm.save(str(out_mp3))
 
         asyncio.run(_save())
@@ -359,10 +371,14 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     # 1. Generate per-scene TTS audio in parallel so voice generation finishes in ~2-3s
     from concurrent.futures import ThreadPoolExecutor
 
+    voice_effect = script.get("voice_effect", "energetic_creator")
+    video_effect = script.get("video_effect", "dynamic_pan_zoom")
+    sfx_style = script.get("sfx_style", "pop_whoosh_every_cut")
+
     def _gen_one(idx_sc: tuple[int, dict[str, Any]]) -> tuple[int, dict[str, Any], Path, float]:
         idx, sc = idx_sc
         s_mp3 = work_dir / f"voice_{idx:02d}.mp3"
-        d = _generate_scene_audio(sc.get("spoken", ""), s_mp3, language=lang)
+        d = _generate_scene_audio(sc.get("spoken", ""), s_mp3, language=lang, voice_effect=voice_effect)
         return idx, sc, s_mp3, d
 
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -411,12 +427,15 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         max_offset = max(0.0, src_dur - seg_dur - 0.5)
         offset = ((reel_id * 2.3 + idx * 3.1) % max_offset) if max_offset > 1.0 else 0.0
 
-        # Add subtle camera pan motion locally so every scene feels alive & dynamic
-        filter_seg = (
-            "[0:v][1:v]overlay=0:0[v]"
-            if is_cloud_free
-            else f"[0:v]scale=1160:2060:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+24*sin(t*1.2)':y='(ih-{target_h})/2+16*cos(t*1.2)'[b];[b][1:v]overlay=0:0[v]"
-        )
+        # Apply modeled viral video effect (dynamic pan, punch zoom, or smooth blueprint glide)
+        if is_cloud_free:
+            filter_seg = "[0:v][1:v]overlay=0:0[v]"
+        elif video_effect == "punch_zoom_shake":
+            filter_seg = f"[0:v]scale=1180:2100:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+32*sin(t*2.6)':y='(ih-{target_h})/2+22*cos(t*2.2)'[b];[b][1:v]overlay=0:0[v]"
+        elif video_effect == "smooth_blueprint_glide":
+            filter_seg = f"[0:v]scale=1140:2020:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+18*sin(t*0.7)':y='(ih-{target_h})/2+10*cos(t*0.7)'[b];[b][1:v]overlay=0:0[v]"
+        else:
+            filter_seg = f"[0:v]scale=1160:2060:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+24*sin(t*1.2)':y='(ih-{target_h})/2+16*cos(t*1.2)'[b];[b][1:v]overlay=0:0[v]"
         x264_low_ram = ["-threads", "1", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-x264-params", "rc-lookahead=5:bframes=0", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out)]
         if clip_src and clip_src.exists():
             cmd_seg = [
@@ -458,8 +477,15 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
             ]
             mix_labels = ["[voice]"]
             for s_i, (_, t0, _) in enumerate(scene_timings[1:], start=1):
+                if sfx_style == "minimal_pop" and s_i % 2 == 0:
+                    continue
                 ms = int(t0 * 1000)
-                src_a = "2:a" if s_i % 2 == 1 else "3:a"
+                if sfx_style == "whoosh_heavy":
+                    src_a = "3:a"
+                elif sfx_style == "minimal_pop":
+                    src_a = "2:a"
+                else:
+                    src_a = "2:a" if s_i % 2 == 1 else "3:a"
                 a_filters.append(f"[{src_a}]adelay={ms}|{ms},volume=0.45[sfx{s_i}]")
                 mix_labels.append(f"[sfx{s_i}]")
             a_filters.append(f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:normalize=0[aout]")

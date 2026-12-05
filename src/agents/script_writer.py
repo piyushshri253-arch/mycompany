@@ -60,7 +60,30 @@ def run_script_writer(
     ctx = format_knowledge_context(knowledge, ["brand-voice", "formats", "offers", "scripts", "audience"])
     comp_insight = research.get("competitor_insight", "")
     broll_hints = research.get("broll_keywords", [])
+
+    from src.agents.style_cloner import get_viral_production_blueprint
+    from src.config import STATE_FILE
+    import json as _json
+
+    seed_id = 0
+    if STATE_FILE.exists():
+        try:
+            seed_id = int(_json.loads(STATE_FILE.read_text(encoding="utf-8")).get("next_id", 0))
+        except Exception:
+            pass
+    blueprint = get_viral_production_blueprint(seed_id)
+
     prompt = f"""{ctx}
+
+MODELED VIRAL REEL PRODUCTION BLUEPRINT ({blueprint['creator']} — {blueprint['style']}):
+- Visual Theme: {blueprint['visual_theme']}
+- Graphics Style: {blueprint['graphics_style']}
+- Editing Pace: {blueprint['editing_pace']}
+- Voice Effect: {blueprint['voice_effect']}
+- Video Effect: {blueprint['video_effect']}
+- SFX Style: {blueprint['sfx_style']}
+- Winning Hook Pattern: {blueprint['hook_pattern']}
+- Why It Went Viral: {blueprint['why_viral']}
 
 TOPIC: {research['selected_topic']}
 COMPETITOR INSIGHT: {comp_insight}
@@ -71,22 +94,32 @@ VISUAL STYLE: {analysis['visual_style']}
 CHOSEN HOOK: {hooks['best_hook']}
 TARGET LANGUAGE: {lang.upper()}
 
-Write a complete 25-35 second Instagram Reel script strictly in {lang.upper()} (4-5 tight scenes).
+Write a complete 25-35 second Instagram Reel script strictly in {lang.upper()} (4-5 tight scenes) modeled directly on the viral blueprint above.
 CRITICAL: Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene (no generic unrelated industry names!).
 Return JSON with keys:
 - "title": string
 - "duration_seconds": integer (25-35)
-- "visual_theme": one of ["cyber_neon", "editorial_gold", "terminal_emerald", "minimal_light", "sunset_founder", "royal_saas"]
+- "visual_theme": "{blueprint['visual_theme']}" (or one of ["deep_dive_3d", "night_file_3d", "inside_out_blueprint", "stick_story", "paper_atlas"])
+- "voice_effect": "{blueprint['voice_effect']}" (one of ["energetic_creator", "deep_authority", "fast_explainer"])
+- "video_effect": "{blueprint['video_effect']}" (one of ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"])
+- "sfx_style": "{blueprint['sfx_style']}" (one of ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"])
+- "modeled_creator": "{blueprint['creator']}"
 - "hook": string
 - "scenes": list of 4-5 objects, each with:
   - "time": string (e.g. "0-4s")
   - "spoken": string (exact voiceover sentence, 10-18 words)
   - "on_screen_text": string (3-5 punchy words summarizing spoken line)
-  - "visual": string (scene visual description)
+  - "visual": string (scene visual description matching {blueprint['graphics_style']})
   - "broll_query": string (3-4 word English B-roll video search query matching this scene, e.g. "stressed businessman laptop office")
   - "card_badge": string (2-3 uppercase words, e.g. "OLD PROCESS")
   - "card_title": string (3-5 words matching this scene's spoken point)
   - "card_metric": string (short stat/outcome like "3 hrs/day wasted" or "Comment WEB")
 - "caption": string (ready to paste on Instagram)
 - "hashtags": list of 6-8 hashtag strings"""
-    return call_llm_json(prompt, system_role="You are the Instagram Reel Script Writer Agent.")
+    res = call_llm_json(prompt, system_role="You are the Instagram Reel Script Writer Agent.")
+    res.setdefault("visual_theme", blueprint["visual_theme"])
+    res.setdefault("voice_effect", blueprint["voice_effect"])
+    res.setdefault("video_effect", blueprint["video_effect"])
+    res.setdefault("sfx_style", blueprint["sfx_style"])
+    res.setdefault("modeled_creator", blueprint["creator"])
+    return res

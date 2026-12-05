@@ -75,9 +75,15 @@ def clone_creator_style(url_or_description: str) -> dict[str, Any]:
     prompt = f"""Analyze this creator reference for automated video editing:
 {meta_info}
 
-Generate a reusable Editing Style DNA config for FFmpeg + Motion Graphics.
+Generate a reusable Editing Style DNA config for FFmpeg + Motion Graphics + Voice.
 Return JSON with keys:
 - "style_name": string
+- "visual_theme": one of ["deep_dive_3d", "night_file_3d", "inside_out_blueprint", "stick_story", "paper_atlas"]
+- "graphics_style": string (3D cards, overlays, caption styling)
+- "editing_pace": string (e.g. "1.4s rapid cuts")
+- "voice_effect": one of ["energetic_creator", "deep_authority", "fast_explainer"]
+- "video_effect": one of ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"]
+- "sfx_style": one of ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"]
 - "cut_seconds": number (e.g. 1.2 to 2.5)
 - "caption_color": string (ASS BGR hex like "&H0015CCFA" for yellow or "&H00FFFFFF" for white)
 - "words_per_caption": integer (2 to 4)
@@ -89,3 +95,39 @@ Return JSON with keys:
         style["downloaded_file"] = str(video_path)
     STYLE_FILE.write_text(json.dumps(style, indent=2, ensure_ascii=False), encoding="utf-8")
     return style
+
+
+def get_viral_production_blueprint(seed: int = 0) -> dict[str, Any]:
+    """Return a full viral Reel production blueprint (graphics, editing, script, voice & video effects)."""
+    ref_file = KNOWLEDGE_DIR / "reference_reels.json"
+    if ref_file.exists():
+        try:
+            refs = json.loads(ref_file.read_text(encoding="utf-8"))
+            if refs:
+                chosen = refs[seed % len(refs)]
+                return {
+                    "creator": chosen.get("creator", "@theblur.io"),
+                    "style": chosen.get("style", "Rapid-Cut 3D Showcase"),
+                    "hook_pattern": chosen.get("hook", ""),
+                    "why_viral": chosen.get("why_viral", ""),
+                    "visual_theme": chosen.get("visual_theme", "deep_dive_3d"),
+                    "graphics_style": chosen.get("graphics_style", "3D cards + bold kinetic captions"),
+                    "editing_pace": chosen.get("editing_pace", "1.6s rapid cuts"),
+                    "voice_effect": chosen.get("voice_effect", "energetic_creator"),
+                    "video_effect": chosen.get("video_effect", "dynamic_pan_zoom"),
+                    "sfx_style": chosen.get("sfx_style", "pop_whoosh_every_cut"),
+                }
+        except Exception:
+            pass
+    return {
+        "creator": "@theblur.io",
+        "style": "Rapid-Cut 3D Showcase",
+        "hook_pattern": "Stop doing this manually -> Comment WEB",
+        "why_viral": "Fast visual proof + crisp 3D overlays",
+        "visual_theme": "deep_dive_3d",
+        "graphics_style": "3D floating UI cards + kinetic captions",
+        "editing_pace": "1.6s rapid cuts",
+        "voice_effect": "energetic_creator",
+        "video_effect": "dynamic_pan_zoom",
+        "sfx_style": "pop_whoosh_every_cut",
+    }
