@@ -138,7 +138,7 @@ def send_cold_email(to_email: str, subject: str, body: str, niche: str = "") -> 
     try:
         ctx = ssl.create_default_context()
         with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=20) as server:
-            server.login(SMTP_EMAIL, SMTP_APP_PASSWORD)
+            server.login(SMTP_EMAIL, SMTP_APP_PASSWORD.replace(" ", ""))
             server.send_message(msg)
         _append_email_log({
             "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
