@@ -61,9 +61,8 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
     with httpx.Client(timeout=40.0) as client:
         last_resp = None
         max_retry_wait = 4.0
-        for attempt in range(3):
+        for attempt in range(2):
             now = time.time()
-            # Prefer models not currently in 429 cooldown
             ordered = sorted(models, key=lambda m: 1 if _GROQ_COOLDOWN.get(m, 0.0) > now else 0)
             for key in keys:
                 for gm in ordered:
@@ -79,13 +78,13 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
                         return (resp.json()["choices"][0]["message"]["content"] or "").strip()
                     if resp.status_code == 429:
                         try:
-                            ra = min(30.0, float(resp.headers.get("retry-after", "8") or "8"))
+                            ra = min(20.0, float(resp.headers.get("retry-after", "6") or "6"))
                         except Exception:
-                            ra = 8.0
+                            ra = 6.0
                         _GROQ_COOLDOWN[gm] = time.time() + ra
-                        max_retry_wait = max(max_retry_wait, min(18.0, ra))
+                        max_retry_wait = max(max_retry_wait, min(6.0, ra))
                         continue
-            if attempt < 2:
+            if attempt < 1:
                 time.sleep(max_retry_wait)
         if last_resp is not None:
             last_resp.raise_for_status()

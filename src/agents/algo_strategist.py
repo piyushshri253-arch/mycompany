@@ -95,15 +95,23 @@ Return JSON with keys:
 
 
 def load_latest_plan() -> dict[str, Any] | None:
-    """Load the most recently computed algorithm schedule plan, falling back to tracked default_schedule.json."""
-    if PLAN_FILE.exists():
-        return json.loads(PLAN_FILE.read_text(encoding="utf-8"))
+    """Load the most recently computed algorithm schedule plan, syncing tracked default_schedule.json updates."""
     default_file = Path(__file__).resolve().parent.parent.parent / "knowledge" / "default_schedule.json"
-    if default_file.exists():
-        plan = json.loads(default_file.read_text(encoding="utf-8"))
-        PLAN_FILE.parent.mkdir(parents=True, exist_ok=True)
-        PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+    default_plan = json.loads(default_file.read_text(encoding="utf-8")) if default_file.exists() else None
+    if PLAN_FILE.exists():
+        plan = json.loads(PLAN_FILE.read_text(encoding="utf-8"))
+        if default_plan and int(plan.get("schedule_version", 1)) < int(default_plan.get("schedule_version", 1)):
+            old_posted = {s.get("time"): s.get("posted_date") for s in plan.get("slots", []) if s.get("posted_date")}
+            for s in default_plan.get("slots", []):
+                if s.get("time") in old_posted:
+                    s["posted_date"] = old_posted[s["time"]]
+            PLAN_FILE.write_text(json.dumps(default_plan, indent=2), encoding="utf-8")
+            return default_plan
         return plan
+    if default_plan:
+        PLAN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        PLAN_FILE.write_text(json.dumps(default_plan, indent=2), encoding="utf-8")
+        return default_plan
     return None
 
 
