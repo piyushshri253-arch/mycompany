@@ -19,7 +19,7 @@ from src.agents.meeting_room import AGENT_ROLES, handle_meet_message, load_meeti
 from src.agents.researcher import fetch_live_signals, run_deep_research
 from src.agents.style_cloner import clone_creator_style, load_editing_style
 from src.config import APPROVED_DIR, GEMINI_MODEL, GROQ_API_KEY, OUTPUT_DIR, PENDING_DIR, REJECTED_DIR
-from src.integrations.instagram_api import auto_reply_dms, auto_reply_to_leads, discover_high_engagement_prospects, is_instagram_configured
+from src.integrations.instagram_api import auto_reply_dms, auto_reply_to_leads, discover_high_engagement_prospects, is_cloudinary_configured, is_instagram_configured
 from src.llm import is_demo_mode
 from src.pipeline import load_state, publish_existing_reel, render_reel_markdown, run_pipeline, save_state
 
