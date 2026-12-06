@@ -614,12 +614,17 @@ def run_researcher(
     )
     recent_titles = _get_recent_reel_titles(limit=12) + list(avoid_topics or [])
     from src.config import STATE_FILE
+    from src.agents.algo_strategist import load_latest_plan
+
     idx_seed = 0
     if STATE_FILE.exists():
         try:
             idx_seed = int(json.loads(STATE_FILE.read_text(encoding="utf-8")).get("next_id", 1))
         except Exception:
             pass
+    plan = load_latest_plan() or {}
+    winning_focus = plan.get("winning_focus") or []
+    winning_note = f"\nAUDIENCE-PROVEN WINNING ANGLES ON @piyushshri253: {winning_focus}\n" if winning_focus else ""
     suggested_niche = NICHE_ANGLES[(idx_seed + len(avoid_topics or [])) % len(NICHE_ANGLES)]
     ref_file = KNOWLEDGE_DIR / "reference_reels.json"
     ref_pattern = ""
@@ -635,7 +640,7 @@ def run_researcher(
     deep_block = f"\nDEEP RESEARCH REPORT:\n{deep_report[:1400]}\n" if deep_report else ""
     prompt = f"""{ctx}
 
-{ref_pattern}
+{ref_pattern}{winning_note}
 
 LIVE INSTAGRAM COMPETITOR, GITHUB AI & TECH SIGNALS:
 {signal_lines}

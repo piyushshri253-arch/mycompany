@@ -10,7 +10,7 @@ from typing import Any
 
 from datetime import datetime, timedelta, timezone
 from src.agents.ab_tester import generate_ab_variants
-from src.agents.algo_strategist import PLAN_FILE, compute_algo_strategy, load_latest_plan, sync_windows_schedule
+from src.agents.algo_strategist import PLAN_FILE, auto_tune_daily_strategy, compute_algo_strategy, load_latest_plan, sync_windows_schedule
 from src.agents.deconstructor import deconstruct_viral_reel
 from src.agents.email_marketer import draft_email_campaign, find_lead_emails, is_smtp_configured, load_email_log, send_cold_email
 from src.agents.harness_audit import run_harness_audit
@@ -112,7 +112,7 @@ def _handle_tick() -> dict[str, Any]:
             res["dms_replied"] = len(d_res)
         except Exception as exc:
             res["reply_err"] = str(exc)
-        plan = load_latest_plan()
+        plan = auto_tune_daily_strategy(ist_now.strftime("%Y-%m-%d")) or load_latest_plan()
         if plan:
             today = ist_now.strftime("%Y-%m-%d")
             now_ts = _time.time()

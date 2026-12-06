@@ -106,6 +106,33 @@ def load_latest_plan() -> dict[str, Any] | None:
     return None
 
 
+def auto_tune_daily_strategy(today: str) -> dict[str, Any] | None:
+    """Inspect @piyushshri253's real post performance once per day and bias future topics toward what works."""
+    plan = load_latest_plan()
+    if not plan or plan.get("auto_tuned_date") == today:
+        return plan
+
+    perf = _fetch_ig_performance()
+    posts = perf.get("recent_posts") or []
+    scored = sorted(
+        posts,
+        key=lambda p: (int(p.get("comments", 0)) * 3 + int(p.get("likes", 0))),
+        reverse=True,
+    )
+    winning_focus = [p.get("caption", "")[:80] for p in scored[:3] if p.get("caption")]
+
+    reel_eng = sum(int(p.get("likes", 0)) + int(p.get("comments", 0)) * 3 for p in posts if p.get("type") in ("REEL", "VIDEO", "REELS"))
+    car_eng = sum(int(p.get("likes", 0)) + int(p.get("comments", 0)) * 3 for p in posts if p.get("type") in ("CAROUSEL_ALBUM", "IMAGE", "FEED"))
+
+    plan["auto_tuned_date"] = today
+    plan["followers"] = perf.get("followers", 0)
+    plan["winning_focus"] = winning_focus
+    plan["best_format"] = "reel" if reel_eng >= car_eng else "graphic"
+    PLAN_FILE.parent.mkdir(parents=True, exist_ok=True)
+    PLAN_FILE.write_text(json.dumps(plan, indent=2, ensure_ascii=False), encoding="utf-8")
+    return plan
+
+
 def sync_windows_schedule(plan: dict[str, Any]) -> list[str]:
     """Register exact Windows Task Scheduler jobs for each slot in the Algo Plan."""
     synced: list[str] = []
