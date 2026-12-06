@@ -341,7 +341,7 @@ def _detect_action(question: str) -> str:
     q = question.lower()
     has_video = any(k in q for k in ("reel", "video", "vidoe", "vid", "post"))
     has_create = any(k in q for k in ("bna", "bnao", "create", "credate", "naya", "new", "urgent"))
-    has_publish = any(k in q for k in ("publish", "live", "upload", "dal", "post kro", "post karo"))
+    has_publish = any(k in q for k in ("publish", "live", "upload", "dal", "post kro", "post karo", "post krdo", "post kardo", "krdo", "kardo", "kar do", "kr do"))
 
     if any(k in q for k in ("mail", "email", "gmail", "piyushshri253")) and any(
         k in q for k in ("report", "share", "bhej", "send", "status", "kaam")
