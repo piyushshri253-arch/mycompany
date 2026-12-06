@@ -63,5 +63,31 @@
     "voice_effect": "deep_authority",
     "video_effect": "smooth_blueprint_glide",
     "sfx_style": "minimal_pop"
+  },
+  {
+    "url": "https://www.instagram.com/reel/DKhLZG2PVPk/",
+    "creator": "@thinkvyasly",
+    "style": "Split-Screen Practical Tutorial + Comment-DM Trigger (27K Likes / 560 Comments)",
+    "hook": "How to do [Practical Skill] using [AI/Tech Tool] BEST PROMPT!!",
+    "why_viral": "Top light banner with green/red keyword emphasis + real dark UI demo + Comment keyword trigger driving 560+ comments.",
+    "visual_theme": "stick_story",
+    "graphics_style": "Persistent top keyword headline banner + dark UI screen-capture + bold highlight badges",
+    "editing_pace": "1.6s-2.2s practical tutorial steps with immediate visual utility",
+    "voice_effect": "fast_explainer",
+    "video_effect": "punch_zoom_shake",
+    "sfx_style": "pop_whoosh_every_cut"
+  },
+  {
+    "url": "https://www.instagram.com/p/C-E2IXESMfs/",
+    "creator": "@code.clash",
+    "style": "Seamless Neon-Green Flowchart Mind-Map Carousel (High-Save Developer Roadmap)",
+    "hook": "[Tech/Language] Roadmap & Step-by-Step Guide (10-Slide Flowchart)",
+    "why_viral": "Deep charcoal #141514 + electric neon-green continuous horizontal line spanning slides so readers swipe & save.",
+    "visual_theme": "deep_dive_3d",
+    "graphics_style": "Matte charcoal #141514 + electric neon green #00FF38 continuous mind-map flowchart & rounded pill nodes",
+    "editing_pace": "2.0s-2.5s structured step-by-step developer guide",
+    "voice_effect": "deep_authority",
+    "video_effect": "smooth_blueprint_glide",
+    "sfx_style": "minimal_pop"
   }
 ]

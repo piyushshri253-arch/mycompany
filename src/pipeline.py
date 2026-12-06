@@ -123,11 +123,11 @@ def run_pipeline(
             except Exception:
                 pass
         if not deep_report:
-            deep_report = run_deep_research("Custom Web Apps, SaaS MVPs & Business Automation for Indian Clients", signals=signals)
             try:
+                deep_report = run_deep_research("Python, React, JavaScript, AI Tools & Web App Tutorials", signals=signals)
                 deep_cache.write_text(json.dumps({"ts": datetime.now().timestamp(), "report": deep_report}, ensure_ascii=False), encoding="utf-8")
             except Exception:
-                pass
+                deep_report = "\n".join(f"- [{s.source}] {s.title}" for s in signals[:6])
 
     created_reels: list[dict[str, Any]] = []
     for i in range(count):

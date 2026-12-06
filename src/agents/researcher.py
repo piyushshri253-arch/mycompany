@@ -341,6 +341,11 @@ def _fetch_github_trending_ai() -> list[TrendSignal]:
 
 
 IG_DISCOVERY_QUERIES = [
+    "instagram reels python react javascript tutorial coding",
+    "instagram reels how to build ai agent project step by step",
+    "instagram reels nodejs nextjs roadmap web development",
+    "instagram reels new ai tools market update developer 2026",
+    "instagram reels chatgpt claude prompt hack interview coding",
     "instagram reels ai agents automation workflow",
     "instagram reels saas founder web app startup",
     "instagram reels claude ai cursor coding developer",
@@ -352,11 +357,9 @@ IG_DISCOVERY_QUERIES = [
     "instagram reels voice ai chatbot whatsapp business",
     "instagram reels nextjs react dashboard saas mvp",
     "instagram reels build in public indie hacker revenue",
-    "instagram reels ecommerce shopify automation growth",
     "instagram reels tech news viral breakdown",
-    "instagram reels digital marketing agency case study",
+    "site:instagram.com/reel python javascript react",
     "site:instagram.com/reel ai automation",
-    "site:instagram.com/reel web app saas",
     "site:instagram.com/reel ai tools coding",
 ]
 
@@ -382,10 +385,11 @@ def _fetch_apify_instagram_reels() -> list[TrendSignal]:
     import random as _rand
 
     hashtags = [
-        "aiagents", "webapp", "saas", "aiautomation", "techreels",
-        "coding", "startupindia", "nocode", "buildinpublic", "aitools",
-        "webdesign", "softwareengineer", "entrepreneur", "digitalmarketing",
-        "chatgpt", "claudeai", "freelance", "businessgrowth", "productivity",
+        "python", "reactjs", "javascript", "nodejs", "nextjs", "codingtutorial",
+        "learnprogramming", "webdeveloper", "aiagents", "webapp", "saas",
+        "aiautomation", "techreels", "coding", "startupindia", "nocode",
+        "buildinpublic", "aitools", "webdesign", "softwareengineer",
+        "chatgpt", "claudeai", "productivity",
     ]
     tag = _rand.choice(hashtags)
     results: list[TrendSignal] = []
@@ -517,22 +521,26 @@ def fetch_live_signals() -> list[TrendSignal]:
     """Collect & rank IG performance, IG competitors, Trending Audio, GitHub AI, HN, Dev.to in parallel."""
     from concurrent.futures import ThreadPoolExecutor
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    pool = ThreadPoolExecutor(max_workers=6)
+    try:
         f_ig = pool.submit(fetch_instagram_viral_reels)
         f_gh = pool.submit(_fetch_github_trending_ai)
         f_hn = pool.submit(_fetch_hacker_news, 20)
         f_dev = pool.submit(_fetch_devto, 8)
         f_r1 = pool.submit(_fetch_reddit, "SaaS", 5)
         try:
-            ig_signals = f_ig.result(timeout=20)
+            ig_signals = f_ig.result(timeout=14)
         except Exception:
             ig_signals = []
         other_signals = []
         for fut in (f_gh, f_hn, f_dev, f_r1):
             try:
-                other_signals.extend(fut.result(timeout=8))
+                other_signals.extend(fut.result(timeout=7))
             except Exception:
                 pass
+    finally:
+        # Never block waiting on slow external sockets after timeout
+        pool.shutdown(wait=False, cancel_futures=True)
 
     # Prioritize external IG competitors, trending audio & GitHub/Tech signals (exclude own old posts so topics stay fresh)
     all_signals = [s for s in (ig_signals + other_signals) if not s.source.startswith("Your IG")]
@@ -636,9 +644,10 @@ ALREADY MADE REELS (DO NOT REPEAT):
 {recent_titles}
 
 STRICT RULES:
-1. Model your Reel topic directly on the **VIRAL IG PATTERN** above ({ref_pattern[:120]}) + a REAL live signal from LIVE SIGNALS (especially GitHub Viral AI / IG Trends / HN).
-2. **BANNED CLICHÉ WORDS:** Do NOT write topics about "Excel", "Google Forms", or "WhatsApp chaos" — Piyush wants REAL Instagram AI/Web-App viral reels like @thevibefounder.bharat, @vanshh_ai, @nodzconnected.ai, @theblur.io!
-3. Give 4 concrete visual `broll_keywords` so the video editor pulls matching footage for every scene.
+1. Teach the audience HOW things work & WHAT'S new in the market (Python, React, JavaScript, Node.js, Next.js, AI tools/features, project setup, coding roadmaps, automation workflows) — practical step-by-step educational value that drives Saves, Comments & Followers!
+2. Model your Reel/Post topic on the **VIRAL IG PATTERN** above ({ref_pattern[:120]}) + a REAL live signal from LIVE SIGNALS (GitHub Viral AI / IG Trends / HN / Dev.to), NEVER sticking only to 2-3 fixed accounts.
+3. **BANNED CLICHÉ WORDS:** Do NOT write topics about "Excel", "Google Forms", or "WhatsApp chaos".
+4. Give 4 concrete visual `broll_keywords` so the video editor pulls matching footage for every scene.
 
 Return JSON with keys:
 - "selected_topic": string (business-outcome focused viral Reel topic)

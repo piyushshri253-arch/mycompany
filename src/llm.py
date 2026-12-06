@@ -93,31 +93,18 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
 
 
 def _call_gemini(prompt: str, system_role: str = "") -> str:
-    """Call Google Gemini API across configured models."""
+    """Call Google Gemini API across configured models with fast timeout."""
     from google import genai
 
     client = genai.Client(api_key=GEMINI_API_KEY.strip())
     full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
     models_to_try = []
-    for m in (GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", *FALLBACK_MODELS):
+    for m in ("gemini-3.8-flash", GEMINI_MODEL, "gemini-2.5-flash"):
         if m and m not in models_to_try:
             models_to_try.append(m)
 
     last_err: Exception | None = None
     for model_name in models_to_try:
-        try:
-            if hasattr(client, "interactions"):
-                interaction = client.interactions.create(
-                    model=model_name,
-                    input=full_input,
-                    store=False,
-                )
-                txt = (getattr(interaction, "output_text", None) or "").strip()
-                if txt:
-                    return txt
-        except Exception as exc:
-            last_err = exc
-
         try:
             resp = client.models.generate_content(model=model_name, contents=full_input)
             txt = (getattr(resp, "text", None) or "").strip()
@@ -132,7 +119,7 @@ def _call_gemini(prompt: str, system_role: str = "") -> str:
 
 
 def call_llm(prompt: str, system_role: str = "") -> str:
-    """Call local Ollama, Gemini, or Groq fallback with cross-provider 429 recovery."""
+    """Call local Ollama, Groq (fastest + multi-model), or Gemini fallback."""
     if OLLAMA_MODEL:
         full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
         with httpx.Client(timeout=60.0) as client:
@@ -147,24 +134,17 @@ def call_llm(prompt: str, system_role: str = "") -> str:
         raise RuntimeError("LLM called in demo mode")
 
     last_err: Exception | None = None
-    # On Render/cloud, prefer Groq first (fast) and fall back to Gemini if Groq hits 429
-    if os.getenv("RENDER") and GROQ_API_KEY:
+    if GROQ_API_KEY:
         try:
             return _call_groq(prompt, system_role=system_role)
         except Exception as exc:
             last_err = exc
-            if GEMINI_API_KEY:
-                return _call_gemini(prompt, system_role=system_role)
-            raise
 
     if GEMINI_API_KEY:
         try:
             return _call_gemini(prompt, system_role=system_role)
         except Exception as exc:
             last_err = exc
-
-    if GROQ_API_KEY:
-        return _call_groq(prompt, system_role=system_role)
 
     raise RuntimeError(f"All LLM providers failed: {last_err}") from last_err
 

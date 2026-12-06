@@ -245,22 +245,137 @@ def generate_cover_image(script: dict[str, Any], out_path: Path) -> Path | None:
         return None
 
 
+def _render_neon_mindmap_slide(
+    slide_idx: int,
+    total_slides: int,
+    badge: str,
+    title: str,
+    body_text: str,
+    nodes: list[str],
+    out_path: Path,
+) -> Path:
+    """Render an upgraded dark charcoal + electric neon-green seamless mind-map carousel slide (1080x1350)."""
+    from PIL import ImageFont
+
+    def _font(sz: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+        paths = (
+            ["C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+            if bold
+            else ["C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
+        )
+        for fp in paths:
+            if Path(fp).exists():
+                return ImageFont.truetype(fp, sz)
+        return ImageFont.load_default()
+
+    w, h = 1080, 1350
+    img = Image.new("RGBA", (w, h), (20, 21, 20, 255))
+    # Subtle neon emerald ambient glow in corners
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((-180, -180, 420, 420), fill=(0, 255, 56, 36))
+    gd.ellipse((680, 920, 1280, 1520), fill=(34, 211, 238, 30))
+    glow = glow.filter(ImageFilter.GaussianBlur(80))
+    img = Image.alpha_composite(img, glow)
+
+    draw = ImageDraw.Draw(img)
+    neon = (0, 255, 56, 255)
+    cyan = (34, 211, 238, 255)
+
+    # Top creator tag + slide indicator
+    f_small = _font(28, bold=False)
+    f_badge = _font(32, bold=True)
+    f_title = _font(58, bold=True)
+    f_body = _font(34, bold=False)
+    f_node = _font(32, bold=True)
+
+    draw.text((64, 54), "@piyushshri253  •  DEV & AI GUIDE", font=f_small, fill=(148, 163, 184, 255))
+    draw.text((w - 170, 54), f"{slide_idx:02d} / {total_slides:02d}", font=f_badge, fill=neon)
+
+    # Seamless horizontal neon mind-map connector spanning across slides (psychological swipe hook!)
+    conn_y = 665
+    x_start = 90 if slide_idx == 1 else 0
+    x_end = w - 90 if slide_idx == total_slides else w
+    draw.line([(x_start, conn_y), (x_end, conn_y)], fill=neon, width=5)
+    draw.ellipse((520, conn_y - 12, 544, conn_y + 12), fill=neon)
+
+    # Neon-green rounded pill header
+    pill_w = min(920, max(320, len(badge) * 26 + 90))
+    draw.rounded_rectangle((64, 150, 64 + pill_w, 224), radius=24, fill=neon)
+    draw.text((94, 167), badge.upper()[:34], font=f_badge, fill=(15, 20, 15, 255))
+
+    # Main Headline
+    y_cur = 265
+    for line in textwrap.wrap(title, width=24)[:3]:
+        draw.text((64, y_cur), line, font=f_title, fill=(255, 255, 255, 255))
+        y_cur += 72
+
+    # Explanation text
+    y_cur += 16
+    for line in textwrap.wrap(body_text, width=42)[:4]:
+        draw.text((64, y_cur), line, font=f_body, fill=(203, 213, 225, 255))
+        y_cur += 46
+
+    # Flowchart sub-nodes below connector line
+    node_y = 735
+    for i, node_txt in enumerate(nodes[:3]):
+        box_top = node_y + i * 165
+        draw.line([(532, conn_y if i == 0 else box_top - 32), (532, box_top)], fill=cyan, width=3)
+        draw.rounded_rectangle((84, box_top, w - 84, box_top + 126), radius=22, fill=(26, 30, 28, 245), outline=neon if i % 2 == 0 else cyan, width=3)
+        draw.text((120, box_top + 42), f"▸  {node_txt[:42]}", font=f_node, fill=(248, 250, 252, 255))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.convert("RGB").save(out_path, format="PNG")
+    return out_path
+
+
 def generate_carousel_images(script: dict[str, Any], out_dir: Path, base_name: str) -> list[Path]:
-    """Generate a 4-slide 3D SaaS Instagram Carousel (Hook -> Problem -> Solution -> CTA)."""
+    """Generate a 4-slide seamless neon mind-map Instagram Carousel (Hook -> Steps -> Setup -> Save/Comment CTA)."""
     slides: list[Path] = []
     scenes = script.get("scenes") or []
-    title = script.get("title") or "Custom Web App"
+    title = script.get("title") or "Developer & AI Guide"
+    hook = script.get("hook") or "Step-by-step workflow to build & automate faster."
+
     slide_specs = [
-        {"title": title, "hook": script.get("hook", ""), "scenes": scenes},
-        {"title": (scenes[0].get("on_screen_text") if scenes else None) or "The Bottleneck", "hook": (scenes[0].get("spoken") if scenes else ""), "scenes": scenes[:1]},
-        {"title": (scenes[min(2, len(scenes) - 1)].get("on_screen_text") if scenes else None) or "Automated System", "hook": (scenes[min(2, len(scenes) - 1)].get("spoken") if scenes else ""), "scenes": scenes[1:]},
-        {"title": 'Save & Comment "WEB"', "hook": "DM or Comment WEB for your custom Web App blueprint.", "scenes": scenes[-1:]},
+        (
+            "01 / START HERE",
+            title,
+            hook,
+            [
+                (scenes[0].get("card_title") if scenes else None) or "Core Concept & Market Use-Case",
+                (scenes[1].get("card_title") if len(scenes) > 1 else None) or "Architecture & Setup",
+                "Swipe -> Full Step-by-Step Breakdown",
+            ],
+        ),
+        (
+            (scenes[0].get("card_badge") if scenes else None) or "02 / CORE SETUP",
+            (scenes[0].get("on_screen_text") if scenes else None) or "Install & Configure",
+            (scenes[0].get("spoken") if scenes else hook),
+            [
+                (scenes[0].get("card_title") if scenes else None) or "Step 1: Project Initialization",
+                (scenes[0].get("card_metric") if scenes else None) or "Fast & Production Ready",
+            ],
+        ),
+        (
+            (scenes[min(2, len(scenes) - 1)].get("card_badge") if scenes else None) or "03 / EXECUTION",
+            (scenes[min(2, len(scenes) - 1)].get("on_screen_text") if scenes else None) or "How It Works Live",
+            (scenes[min(2, len(scenes) - 1)].get("spoken") if scenes else "Automate the workflow cleanly."),
+            [s.get("card_title") or s.get("on_screen_text") or "Key Step" for s in scenes[1:4]] or ["API & Logic Integration", "Automated Pipeline Run"],
+        ),
+        (
+            "04 / SAVE & APPLY",
+            "Save This Guide & Try Today",
+            (scenes[-1].get("spoken") if scenes else "Save this carousel and comment your questions below!"),
+            [
+                "Bookmark (Save) for your next project",
+                (scenes[-1].get("card_metric") if scenes else None) or "Follow @piyushshri253 for daily builds",
+            ],
+        ),
     ]
-    for idx, spec in enumerate(slide_specs, start=1):
+    total = len(slide_specs)
+    for idx, (badge, s_title, s_body, s_nodes) in enumerate(slide_specs, start=1):
         p = out_dir / f"{base_name}_slide_{idx}.png"
-        res = generate_cover_image(spec, p)
-        if res:
-            slides.append(res)
+        slides.append(_render_neon_mindmap_slide(idx, total, badge, s_title, s_body, s_nodes, p))
     return slides
 
 
