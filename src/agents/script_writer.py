@@ -95,7 +95,10 @@ CHOSEN HOOK: {hooks['best_hook']}
 TARGET LANGUAGE: {lang.upper()}
 
 Write a complete 25-35 second Instagram Reel script strictly in {lang.upper()} (4-5 tight scenes) modeled directly on the viral blueprint above.
-CRITICAL: Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene (no generic unrelated industry names!).
+CRITICAL RULES:
+1. Teach practical value (Python, React, JS, Next.js, AI tools, project setup, new market features) — clear step-by-step explanation so viewers learn & Save.
+2. Final scene & caption MUST include a crisp Comment-Keyword DM Trigger (e.g., "Save this & Comment 'PROMPT' / 'CODE' / 'SETUP' for the full guide!") to boost comment velocity + Meera auto-DM loop.
+3. Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene.
 Return JSON with keys:
 - "title": string
 - "duration_seconds": integer (25-35)

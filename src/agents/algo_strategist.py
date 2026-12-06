@@ -66,7 +66,7 @@ def compute_algo_strategy() -> dict[str, Any]:
         PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
         return plan
 
-    prompt = f"""You are the Instagram Algorithm & Growth Strategist for @piyushshri253 (Custom Web Apps & SaaS Agency targeting Indian & global business owners).
+    prompt = f"""You are the Instagram Algorithm & Growth Strategist for @piyushshri253 (Python, React, JS, AI Tools & Custom Web Apps creator targeting developers, founders & tech learners).
 
 REAL ACCOUNT DATA:
 - Today: {day_name}
@@ -74,10 +74,15 @@ REAL ACCOUNT DATA:
 - Total Posts: {perf['media_count']}
 - Recent Posts Engagement: {perf['recent_posts'][:5]}
 
-Based on Instagram's 2026 algorithm (Reels = non-follower reach & shares; Graphics/Carousels = saves & DM conversions; Indian B2B peak hours), decide today's optimal posting plan.
+INSTAGRAM 2026 GROWTH RULES (MANDATORY):
+1. Enforce an 80% Educational Tutorial/Roadmap (Python, React, JS, Next.js, AI tools, how-to setup) + 20% Agency Proof mix.
+2. NEVER schedule back-to-back burst posts — keep at least a 6-7 hour gap between slots (e.g. 12:30 PM IST Graphic/Carousel + 07:30 PM IST Reel).
+3. Optimize Carousels for Saves & Swipes (seamless Neon Mind-Map guides) and Reels for Watch Time + Comment-Keyword DM triggers ("Comment CODE / PROMPT / SETUP").
+
+Decide today's optimal posting plan.
 Return JSON with keys:
-- "reels_per_day": integer (1 or 2)
-- "graphics_per_day": integer (0 or 1)
+- "reels_per_day": integer (1)
+- "graphics_per_day": integer (1)
 - "slots": list of objects, each with "time" (e.g. "12:30 PM IST"), "type" ("reel" or "graphic"), "reason" (1 short sentence)
 - "algo_notes": 1-2 sentence strategy summary"""
     plan = call_llm_json(prompt, system_role="You are the Instagram Algorithm Strategist Agent.")

@@ -38,14 +38,14 @@ ANGLE: {analysis['viral_angle']}
 FORMAT: {analysis['chosen_format']}
 TARGET LANGUAGE: {lang.upper()}
 
-Write 5 scroll-stopping 0-3 second Instagram Reel hooks strictly in {lang.upper()}, using 5 DIFFERENT angles:
-1. Contrarian / Myth-Buster (e.g. why generic websites fail to convert leads)
-2. Real AI Trend / Tool Breakdown (what's viral in AI right now for businesses)
-3. Specific Niche Case Study (e.g. Clinic, Real Estate, D2C, Coaching)
-4. Financial / Time Loss Callout (specific revenue or hours lost without automation)
-5. Behind-the-Scenes Build ("Dekho 48 ghante mein yeh AI system kaise bana...")
+Write 5 scroll-stopping 0-3 second Instagram Reel hooks strictly in {lang.upper()}, using 5 DIFFERENT high-reach educational angles:
+1. Practical How-To / Prompt Hack ("How to do [Skill] using [AI/Python/React] — BEST setup/prompt!")
+2. New Market AI / GitHub Feature Reveal ("Developers/Founders miss kar rahe hain yeh naya [Tool/Framework] update...")
+3. Step-by-Step Roadmap / Setup Guide ("[Tech Stack] sikhne ya install karne ka sabse fast 3-step roadmap")
+4. Common Dev/Builder Mistake ("90% log [React/Python/AI Agent] build karte waqt yeh galti karte hain...")
+5. Live System Build ("Dekho sirf 1 workflow se yeh full [App/Agent] kaise kaam karta hai...")
 
-CRITICAL: NEVER use cliché hooks like "Agar aapka business abhi bhi Excel par chal raha hai". Make the hook fresh and punchy!
+CRITICAL: NEVER use cliché hooks about Excel, WhatsApp, or generic templates. Make the hook educational, practical, and share/save-worthy!
 Then pick the single strongest hook.
 Return JSON with keys:
 - "candidates": list of 5 strings
