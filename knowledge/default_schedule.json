@@ -1,17 +1,22 @@
 {
-  "reels_per_day": 1,
+  "reels_per_day": 2,
   "graphics_per_day": 1,
   "slots": [
     {
-      "time": "12:30 PM IST",
+      "time": "09:00 AM IST",
       "type": "graphic",
-      "reason": "Lunch-hour Indian developer & founder scroll window — Neon Mind-Map Carousel maximizes Saves & Swipes."
+      "reason": "Morning 9 AM Neon Mind-Map Carousel to catch morning tech & student traffic for high Saves."
+    },
+    {
+      "time": "01:50 PM IST",
+      "type": "reel",
+      "reason": "Afternoon 1:50 PM post-lunch Reel targeting developers & founders for Explore reach and Comment-DM triggers."
     },
     {
       "time": "08:00 PM IST",
       "type": "reel",
-      "reason": "Prime-time 8 PM IST evening peak — Viral How-To Reel maximizes non-follower Explore reach & Comment-DM triggers."
+      "reason": "Prime-time 8 PM evening Reel for maximum non-follower views, shares & follower conversions."
     }
   ],
-  "algo_notes": "Auto-tuned 2026 Growth Plan: 7.5h anti-spam spacing (12:30 PM Carousel + 08:00 PM Reel), 80% Dev/AI education + 20% proof."
+  "algo_notes": "Daily 3-slot IST plan (1 Graphic Carousel + 2 Reels): 09:00 AM Graphic, 01:50 PM Reel, 08:00 PM Reel (spaced 5-6 hours apart)."
 }
