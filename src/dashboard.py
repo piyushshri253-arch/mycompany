@@ -47,6 +47,107 @@ def _move_reel_by_id(reel_id: int, target_dir: Path, new_status: str, edited_hoo
     return True
 
 
+def _load_reels_safe(folder: Path) -> list[dict[str, Any]]:
+    """Load reel JSON files safely so one corrupt file never 502-crashes /api/status."""
+    items: list[dict[str, Any]] = []
+    for p in sorted(folder.glob("reel_*.json")):
+        try:
+            items.append(json.loads(p.read_text(encoding="utf-8")))
+        except Exception:
+            continue
+    return items
+
+
+def _run_slot_and_mark(slot_time: str, today: str, is_gfx: bool) -> None:
+    """Run scheduled pipeline and mark posted_date ONLY when published_ig_id is actually confirmed."""
+    log_path = OUTPUT_DIR / "last_run_log.txt"
+    try:
+        reels = run_pipeline(
+            count=1,
+            with_image=is_gfx,
+            with_carousel=is_gfx,
+            with_mp4=not is_gfx,
+            auto_approve=True,
+        )
+        pub_id = (reels[0] or {}).get("published_ig_id") if reels else None
+        plan = load_latest_plan()
+        if plan:
+            for s in plan.get("slots", []):
+                if s.get("time") == slot_time:
+                    if pub_id:
+                        s["posted_date"] = today
+                        s["published_ig_id"] = pub_id
+                        s.pop("attempt_date", None)
+                        s.pop("attempt_ts", None)
+                    else:
+                        s.pop("attempt_date", None)
+                        s.pop("attempt_ts", None)
+            PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+    except Exception as exc:
+        try:
+            log_path.write_text(f"Scheduled slot {slot_time} error: {exc}\n", encoding="utf-8")
+        except Exception:
+            pass
+        plan = load_latest_plan()
+        if plan:
+            for s in plan.get("slots", []):
+                if s.get("time") == slot_time:
+                    s.pop("attempt_date", None)
+                    s.pop("attempt_ts", None)
+            PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+
+
+def _handle_tick() -> dict[str, Any]:
+    """Process comments/DMs and trigger any due IST schedule slot without prematurely marking posted."""
+    import re as _re
+    import time as _time
+
+    ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+    res: dict[str, Any] = {"ok": True, "ist": ist_now.strftime("%Y-%m-%d %H:%M IST")}
+    if is_instagram_configured():
+        try:
+            c_res = auto_reply_to_leads(dry_run=False)
+            d_res = auto_reply_dms(dry_run=False)
+            res["comments_replied"] = len(c_res)
+            res["dms_replied"] = len(d_res)
+        except Exception as exc:
+            res["reply_err"] = str(exc)
+        plan = load_latest_plan()
+        if plan:
+            today = ist_now.strftime("%Y-%m-%d")
+            now_ts = _time.time()
+            changed = False
+            for slot in plan.get("slots", []):
+                if slot.get("posted_date") == today:
+                    continue
+                if slot.get("attempt_date") == today and (now_ts - float(slot.get("attempt_ts", 0))) < 600:
+                    continue
+                m = _re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", slot.get("time", ""), _re.IGNORECASE)
+                if not m:
+                    continue
+                hh, mm = int(m.group(1)), int(m.group(2))
+                ampm = (m.group(3) or "").upper()
+                if ampm == "PM" and hh < 12:
+                    hh += 12
+                elif ampm == "AM" and hh == 12:
+                    hh = 0
+                diff_min = (ist_now.hour * 60 + ist_now.minute) - (hh * 60 + mm)
+                if 0 <= diff_min <= 45:
+                    is_gfx = slot.get("type") == "graphic"
+                    slot["attempt_date"] = today
+                    slot["attempt_ts"] = now_ts
+                    changed = True
+                    res["triggered_slot"] = slot
+                    threading.Thread(
+                        target=_run_slot_and_mark,
+                        args=(slot.get("time", ""), today, is_gfx),
+                        daemon=True,
+                    ).start()
+            if changed:
+                PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+    return res
+
+
 class DashboardHandler(BaseHTTPRequestHandler):
     """HTTP handler for dashboard UI and agent APIs."""
 
@@ -93,28 +194,28 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/status":
-            pending = [
-                json.loads(p.read_text(encoding="utf-8"))
-                for p in sorted(PENDING_DIR.glob("reel_*.json"))
-            ]
-            approved = [
-                json.loads(p.read_text(encoding="utf-8"))
-                for p in sorted(APPROVED_DIR.glob("reel_*.json"))
-            ]
-            self._send_json({
-                "state": load_state(),
-                "pending": pending,
-                "approved": approved,
-                "approved_count": len(approved),
-                "rejected_count": len(list(REJECTED_DIR.glob("reel_*.json"))),
-                "demo_mode": is_demo_mode(),
-                "model": GEMINI_MODEL,
-                "ig_configured": is_instagram_configured(),
-                "cloudinary_configured": is_cloudinary_configured(),
-                "groq_configured": bool(GROQ_API_KEY),
-                "schedule_plan": load_latest_plan(),
-                "last_run_log": (OUTPUT_DIR / "last_run_log.txt").read_text(encoding="utf-8") if (OUTPUT_DIR / "last_run_log.txt").exists() else "",
-            })
+            try:
+                pending = _load_reels_safe(PENDING_DIR)
+                approved = _load_reels_safe(APPROVED_DIR)
+                last_log = ""
+                if (OUTPUT_DIR / "last_run_log.txt").exists():
+                    last_log = (OUTPUT_DIR / "last_run_log.txt").read_text(encoding="utf-8", errors="ignore")
+                self._send_json({
+                    "state": load_state(),
+                    "pending": pending,
+                    "approved": approved,
+                    "approved_count": len(approved),
+                    "rejected_count": len(list(REJECTED_DIR.glob("reel_*.json"))),
+                    "demo_mode": is_demo_mode(),
+                    "model": GEMINI_MODEL,
+                    "ig_configured": is_instagram_configured(),
+                    "cloudinary_configured": is_cloudinary_configured(),
+                    "groq_configured": bool(GROQ_API_KEY),
+                    "schedule_plan": load_latest_plan(),
+                    "last_run_log": last_log,
+                })
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=500)
             return
 
         if self.path == "/api/signals":
@@ -127,48 +228,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/tick":
-            # Cloud cron endpoint: wake Render, process comments/DMs, and publish due IST slots
-            res: dict[str, Any] = {"ok": True, "ist": datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d %H:%M IST")}
-            if is_instagram_configured():
-                try:
-                    c_res = auto_reply_to_leads(dry_run=False)
-                    d_res = auto_reply_dms(dry_run=False)
-                    res["comments_replied"] = len(c_res)
-                    res["dms_replied"] = len(d_res)
-                except Exception as exc:
-                    res["reply_err"] = str(exc)
-                plan = load_latest_plan()
-                if plan:
-                    now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
-                    today = now.strftime("%Y-%m-%d")
-                    changed = False
-                    for slot in plan.get("slots", []):
-                        if slot.get("posted_date") == today:
-                            continue
-                        import re as _re
-                        m = _re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", slot.get("time", ""), _re.IGNORECASE)
-                        if not m:
-                            continue
-                        hh, mm = int(m.group(1)), int(m.group(2))
-                        ampm = (m.group(3) or "").upper()
-                        if ampm == "PM" and hh < 12:
-                            hh += 12
-                        elif ampm == "AM" and hh == 12:
-                            hh = 0
-                        diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
-                        if 0 <= diff_min <= 45:
-                            is_gfx = slot.get("type") == "graphic"
-                            threading.Thread(
-                                target=run_pipeline,
-                                kwargs={"count": 1, "with_image": is_gfx, "with_carousel": is_gfx, "with_mp4": not is_gfx, "auto_approve": True},
-                                daemon=True,
-                            ).start()
-                            slot["posted_date"] = today
-                            changed = True
-                            res["triggered_slot"] = slot
-                    if changed:
-                        PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
-            self._send_json(res)
+            self._send_json(_handle_tick())
             return
 
         if self.path == "/api/algo-plan":
@@ -278,48 +338,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/tick":
-            # Cloud cron endpoint: wake Render, process comments/DMs, and publish due IST slots
-            res: dict[str, Any] = {"ok": True, "ist": datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d %H:%M IST")}
-            if is_instagram_configured():
-                try:
-                    c_res = auto_reply_to_leads(dry_run=False)
-                    d_res = auto_reply_dms(dry_run=False)
-                    res["comments_replied"] = len(c_res)
-                    res["dms_replied"] = len(d_res)
-                except Exception as exc:
-                    res["reply_err"] = str(exc)
-                plan = load_latest_plan()
-                if plan:
-                    now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
-                    today = now.strftime("%Y-%m-%d")
-                    changed = False
-                    for slot in plan.get("slots", []):
-                        if slot.get("posted_date") == today:
-                            continue
-                        import re as _re
-                        m = _re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", slot.get("time", ""), _re.IGNORECASE)
-                        if not m:
-                            continue
-                        hh, mm = int(m.group(1)), int(m.group(2))
-                        ampm = (m.group(3) or "").upper()
-                        if ampm == "PM" and hh < 12:
-                            hh += 12
-                        elif ampm == "AM" and hh == 12:
-                            hh = 0
-                        diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
-                        if 0 <= diff_min <= 45:
-                            is_gfx = slot.get("type") == "graphic"
-                            threading.Thread(
-                                target=run_pipeline,
-                                kwargs={"count": 1, "with_image": is_gfx, "with_carousel": is_gfx, "with_mp4": not is_gfx, "auto_approve": True},
-                                daemon=True,
-                            ).start()
-                            slot["posted_date"] = today
-                            changed = True
-                            res["triggered_slot"] = slot
-                    if changed:
-                        PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
-            self._send_json(res)
+            self._send_json(_handle_tick())
             return
 
         if self.path == "/api/algo-plan":

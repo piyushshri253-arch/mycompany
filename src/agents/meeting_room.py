@@ -229,8 +229,10 @@ def _collect_live_snapshot() -> dict[str, Any]:
             t_str = s.get("time", "")
             m = re.search(r"(\d{1,2}):(\d{2})\s*(AM|PM)?", t_str, re.IGNORECASE)
             slot_state = "UPCOMING"
-            if s.get("posted_date") == today_str:
-                slot_state = "ALREADY POSTED TODAY"
+            if s.get("posted_date") == today_str and s.get("published_ig_id"):
+                slot_state = f"CONFIRMED POSTED TODAY (IG ID: {s['published_ig_id']})"
+            elif s.get("posted_date") == today_str or s.get("attempt_date") == today_str:
+                slot_state = "ATTEMPTED TODAY (not yet confirmed on IG — check publish_error or retry)"
             elif m:
                 hh, mm = int(m.group(1)), int(m.group(2))
                 ampm = (m.group(3) or "").upper()
