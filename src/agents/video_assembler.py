@@ -80,6 +80,14 @@ DESIGN_THEMES: dict[str, dict[str, Any]] = {
         "cap_fg": (123, 240, 184),
         "studio_stage": True,
     },
+    "ai_character_story": {
+        "style": "ai_character_story",
+        "card_bg": (15, 23, 42, 235),
+        "accent": (34, 211, 238),
+        "text_main": (255, 255, 255),
+        "cap_fg": (52, 211, 153),
+        "studio_stage": True,
+    },
 }
 
 
@@ -412,6 +420,37 @@ def _render_studio_scene_frame(
         draw.rounded_rectangle([cx0 + 44, cy0 + 385, cx1 - 44, cy0 + 520], radius=22, fill=(24, 169, 116, 255))
         draw.text((cx0 + 74, cy0 + 432), f"✓  {metric}", fill=(255, 255, 255, 255), font=f_code)
         draw.text((90, 1745), "@piyushshri253  •  SAVE & FOLLOW", fill=(199, 210, 254, 220), font=f_mono)
+
+    if style_name == "ai_character_story":
+        # Custom AI-generated person/character/scene visual per scene + readable top/bottom scrim & step card
+        from src.agents.media_generator import generate_ai_scene_image
+
+        ai_cache = out_png.parent / f"ai_scene_{scene_idx:02d}.jpg"
+        if not ai_cache.exists():
+            vis_desc = scene.get("visual") or scene.get("broll_query") or title
+            generate_ai_scene_image(vis_desc, ai_cache, seed=100 + scene_idx * 7)
+
+        if ai_cache.exists():
+            bg_img = Image.open(ai_cache).convert("RGBA").resize((1080, 1920), Image.Resampling.BICUBIC)
+            scrim = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+            sd = ImageDraw.Draw(scrim)
+            sd.rectangle([0, 0, 1080, 420], fill=(8, 12, 24, 155))
+            sd.rectangle([0, 1180, 1080, 1920], fill=(8, 12, 24, 195))
+            img = Image.alpha_composite(bg_img, scrim)
+        else:
+            img = Image.new("RGBA", (1080, 1920), (12, 18, 36, 255))
+        draw = ImageDraw.Draw(img)
+
+        draw.rectangle([70, 95, 1010, 107], fill=(255, 255, 255, 65))
+        draw.rectangle([70, 95, int(70 + 940 * max(0.08, progress_ratio)), 107], fill=(52, 211, 153, 255))
+        pill_x = 80 if beat == 0 else 110
+        draw.rounded_rectangle([pill_x, 155, pill_x + 410, 218], radius=24, fill=(34, 211, 238, 240))
+        draw.text((pill_x + 28, 171), badge[:20], fill=(10, 14, 26, 255), font=f_pill)
+        ty = 248
+        for line in textwrap.wrap(title, width=22)[:2]:
+            draw.text((80, ty), line, fill=(255, 255, 255, 255), font=f_hero, stroke_width=4, stroke_fill=(8, 12, 24))
+            ty += 66
+        draw.text((90, 1745), f"@piyushshri253  •  {metric[:24]}", fill=(167, 243, 208, 240), font=f_mono)
 
     # Bottom kinetic rounded pill caption with accent keyword highlight (all 3 styles)
     if caption_chunk:

@@ -100,6 +100,7 @@ Return JSON with keys:
 RECENT_STYLES_FILE = OUTPUT_DIR / "recent_styles.json"
 
 CREATIVE_DIRECTIONS: list[dict[str, str]] = [
+    {"direction": "AI Character & Realistic Scene Story", "theme": "ai_character_story", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
     {"direction": "IDE Code Motion Graphics", "theme": "pycode_ide", "voice": "deep_authority", "vfx": "smooth_blueprint_glide", "sfx": "minimal_pop"},
     {"direction": "HUD Roadmap Progression", "theme": "hud_roadmap", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
     {"direction": "2D Flow-Card & Kinetic Story", "theme": "cream_flow_3d", "voice": "fast_explainer", "vfx": "punch_zoom_shake", "sfx": "pop_whoosh_every_cut"},

@@ -379,6 +379,31 @@ def generate_carousel_images(script: dict[str, Any], out_dir: Path, base_name: s
     return slides
 
 
+def generate_ai_scene_image(visual_prompt: str, out_path: Path, seed: int = 1) -> Path | None:
+    """Generate a custom 9:16 AI person/character/realistic scene image (zero text) for Reel scenes."""
+    import urllib.parse
+    import httpx
+
+    clean_prompt = (
+        f"{visual_prompt.strip()}, 3D stylized tech creator character or cinematic futuristic scene, "
+        "clean dark-indigo & emerald studio lighting, vertical 9:16 composition, ultra clean, no text, no letters, no watermark"
+    )
+    url = (
+        f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt)}"
+        f"?width=720&height=1280&nologo=true&seed={seed}"
+    )
+    try:
+        with httpx.Client(timeout=22.0, follow_redirects=True) as client:
+            resp = client.get(url)
+            if resp.is_success and len(resp.content) > 12_000 and "image" in resp.headers.get("content-type", ""):
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_bytes(resp.content)
+                return out_path
+    except Exception:
+        pass
+    return None
+
+
 def generate_reel_clip(script: dict[str, Any], out_path: Path, duration: int = 8) -> Path | None:
     """Generate a vertical 9:16 B-roll video clip using Gemini Omni 1.2 Flash."""
     if is_demo_mode():
