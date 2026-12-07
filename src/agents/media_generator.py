@@ -12,7 +12,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from src.config import GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_VIDEO_MODEL, OUTPUT_DIR
+from src.config import FAL_KEY, GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_VIDEO_MODEL, OUTPUT_DIR
 from src.llm import is_demo_mode
 
 THEMES_3D = [
@@ -398,6 +398,54 @@ def generate_ai_scene_image(visual_prompt: str, out_path: Path, seed: int = 1) -
                     out_path.parent.mkdir(parents=True, exist_ok=True)
                     out_path.write_bytes(resp.content)
                     return out_path
+        except Exception:
+            continue
+    return None
+
+
+def generate_fal_video_clip(visual_prompt: str, out_mp4: Path) -> Path | None:
+    """Generate a real moving 9:16 AI video clip via Fal.ai (Wan 2.1 / Kling) when FAL_KEY has credits."""
+    if not FAL_KEY:
+        return None
+    import time as _time
+    import httpx
+
+    clean_prompt = f"{' '.join((visual_prompt or '3D tech creator in futuristic AI coding room').split())[:180]}, smooth cinematic motion, vertical 9:16, no text"
+    headers = {"Authorization": f"Key {FAL_KEY}", "Content-Type": "application/json"}
+    endpoints = (
+        ("https://queue.fal.run/fal-ai/wan/v2.1/1.3b/text-to-video", {"prompt": clean_prompt, "aspect_ratio": "9:16"}),
+        ("https://queue.fal.run/fal-ai/ltx-video", {"prompt": clean_prompt}),
+    )
+    for submit_url, payload in endpoints:
+        try:
+            with httpx.Client(timeout=25.0) as client:
+                sub = client.post(submit_url, headers=headers, json=payload)
+                if sub.status_code in (401, 402, 403):
+                    # Out of credits or invalid key — stop cleanly so pipeline falls back without wasting time
+                    return None
+                if not sub.is_success:
+                    continue
+                data = sub.json()
+                status_url = data.get("status_url")
+                resp_url = data.get("response_url")
+                vid_url = (data.get("video") or {}).get("url")
+                if not vid_url and status_url:
+                    for _ in range(28):
+                        _time.sleep(3.0)
+                        st = client.get(status_url, headers=headers)
+                        if st.is_success and st.json().get("status") == "COMPLETED":
+                            res_r = client.get(resp_url or status_url, headers=headers)
+                            if res_r.is_success:
+                                vid_url = (res_r.json().get("video") or {}).get("url")
+                            break
+                        if st.is_success and st.json().get("status") in ("FAILED", "ERROR"):
+                            break
+                if vid_url:
+                    vid_bytes = client.get(vid_url, timeout=30.0).content
+                    if len(vid_bytes) > 50_000:
+                        out_mp4.parent.mkdir(parents=True, exist_ok=True)
+                        out_mp4.write_bytes(vid_bytes)
+                        return out_mp4
         except Exception:
             continue
     return None

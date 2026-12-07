@@ -12,7 +12,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
-from src.config import ELEVENLABS_API_KEY, OUTPUT_DIR
+from src.config import ELEVENLABS_API_KEY, FAL_KEY, OUTPUT_DIR
 
 ELEVENLABS_VOICES = {
     "energetic_creator": "TxGEqnHWrfWFTfGW9XjX",  # Josh (punchy creator)
@@ -729,7 +729,14 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         seg_dur = max(0.8, t1 - t0)
         caption_txt = scene.get("spoken") or scene.get("on_screen_text") or "Custom Web App"
 
-        if is_studio_stage:
+        fal_clip: Path | None = None
+        if FAL_KEY and theme_key in ("ai_character_story", "deep_dive_3d", "night_file_3d"):
+            from src.agents.media_generator import generate_fal_video_clip
+
+            fal_target = work_dir / f"fal_{idx:02d}.mp4"
+            fal_clip = fal_target if fal_target.exists() else generate_fal_video_clip(scene.get("visual") or scene.get("broll_query") or caption_txt, fal_target)
+
+        if is_studio_stage and not fal_clip:
             # Render 2 animated micro-beats per scene so UI/code/flow steps visibly every 1.5-2s
             half_dur = max(0.5, seg_dur / 2.0)
             for beat in (0, 1):
@@ -758,7 +765,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
                     final_segments.append(seg_out)
             continue
 
-        clip_src = _pick_broll_clip(scene.get("broll_query") or scene.get("visual", ""), idx, reel_id, used_clips)
+        clip_src = fal_clip or _pick_broll_clip(scene.get("broll_query") or scene.get("visual", ""), idx, reel_id, used_clips)
         ov_path = work_dir / f"ov_{idx:03d}.png"
         _render_scene_overlay(theme, scene, caption_txt, t1 / total_dur, ov_path, scene_idx=idx)
         if is_cloud_free:
