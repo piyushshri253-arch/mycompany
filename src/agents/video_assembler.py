@@ -56,6 +56,30 @@ DESIGN_THEMES: dict[str, dict[str, Any]] = {
         "text_main": (28, 25, 23),
         "cap_fg": (251, 191, 36),
     },
+    "pycode_ide": {
+        "style": "pycode_ide",
+        "card_bg": (20, 22, 24, 255),
+        "accent": (234, 179, 8),
+        "text_main": (248, 250, 252),
+        "cap_fg": (29, 185, 84),
+        "studio_stage": True,
+    },
+    "hud_roadmap": {
+        "style": "hud_roadmap",
+        "card_bg": (14, 19, 44, 255),
+        "accent": (34, 197, 158),
+        "text_main": (255, 255, 255),
+        "cap_fg": (167, 139, 250),
+        "studio_stage": True,
+    },
+    "cream_flow_3d": {
+        "style": "cream_flow_3d",
+        "card_bg": (245, 239, 224, 255),
+        "accent": (24, 169, 116),
+        "text_main": (22, 26, 36),
+        "cap_fg": (123, 240, 184),
+        "studio_stage": True,
+    },
 }
 
 
@@ -232,6 +256,165 @@ def _draw_stick_figure(draw: ImageDraw.ImageDraw, cx: int, cy: int, color: tuple
         draw.line([(cx, cy - 22), (cx + 32, cy + 4)], fill=color, width=6)
     draw.line([(cx, cy + 28), (cx - 26, cy + 78)], fill=color, width=6)
     draw.line([(cx, cy + 28), (cx + 26, cy + 78)], fill=color, width=6)
+
+
+def _render_studio_scene_frame(
+    theme: dict[str, Any],
+    scene: dict[str, Any],
+    caption_chunk: str,
+    progress_ratio: float,
+    out_png: Path,
+    scene_idx: int = 0,
+    total_scenes: int = 4,
+    beat: int = 0,
+) -> None:
+    """Render full-canvas 9:16 crisp Motion-Graphics Stage (IDE / HUD Roadmap / Cream Flow)."""
+    style_name = theme.get("style", "pycode_ide")
+    badge = (scene.get("card_badge") or f"STEP {scene_idx + 1}").upper()[:24]
+    title = (scene.get("card_title") or scene.get("on_screen_text") or "AI Workflow")[:44]
+    metric = (scene.get("card_metric") or "Save & Comment CODE")[:34]
+
+    f_mono = _load_font(26, bold=True)
+    f_pill = _load_font(28, bold=True)
+    f_hero = _load_font(56, bold=True)
+    f_code = _load_font(30, bold=True)
+    f_cap = _load_font(54, bold=True)
+
+    if style_name == "pycode_ide":
+        # Dark #0A0D0E subtle warped grid + macOS IDE card + yellow active line box
+        img = Image.new("RGBA", (1080, 1920), (10, 13, 14, 255))
+        draw = ImageDraw.Draw(img)
+        for gx in range(0, 1080, 72):
+            draw.line([(gx, 0), (gx, 1920)], fill=(22, 32, 32, 255), width=2)
+        for gy in range(0, 1920, 72):
+            draw.line([(0, gy), (1080, gy)], fill=(22, 32, 32, 255), width=2)
+
+        # Header badge + topic title
+        draw.rounded_rectangle([90, 190, 460, 248], radius=16, fill=(29, 185, 84, 255))
+        draw.text((120, 204), f"▶  {badge[:18]}", fill=(10, 13, 14, 255), font=f_pill)
+        ty = 285
+        for line in textwrap.wrap(title.upper(), width=20)[:2]:
+            draw.text((90, ty), line, fill=(255, 255, 255, 255), font=f_hero)
+            ty += 68
+
+        # macOS IDE window
+        wx0, wy0, wx1, wy1 = 80, 520, 1000, 1180
+        draw.rounded_rectangle([wx0, wy0, wx1, wy1], radius=28, fill=(20, 22, 24, 255), outline=(52, 60, 68, 255), width=3)
+        draw.rounded_rectangle([wx0, wy0, wx1, wy0 + 74], radius=28, fill=(30, 33, 36, 255))
+        draw.rectangle([wx0, wy0 + 48, wx1, wy0 + 74], fill=(30, 33, 36, 255))
+        for ci, col in enumerate(((239, 68, 68), (234, 179, 8), (34, 197, 94))):
+            draw.ellipse([wx0 + 28 + ci * 30, wy0 + 26, wx0 + 46 + ci * 30, wy0 + 44], fill=(*col, 255))
+        draw.text((wx0 + 135, wy0 + 22), "main.py  •  workflow.ts", fill=(180, 190, 200, 255), font=f_mono)
+        draw.rounded_rectangle([wx1 - 165, wy0 + 14, wx1 - 24, wy0 + 58], radius=18, fill=(29, 185, 84, 255))
+        draw.text((wx1 - 140, wy0 + 20), "▶ Run", fill=(10, 13, 14, 255), font=f_mono)
+
+        # 3 animated step/code lines with active yellow highlight shifting on beat 0 vs beat 1
+        code_lines = [
+            f"1  step = '{badge}'",
+            f"2  build = '{title[:24]}'",
+            f"3  result = '{metric[:22]}'",
+        ]
+        active_idx = min(2, (scene_idx + beat) % 3)
+        for li, cl in enumerate(code_lines):
+            ly = wy0 + 135 + li * 150
+            if li == active_idx:
+                draw.rounded_rectangle([wx0 + 26, ly - 14, wx1 - 26, ly + 86], radius=16, fill=(234, 179, 8, 38), outline=(234, 179, 8, 255), width=4)
+                draw.text((wx0 + 48, ly + 18), cl, fill=(254, 240, 138, 255), font=f_code)
+            else:
+                draw.text((wx0 + 48, ly + 18), cl, fill=(148, 163, 184, 200), font=f_code)
+
+        draw.text((90, 1745), "@piyushshri253  •  DEV & AI GUIDE", fill=(120, 135, 150, 200), font=f_mono)
+
+    elif style_name == "hud_roadmap":
+        # Deep space navy #090C1C + 6-segment HUD progress bar + glowing LEVEL pill + Terminal card
+        img = Image.new("RGBA", (1080, 1920), (9, 12, 28, 255))
+        draw = ImageDraw.Draw(img)
+        draw.text((80, 110), "TECH & AI ROADMAP 2026", fill=(167, 139, 250, 255), font=f_mono)
+        draw.text((760, 110), "@piyushshri253", fill=(148, 163, 184, 220), font=f_mono)
+        segs = max(4, total_scenes)
+        seg_w = int((920 - (segs - 1) * 14) / segs)
+        for si in range(segs):
+            sx = 80 + si * (seg_w + 14)
+            col = (34, 197, 158, 255) if si <= scene_idx else (45, 55, 90, 255)
+            draw.rounded_rectangle([sx, 160, sx + seg_w, 176], radius=8, fill=col)
+
+        # Glowing LEVEL pill + dual-tone title
+        draw.rounded_rectangle([340, 255, 740, 322], radius=30, fill=(34, 197, 158, 45), outline=(34, 197, 158, 255), width=3)
+        lvl_txt = f"LEVEL {scene_idx + 1}  •  {badge[:12]}"
+        draw.text((380, 273), lvl_txt, fill=(110, 231, 183, 255), font=f_pill)
+
+        ty = 370
+        for line in textwrap.wrap(title, width=20)[:2]:
+            draw.text((90, ty), line, fill=(255, 255, 255, 255), font=f_hero)
+            ty += 68
+
+        # Glowing border terminal / workflow card
+        cx0, cy0, cx1, cy1 = 80, 560, 1000, 1180
+        border_col = (167, 139, 250, 255) if beat == 0 else (34, 197, 158, 255)
+        draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=30, fill=(14, 19, 44, 255), outline=border_col, width=4)
+        nodes = [
+            ("init:", title[:26]),
+            ("exec:", (scene.get("on_screen_text") or "Automate Step")[:26]),
+            ("out :", metric[:26]),
+        ]
+        for ni, (tag, val) in enumerate(nodes):
+            ny = cy0 + 95 + ni * 165
+            dot_col = (34, 197, 158, 255) if ni <= (beat + 1) else (100, 116, 139, 255)
+            if ni < 2:
+                draw.line([(cx0 + 78, ny + 26), (cx0 + 78, ny + 185)], fill=(56, 189, 248, 180), width=4)
+            draw.ellipse([cx0 + 58, ny, cx0 + 98, ny + 40], fill=dot_col)
+            draw.rounded_rectangle([cx0 + 130, ny - 18, cx1 - 45, ny + 76], radius=18, fill=(24, 32, 68, 255), outline=dot_col, width=2)
+            draw.text((cx0 + 155, ny + 12), f"{tag} {val}", fill=(241, 245, 249, 255), font=f_code)
+
+    else:
+        # cream_flow_3d: Deep Indigo #1D1E52 studio + warm Cream #F8F2E2 flow card ([Step A] -> [Outcome B])
+        img = Image.new("RGBA", (1080, 1920), (29, 30, 82, 255))
+        draw = ImageDraw.Draw(img)
+        for bx in range(40, 1080, 120):
+            draw.line([(bx, 0), (bx, 1920)], fill=(38, 40, 105, 140), width=6)
+
+        # Progress bar top
+        draw.rectangle([70, 95, 1010, 107], fill=(255, 255, 255, 55))
+        draw.rectangle([70, 95, int(70 + 940 * max(0.08, progress_ratio)), 107], fill=(24, 169, 116, 255))
+
+        # High-contrast cream flow card
+        cx0, cy0, cx1, cy1 = 80, 490, 1000, 1170
+        draw.rounded_rectangle([cx0 + 12, cy0 + 14, cx1 + 12, cy1 + 14], radius=34, fill=(10, 12, 36, 140))
+        draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=34, fill=(248, 242, 226, 255), outline=(24, 169, 116, 255), width=5)
+
+        draw.rounded_rectangle([cx0 + 44, cy0 + 44, cx0 + 430, cy0 + 106], radius=24, fill=(24, 169, 116, 255))
+        draw.text((cx0 + 72, cy0 + 58), badge[:20], fill=(255, 255, 255, 255), font=f_pill)
+
+        # Flow pill boxes [Input/Step] -> [Result]
+        flow_col_1 = (30, 64, 255, 255) if beat == 0 else (24, 169, 116, 255)
+        draw.rounded_rectangle([cx0 + 44, cy0 + 150, cx1 - 44, cy0 + 290], radius=22, fill=(255, 255, 255, 255), outline=flow_col_1, width=4)
+        for li, line in enumerate(textwrap.wrap(title, width=25)[:2]):
+            draw.text((cx0 + 74, cy0 + 174 + li * 48), line, fill=(22, 26, 36, 255), font=f_code)
+
+        draw.text((515, cy0 + 306), "⬇", fill=(30, 64, 255, 255), font=f_hero)
+
+        draw.rounded_rectangle([cx0 + 44, cy0 + 385, cx1 - 44, cy0 + 520], radius=22, fill=(24, 169, 116, 255))
+        draw.text((cx0 + 74, cy0 + 432), f"✓  {metric}", fill=(255, 255, 255, 255), font=f_code)
+        draw.text((90, 1745), "@piyushshri253  •  SAVE & FOLLOW", fill=(199, 210, 254, 220), font=f_mono)
+
+    # Bottom kinetic rounded pill caption with accent keyword highlight (all 3 styles)
+    if caption_chunk:
+        words = caption_chunk.split()
+        # Show first half on beat 0, second half (or full 4-6 words) on beat 1 for snappy readability
+        mid = max(2, len(words) // 2)
+        chunk = " ".join(words[:mid] if (beat == 0 and len(words) > 5) else words[mid:] if (beat == 1 and len(words) > 5) else words)
+        lines = textwrap.wrap(chunk, width=22)[:2]
+        draw.rounded_rectangle([70, 1300, 1010, 1525], radius=28, fill=(14, 18, 32, 235), outline=(*theme["cap_fg"], 240), width=3)
+        cy = 1335
+        for l_idx, cl in enumerate(lines):
+            bb = draw.textbbox((0, 0), cl, font=f_cap)
+            tw = bb[2] - bb[0]
+            tx = (1080 - tw) // 2
+            col = theme["cap_fg"] if l_idx == len(lines) - 1 else (255, 255, 255)
+            draw.text((tx, cy), cl, fill=(*col, 255), font=f_cap)
+            cy += 72
+
+    img.convert("RGB").save(out_png)
 
 
 def _render_scene_overlay(
@@ -412,11 +595,42 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     used_clips: set[Path] = set()
     final_segments: list[Path] = []
 
+    is_studio_stage = bool(theme.get("studio_stage"))
     for idx, (scene, t0, t1) in enumerate(scene_timings):
         seg_dur = max(0.8, t1 - t0)
+        caption_txt = scene.get("spoken") or scene.get("on_screen_text") or "Custom Web App"
+
+        if is_studio_stage:
+            # Render 2 animated micro-beats per scene so UI/code/flow steps visibly every 1.5-2s
+            half_dur = max(0.5, seg_dur / 2.0)
+            for beat in (0, 1):
+                ov_path = work_dir / f"ov_{idx:03d}_b{beat}.png"
+                _render_studio_scene_frame(
+                    theme, scene, caption_txt, t1 / total_dur, ov_path,
+                    scene_idx=idx, total_scenes=len(scene_timings), beat=beat,
+                )
+                if is_cloud_free:
+                    Image.open(ov_path).resize((target_w, target_h), Image.Resampling.BILINEAR).save(ov_path)
+                seg_out = work_dir / f"seg_{idx:02d}_b{beat}.mp4"
+                x264_low_ram = ["-threads", "1", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-x264-params", "rc-lookahead=5:bframes=0", "-crf", "26", "-pix_fmt", "yuv420p", "-an", str(seg_out)]
+                zoom_filter = (
+                    f"scale={target_w}:{target_h}"
+                    if is_cloud_free
+                    else f"scale=1130:2010:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+12*sin(t*1.6)':y='(ih-{target_h})/2+8*cos(t*1.6)'"
+                )
+                cmd_seg = [
+                    ffmpeg, "-y", "-loop", "1", "-i", str(ov_path),
+                    "-t", f"{half_dur:.2f}", "-r", "24" if is_cloud_free else "30",
+                    "-vf", zoom_filter,
+                    *x264_low_ram,
+                ]
+                subprocess.run(cmd_seg, capture_output=True, text=True, timeout=45)
+                if seg_out.exists() and seg_out.stat().st_size > 3000:
+                    final_segments.append(seg_out)
+            continue
+
         clip_src = _pick_broll_clip(scene.get("broll_query") or scene.get("visual", ""), idx, reel_id, used_clips)
         ov_path = work_dir / f"ov_{idx:03d}.png"
-        caption_txt = scene.get("spoken") or scene.get("on_screen_text") or "Custom Web App"
         _render_scene_overlay(theme, scene, caption_txt, t1 / total_dur, ov_path, scene_idx=idx)
         if is_cloud_free:
             im_ov = Image.open(ov_path).resize((target_w, target_h), Image.Resampling.BILINEAR)

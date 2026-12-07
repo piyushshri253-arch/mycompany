@@ -89,5 +89,44 @@
     "voice_effect": "deep_authority",
     "video_effect": "smooth_blueprint_glide",
     "sfx_style": "minimal_pop"
+  },
+  {
+    "url": "https://www.instagram.com/reel/DgXTUiFJgnv/",
+    "creator": "@pycode.hubb",
+    "style": "Dark IDE Code Execution + Yellow Step Highlight (2.1K Likes)",
+    "hook": "Why is [Language/Framework] slower/better than [Alternative]?",
+    "why_viral": "Dark #0A0D0E warped grid + macOS IDE card (main.py + green Run) with line-by-line animated yellow highlight boxes.",
+    "visual_theme": "pycode_ide",
+    "graphics_style": "Dark #0A0D0E grid + macOS IDE card + green Run pill + animated yellow active-line highlight",
+    "editing_pace": "1.2s-1.8s step-by-step code walkthrough",
+    "voice_effect": "deep_authority",
+    "video_effect": "smooth_blueprint_glide",
+    "sfx_style": "minimal_pop"
+  },
+  {
+    "url": "https://www.instagram.com/reel/DgXdogMMvhN/",
+    "creator": "@codetodo.ai",
+    "style": "HUD 6-Segment Progress Roadmap + Glowing Terminal Card",
+    "hook": "[Tech Stack] Roadmap 2026 — Step-by-Step Level 1 to 6!",
+    "why_viral": "Deep space navy #090C1C + top segmented HUD progress bar + glowing LEVEL pill + macOS terminal node graph.",
+    "visual_theme": "hud_roadmap",
+    "graphics_style": "Deep navy HUD 6-step bar + glowing mint/lavender terminal card + Hinglish bottom pill caption",
+    "editing_pace": "1.6s-2.2s level progression cuts",
+    "voice_effect": "energetic_creator",
+    "video_effect": "dynamic_pan_zoom",
+    "sfx_style": "pop_whoosh_every_cut"
+  },
+  {
+    "url": "https://www.instagram.com/reel/DgiTbP9IZ3R/",
+    "creator": "@money.iaoff",
+    "style": "Indigo & Cream Flow-Card Explainers + Kinetic Highlight Captions (23.3K Likes / 4.1K Comments)",
+    "hook": "Best AI / Dev workflow idea in 2026 — step-by-step [A -> B] breakdown",
+    "why_viral": "High-contrast cream #F8F2E2 flow card over deep indigo #1D1E52 + mint-green pill steps + punchy 1-3 word captions.",
+    "visual_theme": "cream_flow_3d",
+    "graphics_style": "Deep indigo studio + cream pill flow card [Step -> Result] + emerald badges",
+    "editing_pace": "1.0s-1.5s snappy flow beats",
+    "voice_effect": "fast_explainer",
+    "video_effect": "punch_zoom_shake",
+    "sfx_style": "pop_whoosh_every_cut"
   }
 ]

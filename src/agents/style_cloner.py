@@ -102,7 +102,7 @@ def get_viral_production_blueprint(
     research: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build a viral Reel production blueprint from live discovered trends OR seed reference styles."""
-    themes = ["deep_dive_3d", "inside_out_blueprint", "night_file_3d", "stick_story", "paper_atlas"]
+    themes = ["pycode_ide", "hud_roadmap", "cream_flow_3d", "deep_dive_3d", "inside_out_blueprint", "night_file_3d", "stick_story", "paper_atlas"]
     voices = ["energetic_creator", "deep_authority", "fast_explainer"]
     vfx_list = ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"]
     sfx_list = ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"]
