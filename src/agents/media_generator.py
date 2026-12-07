@@ -384,23 +384,22 @@ def generate_ai_scene_image(visual_prompt: str, out_path: Path, seed: int = 1) -
     import urllib.parse
     import httpx
 
-    clean_prompt = (
-        f"{visual_prompt.strip()}, 3D stylized tech creator character or cinematic futuristic scene, "
-        "clean dark-indigo & emerald studio lighting, vertical 9:16 composition, ultra clean, no text, no letters, no watermark"
-    )
+    short_vis = " ".join((visual_prompt or "tech developer with AI robot").split())[:105]
+    clean_prompt = f"{short_vis}, 3D vector character dark indigo studio, no text"
     url = (
         f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt)}"
         f"?width=720&height=1280&nologo=true&seed={seed}"
     )
-    try:
-        with httpx.Client(timeout=22.0, follow_redirects=True) as client:
-            resp = client.get(url)
-            if resp.is_success and len(resp.content) > 12_000 and "image" in resp.headers.get("content-type", ""):
-                out_path.parent.mkdir(parents=True, exist_ok=True)
-                out_path.write_bytes(resp.content)
-                return out_path
-    except Exception:
-        pass
+    for _ in range(2):
+        try:
+            with httpx.Client(timeout=30.0, follow_redirects=True) as client:
+                resp = client.get(url)
+                if resp.is_success and len(resp.content) > 12_000 and "image" in resp.headers.get("content-type", ""):
+                    out_path.parent.mkdir(parents=True, exist_ok=True)
+                    out_path.write_bytes(resp.content)
+                    return out_path
+        except Exception:
+            continue
     return None
 
 

@@ -422,7 +422,7 @@ def _render_studio_scene_frame(
         draw.text((90, 1745), "@piyushshri253  •  SAVE & FOLLOW", fill=(199, 210, 254, 220), font=f_mono)
 
     if style_name == "ai_character_story":
-        # Custom AI-generated person/character/scene visual per scene + readable top/bottom scrim & step card
+        # Custom AI-generated person/character/scene visual per scene + Cream Flow Card overlay (zero empty frames!)
         from src.agents.media_generator import generate_ai_scene_image
 
         ai_cache = out_png.parent / f"ai_scene_{scene_idx:02d}.jpg"
@@ -434,22 +434,41 @@ def _render_studio_scene_frame(
             bg_img = Image.open(ai_cache).convert("RGBA").resize((1080, 1920), Image.Resampling.BICUBIC)
             scrim = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
             sd = ImageDraw.Draw(scrim)
-            sd.rectangle([0, 0, 1080, 420], fill=(8, 12, 24, 155))
-            sd.rectangle([0, 1180, 1080, 1920], fill=(8, 12, 24, 195))
+            sd.rectangle([0, 0, 1080, 390], fill=(8, 12, 24, 165))
+            sd.rectangle([0, 920, 1080, 1920], fill=(8, 12, 24, 185))
             img = Image.alpha_composite(bg_img, scrim)
         else:
-            img = Image.new("RGBA", (1080, 1920), (12, 18, 36, 255))
+            img = Image.new("RGBA", (1080, 1920), (29, 30, 82, 255))
+            dd = ImageDraw.Draw(img)
+            for bx in range(40, 1080, 120):
+                dd.line([(bx, 0), (bx, 1920)], fill=(38, 40, 105, 140), width=6)
+            # Cute mint AI robot mascot fallback so middle is ALWAYS visually rich
+            dd.rounded_rectangle([420, 420, 660, 620], radius=36, fill=(240, 253, 250, 255), outline=(46, 209, 138, 255), width=6)
+            dd.ellipse([475, 485, 515, 525], fill=(24, 169, 116, 255))
+            dd.ellipse([565, 485, 605, 525], fill=(24, 169, 116, 255))
+            dd.rounded_rectangle([490, 555, 590, 575], radius=8, fill=(24, 169, 116, 255))
         draw = ImageDraw.Draw(img)
 
         draw.rectangle([70, 95, 1010, 107], fill=(255, 255, 255, 65))
         draw.rectangle([70, 95, int(70 + 940 * max(0.08, progress_ratio)), 107], fill=(52, 211, 153, 255))
-        pill_x = 80 if beat == 0 else 110
-        draw.rounded_rectangle([pill_x, 155, pill_x + 410, 218], radius=24, fill=(34, 211, 238, 240))
-        draw.text((pill_x + 28, 171), badge[:20], fill=(10, 14, 26, 255), font=f_pill)
-        ty = 248
+        pill_x = 80 if beat == 0 else 104
+        draw.rounded_rectangle([pill_x, 150, pill_x + 410, 214], radius=24, fill=(34, 211, 238, 245))
+        draw.text((pill_x + 28, 166), badge[:20], fill=(10, 14, 26, 255), font=f_pill)
+        ty = 238
         for line in textwrap.wrap(title, width=22)[:2]:
             draw.text((80, ty), line, fill=(255, 255, 255, 255), font=f_hero, stroke_width=4, stroke_fill=(8, 12, 24))
-            ty += 66
+            ty += 64
+
+        # Floating Cream Flow Card in center-lower hero zone (like @money.iaoff)
+        fx0, fy0, fx1, fy1 = 95, 860, 985, 1215
+        draw.rounded_rectangle([fx0, fy0, fx1, fy1], radius=28, fill=(248, 242, 226, 245), outline=(24, 169, 116, 255), width=4)
+        step_col = (30, 64, 255, 255) if beat == 0 else (24, 169, 116, 255)
+        draw.rounded_rectangle([fx0 + 34, fy0 + 28, fx1 - 34, fy0 + 145], radius=18, fill=(255, 255, 255, 255), outline=step_col, width=3)
+        for li, ln in enumerate(textwrap.wrap(title, width=26)[:2]):
+            draw.text((fx0 + 58, fy0 + 44 + li * 42), ln, fill=(22, 26, 36, 255), font=f_code)
+        draw.text((518, fy0 + 152), "⬇", fill=(30, 64, 255, 255), font=f_hero)
+        draw.rounded_rectangle([fx0 + 34, fy0 + 225, fx1 - 34, fy0 + 322], radius=18, fill=(24, 169, 116, 255))
+        draw.text((fx0 + 58, fy0 + 255), f"✓  {metric[:26]}", fill=(255, 255, 255, 255), font=f_code)
         draw.text((90, 1745), f"@piyushshri253  •  {metric[:24]}", fill=(167, 243, 208, 240), font=f_mono)
 
     # Bottom kinetic rounded pill caption with accent keyword highlight (all 3 styles)
@@ -606,21 +625,37 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     theme_key = requested_theme if requested_theme in DESIGN_THEMES else theme_names[reel_id % len(theme_names)]
     theme = DESIGN_THEMES[theme_key]
 
-    # 1. Generate per-scene TTS audio in parallel so voice generation finishes in ~2-3s
-    from concurrent.futures import ThreadPoolExecutor
-
+    # 1. Generate per-scene TTS audio cleanly in a single async loop (prevents multi-thread asyncio collisions)
     voice_effect = script.get("voice_effect", "energetic_creator")
     video_effect = script.get("video_effect", "dynamic_pan_zoom")
     sfx_style = script.get("sfx_style", "pop_whoosh_every_cut")
 
-    def _gen_one(idx_sc: tuple[int, dict[str, Any]]) -> tuple[int, dict[str, Any], Path, float]:
-        idx, sc = idx_sc
-        s_mp3 = work_dir / f"voice_{idx:02d}.mp3"
-        d = _generate_scene_audio(sc.get("spoken", ""), s_mp3, language=lang, voice_effect=voice_effect)
-        return idx, sc, s_mp3, d
+    async def _gen_all_audio() -> list[tuple[int, dict[str, Any], Path, float]]:
+        import edge_tts
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        audio_results = list(pool.map(_gen_one, enumerate(scenes)))
+        voice_name = VOICE_BY_LANG.get(lang.lower(), "en-IN-PrabhatNeural")
+        rate, pitch = VOICE_EFFECT_PRESETS.get(voice_effect, ("+14%", "+4Hz"))
+        out_rows: list[tuple[int, dict[str, Any], Path, float]] = []
+        for idx, sc in enumerate(scenes):
+            s_mp3 = work_dir / f"voice_{idx:02d}.mp3"
+            txt = (sc.get("spoken") or "").strip()
+            dur = 0.0
+            if txt:
+                for v_try in (voice_name, "en-IN-PrabhatNeural"):
+                    try:
+                        await edge_tts.Communicate(txt, voice=v_try, rate=rate, pitch=pitch).save(str(s_mp3))
+                        if s_mp3.exists() and s_mp3.stat().st_size > 500:
+                            dur = _probe_duration(s_mp3, default=4.5)
+                            break
+                    except Exception:
+                        continue
+            out_rows.append((idx, sc, s_mp3, dur))
+        return out_rows
+
+    try:
+        audio_results = asyncio.run(_gen_all_audio())
+    except Exception:
+        audio_results = [(idx, sc, work_dir / f"voice_{idx:02d}.mp3", _generate_scene_audio(sc.get("spoken", ""), work_dir / f"voice_{idx:02d}.mp3", language=lang, voice_effect=voice_effect)) for idx, sc in enumerate(scenes)]
 
     scene_timings: list[tuple[dict[str, Any], float, float]] = []
     voice_parts: list[Path] = []
