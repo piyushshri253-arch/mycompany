@@ -225,12 +225,13 @@ def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[P
     return None
 
 
-def _ensure_sfx_files(ffmpeg: str) -> tuple[Path | None, Path | None]:
-    """Generate crisp cached studio transition SFX (pop chime + whoosh) via ffmpeg."""
+def _ensure_sfx_files(ffmpeg: str) -> tuple[Path | None, Path | None, Path | None]:
+    """Generate crisp cached studio transition SFX (pop, whoosh) + subtle ambient background beat via ffmpeg."""
     sfx_dir = OUTPUT_DIR / "sfx"
     sfx_dir.mkdir(parents=True, exist_ok=True)
     pop_wav = sfx_dir / "pop.wav"
     whoosh_wav = sfx_dir / "whoosh.wav"
+    bg_wav = sfx_dir / "bg_beat.wav"
     if not pop_wav.exists():
         subprocess.run(
             [ffmpeg, "-y", "-f", "lavfi", "-i", "sine=frequency=920:duration=0.14", "-af", "afade=t=in:d=0.01,afade=t=out:st=0.05:d=0.09,volume=0.35", str(pop_wav)],
@@ -241,7 +242,22 @@ def _ensure_sfx_files(ffmpeg: str) -> tuple[Path | None, Path | None]:
             [ffmpeg, "-y", "-f", "lavfi", "-i", "anoisesrc=color=pink:duration=0.32", "-af", "bandpass=f=900:width_type=h:width=600,afade=t=in:d=0.08,afade=t=out:st=0.16:d=0.16,volume=0.30", str(whoosh_wav)],
             capture_output=True, timeout=10,
         )
-    return (pop_wav if pop_wav.exists() else None), (whoosh_wav if whoosh_wav.exists() else None)
+    if not bg_wav.exists():
+        # Warm subtle ambient synth pulse bed (loopable 8s) to sit cleanly under voiceover
+        subprocess.run(
+            [
+                ffmpeg, "-y", "-f", "lavfi", "-i", "sine=frequency=110:duration=8",
+                "-f", "lavfi", "-i", "sine=frequency=165:duration=8",
+                "-filter_complex", "[0:a][1:a]amix=inputs=2:duration=shortest,lowpass=f=420,tremolo=f=2.0:d=0.35,volume=0.12[a]",
+                "-map", "[a]", str(bg_wav),
+            ],
+            capture_output=True, timeout=12,
+        )
+    return (
+        pop_wav if pop_wav.exists() else None,
+        whoosh_wav if whoosh_wav.exists() else None,
+        bg_wav if bg_wav.exists() else None,
+    )
 
 
 def _draw_stick_figure(draw: ImageDraw.ImageDraw, cx: int, cy: int, color: tuple[int, int, int], happy: bool = True) -> None:
@@ -676,8 +692,8 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     if not final_segments:
         return None
 
-    # 3. Mix studio broadcast-EQ voiceover + transition SFX (pop + whoosh) on scene cuts
-    pop_wav, whoosh_wav = _ensure_sfx_files(ffmpeg)
+    # 3. Mix studio broadcast-EQ voiceover + subtle ambient music bed + transition SFX on scene cuts
+    pop_wav, whoosh_wav, bg_wav = _ensure_sfx_files(ffmpeg)
     b_list = work_dir / "broll_list.txt"
     b_list.write_text("\n".join(f"file '{p.resolve().as_posix()}'" for p in final_segments), encoding="utf-8")
 
@@ -685,11 +701,14 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     if full_voice.exists() and full_voice.stat().st_size > 500:
         if whoosh_wav and pop_wav and len(scene_timings) > 1:
             cmd.extend(["-i", str(full_voice), "-i", str(pop_wav), "-i", str(whoosh_wav)])
-            # Boost & compress voice + place subtle transition pop/whoosh at scene starts
             a_filters = [
                 "[1:a]acompressor=threshold=-18dB:ratio=3:attack=5:release=50,equalizer=f=120:width_type=h:width=80:g=3,equalizer=f=4500:width_type=h:width=1000:g=2[voice]"
             ]
             mix_labels = ["[voice]"]
+            if bg_wav:
+                cmd.extend(["-stream_loop", "-1", "-i", str(bg_wav)])
+                a_filters.append("[4:a]volume=0.22[bg]")
+                mix_labels.append("[bg]")
             for s_i, (_, t0, _) in enumerate(scene_timings[1:], start=1):
                 if sfx_style == "minimal_pop" and s_i % 2 == 0:
                     continue

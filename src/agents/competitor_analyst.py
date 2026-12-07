@@ -48,17 +48,28 @@ def run_competitor_analyst(
     )
     prompt = f"""{ctx}
 
-SELECTED TOPIC:
-{research['selected_topic']}
-Why viral: {research['why_viral']}
+You are an expert Instagram Reels Trend Researcher & Creative Director.
+SELECTED TOPIC: {research['selected_topic']}
+WHY VIRAL: {research['why_viral']}
 
-REQUIRED FORMAT FOR VARIETY (DO NOT USE GENERIC PROBLEM->DEMO->CTA):
-Use this exact Reel structure: **{forced_format}**
+STEP 2 – 9-POINT VIRAL VIDEO ANALYSIS (do NOT copy — extract creative insights to build an ORIGINAL concept):
+Analyze the winning approach across:
+1. Opening hook (0-3s scroll-stopper)
+2. Animation style & transitions
+3. Motion graphics & VFX
+4. Typography & kinetic text
+5. Camera movement / zooms
+6. Background, colors & lighting
+7. SFX, background music & beat sync
+8. Storytelling, pacing & emotion
+9. Share-worthy ending & CTA
+
+REQUIRED CREATIVE DIRECTION (NEVER repeat the same template): **{forced_format}**
 {lang_rule}
 Return JSON with keys:
 - "chosen_format": string (based on {forced_format})
 - "target_language": "hinglish" | "hindi" | "english"
-- "viral_angle": string
-- "visual_style": string
-- "pacing_notes": string"""
-    return call_llm_json(prompt, system_role="You are the Competitor & Viral Pattern Analyst Agent.")
+- "viral_angle": string (fresh, original storytelling angle)
+- "visual_style": string (colors, motion graphics, camera & typography notes)
+- "pacing_notes": string (0-3s hook, beat sync, SFX & share-worthy CTA)"""
+    return call_llm_json(prompt, system_role="You are the Creative Director & Viral Reel Analyst Agent.")

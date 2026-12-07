@@ -97,44 +97,89 @@ Return JSON with keys:
     return style
 
 
+RECENT_STYLES_FILE = OUTPUT_DIR / "recent_styles.json"
+
+CREATIVE_DIRECTIONS: list[dict[str, str]] = [
+    {"direction": "IDE Code Motion Graphics", "theme": "pycode_ide", "voice": "deep_authority", "vfx": "smooth_blueprint_glide", "sfx": "minimal_pop"},
+    {"direction": "HUD Roadmap Progression", "theme": "hud_roadmap", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
+    {"direction": "2D Flow-Card & Kinetic Story", "theme": "cream_flow_3d", "voice": "fast_explainer", "vfx": "punch_zoom_shake", "sfx": "pop_whoosh_every_cut"},
+    {"direction": "3D Isometric / Perspective Animation", "theme": "deep_dive_3d", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
+    {"direction": "Inside-Out Technical Blueprint", "theme": "inside_out_blueprint", "voice": "deep_authority", "vfx": "smooth_blueprint_glide", "sfx": "minimal_pop"},
+    {"direction": "Cinematic Dark Documentary", "theme": "night_file_3d", "voice": "deep_authority", "vfx": "dynamic_pan_zoom", "sfx": "whoosh_heavy"},
+    {"direction": "Kinetic Stick-Story Explainer", "theme": "stick_story", "voice": "fast_explainer", "vfx": "punch_zoom_shake", "sfx": "pop_whoosh_every_cut"},
+    {"direction": "Minimalist Editorial Atlas", "theme": "paper_atlas", "voice": "energetic_creator", "vfx": "smooth_blueprint_glide", "sfx": "minimal_pop"},
+]
+
+
+def _pick_non_repeating_direction(preferred_theme: str = "", seed: int = 0) -> dict[str, str]:
+    """Ensure consecutive Reels NEVER repeat the same creative direction or visual template."""
+    recent: list[str] = []
+    if RECENT_STYLES_FILE.exists():
+        try:
+            recent = json.loads(RECENT_STYLES_FILE.read_text(encoding="utf-8"))[-3:]
+        except Exception:
+            recent = []
+    fresh = [d for d in CREATIVE_DIRECTIONS if d["theme"] not in recent]
+    pool = fresh or CREATIVE_DIRECTIONS
+    for d in pool:
+        if d["theme"] == preferred_theme:
+            return d
+    return pool[seed % len(pool)]
+
+
+def record_used_style(theme: str) -> None:
+    """Persist used visual theme so the next Reel rotates to a fresh creative direction."""
+    if not theme:
+        return
+    try:
+        items = json.loads(RECENT_STYLES_FILE.read_text(encoding="utf-8")) if RECENT_STYLES_FILE.exists() else []
+    except Exception:
+        items = []
+    items.append(theme)
+    RECENT_STYLES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    RECENT_STYLES_FILE.write_text(json.dumps(items[-10:], indent=2), encoding="utf-8")
+
+
 def get_viral_production_blueprint(
     seed: int = 0,
     research: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Auto-clone the highest-liked/most-viral IG post/reel found in live research, or pick from seed library."""
-    themes = ["pycode_ide", "hud_roadmap", "cream_flow_3d", "deep_dive_3d", "inside_out_blueprint", "night_file_3d", "stick_story", "paper_atlas"]
-    voices = ["energetic_creator", "deep_authority", "fast_explainer"]
-    vfx_list = ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"]
-    sfx_list = ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"]
-
-    # 1. Prioritize real highest-liked live Instagram winners saved by researcher.py
+    """Analyze top viral IG winners (without copying) and select a fresh non-repeating creative direction."""
+    preferred = ""
+    w: dict[str, Any] | None = None
     top_viral_file = OUTPUT_DIR / "top_viral_ig.json"
     if top_viral_file.exists():
         try:
             winners = json.loads(top_viral_file.read_text(encoding="utf-8"))
             if winners:
-                w = winners[seed % min(3, len(winners))]
+                w = winners[seed % min(4, len(winners))]
                 cap_low = (w.get("caption") or "").lower()
                 if any(k in cap_low for k in ("python", "c++", "code", "loop", "function", "bug", "api")):
-                    chosen_theme, chosen_voice, chosen_vfx = "pycode_ide", "deep_authority", "smooth_blueprint_glide"
+                    preferred = "pycode_ide"
                 elif any(k in cap_low for k in ("roadmap", "step-by-step", "beginner", "level", "git", "javascript")):
-                    chosen_theme, chosen_voice, chosen_vfx = "hud_roadmap", "energetic_creator", "dynamic_pan_zoom"
+                    preferred = "hud_roadmap"
                 else:
-                    chosen_theme, chosen_voice, chosen_vfx = "cream_flow_3d", "fast_explainer", "punch_zoom_shake"
-                return {
-                    "creator": f"{w.get('creator', '@viral')} ({w.get('likes', 0):,} likes)",
-                    "style": f"Cloned Top-Liked IG Winner ({w.get('media_type', 'REEL')})",
-                    "hook_pattern": (w.get("caption") or "")[:110],
-                    "why_viral": f"Top-performing live IG post with {w.get('likes', 0):,} likes & {w.get('comments', 0)} comments.",
-                    "visual_theme": chosen_theme,
-                    "graphics_style": f"Modeled after {w.get('creator')} top-liked Motion-Graphics style ({chosen_theme})",
-                    "editing_pace": "1.2s-1.8s fast micro-beat transitions",
-                    "voice_effect": chosen_voice,
-                    "video_effect": chosen_vfx,
-                    "sfx_style": "pop_whoosh_every_cut",
-                }
+                    preferred = "cream_flow_3d"
         except Exception:
-            pass
+            w = None
+
+    chosen = _pick_non_repeating_direction(preferred_theme=preferred, seed=seed)
+    record_used_style(chosen["theme"])
+
+    if w:
+        return {
+            "creator": f"{w.get('creator', '@viral')} ({w.get('likes', 0):,} likes)",
+            "creative_direction": chosen["direction"],
+            "style": f"{chosen['direction']} (Original Execution — Inspired by {w.get('creator')})",
+            "hook_pattern": (w.get("caption") or "")[:110],
+            "why_viral": f"Original {chosen['direction']} concept inspired by {w.get('likes', 0):,}-like engagement ({w.get('comments', 0)} comments).",
+            "visual_theme": chosen["theme"],
+            "graphics_style": f"Original {chosen['direction']} stage ({chosen['theme']}) — zero template repetition",
+            "editing_pace": "1.2s-1.8s micro-beat transitions synced with voice & ambient beat",
+            "voice_effect": chosen["voice"],
+            "video_effect": chosen["vfx"],
+            "sfx_style": chosen["sfx"],
+        }
 
     # 2. If live research discovered a fresh external trend/creator, model dynamically from it
     src = (research or {}).get("source", "")
