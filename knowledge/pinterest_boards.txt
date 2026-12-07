@@ -1,0 +1,3 @@
+# Add your public Pinterest Board URLs below (one per line), e.g.:
+# https://www.pinterest.com/yourname/3d-tech-icons/
+# Even if empty, the agent automatically searches Pinterest for clean 3D icons & UI assets!

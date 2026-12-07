@@ -12,7 +12,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter
 
-from src.config import FAL_KEY, GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_VIDEO_MODEL, OUTPUT_DIR
+from src.config import APIFY_TOKEN, FAL_KEY, GEMINI_API_KEY, GEMINI_IMAGE_MODEL, GEMINI_VIDEO_MODEL, KNOWLEDGE_DIR, OUTPUT_DIR
 from src.llm import is_demo_mode
 
 THEMES_3D = [
@@ -401,6 +401,77 @@ def generate_ai_scene_image(visual_prompt: str, out_path: Path, seed: int = 1) -
         except Exception:
             continue
     return None
+
+
+def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 4) -> list[Path]:
+    """Fetch clean visual icons/props from configured Pinterest boards or Pinterest search (zero cost)."""
+    import hashlib as _hs
+    import re as _re
+    import urllib.parse
+    import httpx
+
+    cache_dir = OUTPUT_DIR / "pinterest_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    urls_to_fetch: list[str] = []
+
+    # 1. Check any custom user Pinterest board RSS feeds first
+    board_file = KNOWLEDGE_DIR / "pinterest_boards.txt"
+    if board_file.exists():
+        for line in board_file.read_text(encoding="utf-8").splitlines():
+            b = line.strip()
+            if b.startswith("http") and "pinterest." in b:
+                rss_url = b.rstrip("/") + ".rss"
+                try:
+                    r = httpx.get(rss_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=8.0, follow_redirects=True)
+                    if r.is_success:
+                        urls_to_fetch.extend(_re.findall(r"https://i\.pinimg\.com/(?:originals|736x|564x)/[^\"'<\s]+\.(?:jpg|jpeg|png)", r.text)[:limit])
+                except Exception:
+                    pass
+
+    # 2. If APIFY_TOKEN is set, scrape real Pinterest Pins / Boards via Apify
+    if len(urls_to_fetch) < limit and APIFY_TOKEN:
+        board_urls = [
+            ln.strip() for ln in (board_file.read_text(encoding="utf-8").splitlines() if board_file.exists() else [])
+            if ln.strip().startswith("http")
+        ]
+        try:
+            payload: dict[str, Any] = (
+                {"startUrls": [{"url": u} for u in board_urls[:2]], "maxItems": limit}
+                if board_urls
+                else {"queries": [query], "limit": limit}
+            )
+            actor = "epctex~pinterest-scraper" if board_urls else "fatihtahta~pinterest-scraper-search"
+            with httpx.Client(timeout=25.0) as client:
+                ar = client.post(
+                    f"https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items?token={APIFY_TOKEN}&timeout=20",
+                    json=payload,
+                )
+                if ar.is_success:
+                    for item in ar.json():
+                        u = item.get("image") or item.get("imageUrl") or (item.get("images") or {}).get("orig", {}).get("url")
+                        if u and isinstance(u, str):
+                            urls_to_fetch.append(u)
+        except Exception:
+            pass
+
+    saved: list[Path] = []
+    seen = list(dict.fromkeys(urls_to_fetch))
+    with httpx.Client(timeout=10.0, follow_redirects=True) as client:
+        for img_url in seen[: limit * 2]:
+            if len(saved) >= limit:
+                break
+            fname = cache_dir / f"pin_{_hs.md5(img_url.encode()).hexdigest()[:10]}.jpg"
+            if fname.exists() and fname.stat().st_size > 5000:
+                saved.append(fname)
+                continue
+            try:
+                ir = client.get(img_url)
+                if ir.is_success and len(ir.content) > 5000:
+                    fname.write_bytes(ir.content)
+                    saved.append(fname)
+            except Exception:
+                continue
+    return saved
 
 
 def generate_fal_video_clip(visual_prompt: str, out_mp4: Path) -> Path | None:
