@@ -519,11 +519,27 @@ def _render_studio_scene_frame(
             ty += 102
 
         if beat == 1:
-            # Draw clean flat vector Tech Shield / Node badge on right + payoff phrase below
-            ix, iy = 740, 840
-            draw.rounded_rectangle([ix, iy, ix + 210, iy + 210], radius=44, fill=c_next)
-            draw.ellipse([ix + 52, iy + 48, ix + 158, iy + 154], outline=(255, 255, 255, 255), width=8)
-            draw.text((ix + 76, iy + 84), "{ }", fill=(255, 255, 255, 255), font=f_sub)
+            # Use cached Pinterest 3D icon/asset from Piyush's board if available, else flat vector { } badge
+            ix, iy = 720, 825
+            pin_files = sorted(p for p in (OUTPUT_DIR / "pinterest_cache").glob("pin_*.jpg") if p.stat().st_size > 5000)
+            if pin_files:
+                try:
+                    p_img = Image.open(pin_files[scene_idx % len(pin_files)]).convert("RGBA")
+                    sz = min(p_img.width, p_img.height)
+                    p_img = p_img.crop(((p_img.width - sz) // 2, (p_img.height - sz) // 2, (p_img.width + sz) // 2, (p_img.height + sz) // 2)).resize((240, 240), Image.Resampling.BICUBIC)
+                    mask = Image.new("L", (240, 240), 0)
+                    ImageDraw.Draw(mask).rounded_rectangle([0, 0, 240, 240], radius=44, fill=255)
+                    draw.rounded_rectangle([ix - 6, iy - 6, ix + 246, iy + 246], radius=48, outline=c_next, width=6)
+                    img.paste(p_img, (ix, iy), mask)
+                    draw = ImageDraw.Draw(img)
+                except Exception:
+                    draw.rounded_rectangle([ix, iy, ix + 210, iy + 210], radius=44, fill=c_next)
+                    draw.ellipse([ix + 52, iy + 48, ix + 158, iy + 154], outline=(255, 255, 255, 255), width=8)
+                    draw.text((ix + 76, iy + 84), "{ }", fill=(255, 255, 255, 255), font=f_sub)
+            else:
+                draw.rounded_rectangle([ix, iy, ix + 210, iy + 210], radius=44, fill=c_next)
+                draw.ellipse([ix + 52, iy + 48, ix + 158, iy + 154], outline=(255, 255, 255, 255), width=8)
+                draw.text((ix + 76, iy + 84), "{ }", fill=(255, 255, 255, 255), font=f_sub)
 
             py = 960
             for pline in textwrap.wrap(metric, width=18)[:2]:
@@ -747,6 +763,15 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     work_dir = out_mp4.parent / f"_build_{reel_id:03d}"
     work_dir.mkdir(parents=True, exist_ok=True)
     lang = reel_data.get("analysis", {}).get("target_language", "hinglish")
+
+    # Warm Pinterest icon cache once if empty (uses Piyush's configured Pinterest board)
+    pin_cache = OUTPUT_DIR / "pinterest_cache"
+    if not any(pin_cache.glob("pin_*.jpg")):
+        try:
+            from src.agents.media_generator import fetch_pinterest_assets
+            fetch_pinterest_assets(limit=5)
+        except Exception:
+            pass
 
     # Select distinct theme per reel (from script or rotating by reel_id)
     theme_names = list(DESIGN_THEMES.keys())
