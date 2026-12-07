@@ -436,7 +436,7 @@ def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 
         ]
         try:
             payload: dict[str, Any] = (
-                {"startUrls": [{"url": u} for u in board_urls[:2]], "maxItems": limit}
+                {"startUrls": [{"url": u} for u in board_urls[:5]], "maxItems": limit}
                 if board_urls
                 else {"queries": [query], "limit": limit}
             )

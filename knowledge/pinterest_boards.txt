@@ -1,2 +1,4 @@
 # Public Pinterest Board URLs (one per line)
 https://in.pinterest.com/piyushshri253/tech-3d-icons/
+https://in.pinterest.com/piyushshri253/teach-images-video/
+https://in.pinterest.com/piyushshri253/coding-vidoe-and-images/
