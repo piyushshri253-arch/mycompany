@@ -582,7 +582,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     full_voice = work_dir / "voice_full.mp3"
     if voice_parts:
         v_list = work_dir / "voice_list.txt"
-        v_list.write_text("\n".join(f"file '{p.as_posix()}'" for p in voice_parts), encoding="utf-8")
+        v_list.write_text("\n".join(f"file '{p.resolve().as_posix()}'" for p in voice_parts), encoding="utf-8")
         subprocess.run(
             [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(v_list), "-c", "copy", str(full_voice)],
             capture_output=True, text=True, timeout=20,
@@ -679,7 +679,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     # 3. Mix studio broadcast-EQ voiceover + transition SFX (pop + whoosh) on scene cuts
     pop_wav, whoosh_wav = _ensure_sfx_files(ffmpeg)
     b_list = work_dir / "broll_list.txt"
-    b_list.write_text("\n".join(f"file '{p.as_posix()}'" for p in final_segments), encoding="utf-8")
+    b_list.write_text("\n".join(f"file '{p.resolve().as_posix()}'" for p in final_segments), encoding="utf-8")
 
     cmd = [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(b_list)]
     if full_voice.exists() and full_voice.stat().st_size > 500:
