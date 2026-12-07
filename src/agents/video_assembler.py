@@ -94,6 +94,14 @@ DESIGN_THEMES: dict[str, dict[str, Any]] = {
         "cap_fg": (52, 211, 153),
         "studio_stage": True,
     },
+    "graph_kinetic": {
+        "style": "graph_kinetic",
+        "card_bg": (245, 245, 245, 255),
+        "accent": (106, 0, 244),
+        "text_main": (17, 17, 17),
+        "cap_fg": (10, 92, 10),
+        "studio_stage": True,
+    },
 }
 
 
@@ -467,6 +475,75 @@ def _render_studio_scene_frame(
         draw.rounded_rectangle([cx0 + 44, cy0 + 385, cx1 - 44, cy0 + 520], radius=22, fill=(24, 169, 116, 255))
         draw.text((cx0 + 74, cy0 + 432), f"✓  {metric}", fill=(255, 255, 255, 255), font=f_code)
         draw.text((90, 1745), "@piyushshri253  •  SAVE & FOLLOW", fill=(199, 210, 254, 220), font=f_mono)
+
+    if style_name == "graph_kinetic":
+        # Bright off-white engineering graph-paper grid + flat multi-color additive kinetic typography (@codey_bhai style)
+        img = Image.new("RGBA", (1080, 1920), (245, 245, 245, 255))
+        draw = ImageDraw.Draw(img)
+        for gx in range(0, 1080, 48):
+            col_g = (218, 222, 228, 255) if gx % 192 == 0 else (234, 236, 240, 255)
+            draw.line([(gx, 0), (gx, 1920)], fill=col_g, width=2 if gx % 192 == 0 else 1)
+        for gy in range(0, 1920, 48):
+            col_g = (218, 222, 228, 255) if gy % 192 == 0 else (234, 236, 240, 255)
+            draw.line([(0, gy), (1080, gy)], fill=col_g, width=2 if gy % 192 == 0 else 1)
+
+        f_conn = _load_font(46, bold=True)
+        f_big = _load_font(86, bold=True)
+        f_sub = _load_font(56, bold=True)
+        f_tag = _load_font(28, bold=True)
+
+        # Top subtle progress bar + creator handle
+        draw.rectangle([80, 95, 1000, 103], fill=(215, 218, 224, 255))
+        draw.rectangle([80, 95, int(80 + 920 * max(0.08, progress_ratio)), 103], fill=(106, 0, 244, 255))
+        draw.text((80, 128), "@piyushshri253", fill=(122, 122, 122, 255), font=f_tag)
+
+        # Rotating accent colors per scene (Purple, Crimson, Forest Green, Royal Blue)
+        accents = [
+            (106, 0, 244, 255),   # Vivid Purple
+            (168, 0, 56, 255),    # Deep Crimson
+            (10, 92, 10, 255),    # Forest Green
+            (0, 87, 231, 255),    # Royal Blue
+        ]
+        c_main = accents[scene_idx % len(accents)]
+        c_next = accents[(scene_idx + 2) % len(accents)]
+
+        # Beat 0: Connector top-left + bold keyword; Beat 1: Adds crisp vector shield/tech icon + payoff line!
+        connectors = ["Sabse Pehle...", "Fir...", "Uske Baad...", "SAVE KAR LO."]
+        conn_txt = badge if len(badge) < 16 else connectors[scene_idx % len(connectors)]
+        draw.text((88, 360), conn_txt, fill=(122, 122, 122, 255), font=f_conn)
+
+        ty = 470
+        for li, line in enumerate(textwrap.wrap(title, width=14)[:3]):
+            col_l = c_main if li % 2 == 0 else (17, 17, 17, 255)
+            draw.text((88, ty), line, fill=col_l, font=f_big)
+            ty += 102
+
+        if beat == 1:
+            # Draw clean flat vector Tech Shield / Node badge on right + payoff phrase below
+            ix, iy = 740, 840
+            draw.rounded_rectangle([ix, iy, ix + 210, iy + 210], radius=44, fill=c_next)
+            draw.ellipse([ix + 52, iy + 48, ix + 158, iy + 154], outline=(255, 255, 255, 255), width=8)
+            draw.text((ix + 76, iy + 84), "{ }", fill=(255, 255, 255, 255), font=f_sub)
+
+            py = 960
+            for pline in textwrap.wrap(metric, width=18)[:2]:
+                draw.text((88, py), pline, fill=c_next, font=f_sub)
+                py += 70
+
+        # Clean spoken-word caption chunk near bottom (flat dark/accent text on graph grid, no heavy box)
+        if caption_chunk:
+            words = caption_chunk.split()
+            mid = max(2, len(words) // 2)
+            chunk = " ".join(words[:mid] if (beat == 0 and len(words) > 5) else words[mid:] if (beat == 1 and len(words) > 5) else words)
+            cy = 1360
+            for l_idx, cl in enumerate(textwrap.wrap(chunk, width=20)[:2]):
+                bb = draw.textbbox((0, 0), cl, font=f_sub)
+                tx = (1080 - (bb[2] - bb[0])) // 2
+                draw.text((tx, cy), cl, fill=c_main if l_idx == 1 else (17, 17, 17, 255), font=f_sub)
+                cy += 72
+
+        img.convert("RGB").save(out_png)
+        return
 
     if style_name == "ai_character_story":
         # Custom AI-generated person/character/scene visual per scene + Cream Flow Card overlay (zero empty frames!)
