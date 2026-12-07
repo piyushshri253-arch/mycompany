@@ -431,7 +431,10 @@ def _render_studio_scene_frame(
             generate_ai_scene_image(vis_desc, ai_cache, seed=100 + scene_idx * 7)
 
         if ai_cache.exists():
-            bg_img = Image.open(ai_cache).convert("RGBA").resize((1080, 1920), Image.Resampling.BICUBIC)
+            raw_ai = Image.open(ai_cache).convert("RGBA")
+            # Crop out bottom watermark strip cleanly before scaling to 1080x1920
+            raw_ai = raw_ai.crop((0, 0, raw_ai.width, int(raw_ai.height * 0.91)))
+            bg_img = raw_ai.resize((1080, 1920), Image.Resampling.BICUBIC)
             scrim = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
             sd = ImageDraw.Draw(scrim)
             sd.rectangle([0, 0, 1080, 390], fill=(8, 12, 24, 165))
@@ -466,9 +469,11 @@ def _render_studio_scene_frame(
         draw.rounded_rectangle([fx0 + 34, fy0 + 28, fx1 - 34, fy0 + 145], radius=18, fill=(255, 255, 255, 255), outline=step_col, width=3)
         for li, ln in enumerate(textwrap.wrap(title, width=26)[:2]):
             draw.text((fx0 + 58, fy0 + 44 + li * 42), ln, fill=(22, 26, 36, 255), font=f_code)
-        draw.text((518, fy0 + 152), "⬇", fill=(30, 64, 255, 255), font=f_hero)
+        # Crisp vector downward arrow between Step and Outcome (zero tofu font boxes)
+        draw.line([(540, fy0 + 154), (540, fy0 + 204)], fill=(30, 64, 255, 255), width=7)
+        draw.polygon([(522, fy0 + 188), (558, fy0 + 188), (540, fy0 + 214)], fill=(30, 64, 255, 255))
         draw.rounded_rectangle([fx0 + 34, fy0 + 225, fx1 - 34, fy0 + 322], radius=18, fill=(24, 169, 116, 255))
-        draw.text((fx0 + 58, fy0 + 255), f"✓  {metric[:26]}", fill=(255, 255, 255, 255), font=f_code)
+        draw.text((fx0 + 58, fy0 + 255), f"->  {metric[:26]}", fill=(255, 255, 255, 255), font=f_code)
         draw.text((90, 1745), f"@piyushshri253  •  {metric[:24]}", fill=(167, 243, 208, 240), font=f_mono)
 
     # Bottom kinetic rounded pill caption with accent keyword highlight (all 3 styles)
