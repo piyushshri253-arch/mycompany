@@ -394,6 +394,7 @@ def _fetch_apify_instagram_reels() -> list[TrendSignal]:
     tag = _rand.choice(hashtags)
     results: list[TrendSignal] = []
     found_owners: list[str] = []
+    apify_winners: list[dict[str, Any]] = []
     try:
         with httpx.Client(timeout=35.0) as client:
             resp = client.post(
@@ -412,12 +413,24 @@ def _fetch_apify_instagram_reels() -> list[TrendSignal]:
                     if owner != "creator":
                         found_owners.append(owner)
                     if cap:
+                        sig_score = 1500 + (views // 100) + likes + comms * 3
+                        apify_winners.append({
+                            "creator": f"@{owner}",
+                            "views": views,
+                            "likes": likes,
+                            "comments": comms,
+                            "song": song or "Original",
+                            "media_type": "REELS",
+                            "url": item.get("url") or f"https://www.instagram.com/{owner}/",
+                            "caption": cap[:240],
+                            "score": sig_score,
+                        })
                         results.append(
                             TrendSignal(
                                 source=f"IG Viral #{tag} (@{owner})",
                                 title=f"[Views:{views:,} | Song:{song or 'Original'}] {cap[:105]}",
                                 url=item.get("url") or f"https://www.instagram.com/{owner}/",
-                                score=1500 + (views // 100) + likes,
+                                score=sig_score,
                                 comments=comms,
                             )
                         )
@@ -425,6 +438,15 @@ def _fetch_apify_instagram_reels() -> list[TrendSignal]:
         pass
     if found_owners:
         _save_discovered_creators(found_owners)
+    if apify_winners:
+        apify_winners.sort(key=lambda x: x["score"], reverse=True)
+        try:
+            (OUTPUT_DIR / "top_viral_ig.json").write_text(
+                json.dumps(apify_winners[:6], indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
     return results
 
 
@@ -553,7 +575,7 @@ def fetch_live_signals() -> list[TrendSignal]:
         f_dev = pool.submit(_fetch_devto, 8)
         f_r1 = pool.submit(_fetch_reddit, "SaaS", 5)
         try:
-            ig_signals = f_ig.result(timeout=14)
+            ig_signals = f_ig.result(timeout=32 if APIFY_TOKEN else 14)
         except Exception:
             ig_signals = []
         other_signals = []
