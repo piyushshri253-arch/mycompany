@@ -1,5 +1,5 @@
-# Brand Voice (Web App Development Agency)
-- **Language:** Natural Hinglish (business-owner friendly Hindi + clear English terms like Web App, Dashboard, Automation, MVP, ROI).
-- **Tone:** Confident, consultative, trustworthy. Speak to business problems (time waste, manual Excel/WhatsApp chaos, lost leads), NOT just coding jargon.
-- **Pacing:** Crisp 10-12 word sentences. Easy to understand for non-technical founders and business owners.
-- **Goal:** Build trust so business owners DM or comment to hire you for custom Web Applications.
+# Brand Voice & Content Guidelines (@piyushshri253)
+- **Role:** Developer, AI Systems Builder & SaaS Creator teaching practical coding, AI agents, and custom Web Apps.
+- **Languages Allowed:** Hinglish, English, or Hindi (match the Reel's target audience — English/Hinglish both welcome for Python, React, JS, Next.js, and AI Tutorials).
+- **Tone:** Energetic, clear, practical, peer-to-peer ("How-To", roadmaps, live code & AI workflows).
+- **Formatting:** Punchy 0-3s hook, clear 3-4 step breakdown, and a Comment-Keyword CTA (`Comment "SETUP"`, `"CODE"`, `"PROMPT"`, `"ROADMAP"`) + Save prompt.
