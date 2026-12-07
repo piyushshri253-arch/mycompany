@@ -102,6 +102,37 @@
     input.field, select.field { width: 100%; background: #08061a; border: 1px solid var(--border); color: #fff; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; }
     pre.out { background: #08061a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; white-space: pre-wrap; font-family: inherit; font-size: 12.5px; color: var(--lavender); }
     .toast { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--glass); border: 1px solid var(--pink); padding: 10px 18px; border-radius: 999px; font-size: 12px; display: none; }
+
+    /* DeO2nY2AUvc Architectural Frosted-White Reception HUD & Guided Tour */
+    .visit-card {
+      position: fixed; top: 82px; left: 22px; z-index: 35; width: 320px; max-width: calc(100vw - 44px);
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(14px);
+      color: #1e2022; border: 1px solid #e5e7eb; border-radius: 16px;
+      padding: 16px 18px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.09);
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; transition: 0.25s ease;
+    }
+    .visit-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6b7280; margin-bottom: 4px; }
+    .visit-title { font-family: Georgia, 'Times New Roman', serif; font-size: 21px; font-weight: 600; color: #1e2022; margin: 0 0 4px; }
+    .visit-sub { font-size: 12px; color: #6b7280; margin: 0 0 12px; }
+    .visit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 10px; }
+    .visit-opt {
+      background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 10px;
+      font-size: 11.5px; font-weight: 600; color: #1e2022; cursor: pointer; text-align: left;
+      display: flex; justify-content: space-between; align-items: center; transition: 0.15s;
+    }
+    .visit-opt:hover { background: #eef6f5; border-color: #7fa9a3; }
+    .visit-link {
+      display: block; width: 100%; background: transparent; border: none; padding: 4px 2px;
+      font-size: 12px; font-weight: 700; color: #1e2022; cursor: pointer; text-align: left;
+    }
+    .visit-link:hover { color: #2f4f48; }
+    .tour-pill {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%); z-index: 36;
+      background: rgba(255, 255, 255, 0.96); color: #1e2022; border: 1px solid #e5e7eb;
+      border-radius: 999px; padding: 8px 16px; font-size: 12px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+    .tour-pill:hover { background: #f0fdf4; border-color: #7fa9a3; }
   </style>
   <script type="importmap">
     {
@@ -115,6 +146,20 @@
 <body>
   <div id="canvas3d"></div>
   <div id="labels3d"></div>
+
+  <div id="visitCard" class="visit-card">
+    <div id="visitEyebrow" class="visit-eyebrow">WELCOME • PIYUSH AI OFFICE</div>
+    <h3 id="visitTitle" class="visit-title">How can I help you?</h3>
+    <p id="visitSub" class="visit-sub">Welcome in! Make yourself at home.</p>
+    <div class="visit-grid">
+      <button class="visit-opt" onclick="flyTo(-6, 8.5, 4); openDrawer('reels')"><span>🎬 Work Studio</span><span>↗</span></button>
+      <button class="visit-opt" onclick="flyTo(7, 8.5, -4); openDrawer('signals')"><span>🔬 Research Lab</span><span>↗</span></button>
+      <button class="visit-opt" onclick="window.setCeoRoom('meeting')"><span>🏢 Meeting Room</span><span>↗</span></button>
+      <button class="visit-opt" onclick="flyTo(-6, 8.5, 10); openDrawer('sales')"><span>💼 Sales & CRM</span><span>↗</span></button>
+    </div>
+    <button class="visit-link" onclick="window.knockBossCabin()">Meet the boss · knock first ↗</button>
+  </div>
+  <button id="tourBtn" class="tour-pill" onclick="window.toggleOfficeTour()">Skip to reception / Guided Tour ↗</button>
 
   <div class="topbar">
     <div class="brand-pill">
@@ -179,8 +224,8 @@
     // --- 1. Realistic Isometric Cutaway Architectural Office ---
     const container = document.getElementById('canvas3d');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xeaddca);
-    scene.fog = new THREE.FogExp2(0xeaddca, 0.006);
+    scene.background = new THREE.Color(0xf5f5f2);
+    scene.fog = new THREE.FogExp2(0xf5f5f2, 0.005);
 
     const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
     camera.position.set(14, 15.0, 17.5);
@@ -242,10 +287,10 @@
     floorBase.receiveShadow = true;
     scene.add(floorBase);
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xf7f2ea, roughness: 0.75 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x293241, roughness: 0.45 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0xcbe7f5, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.1 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb67b48, roughness: 0.5 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.72 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x222629, roughness: 0.45 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.1 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xd8b78e, roughness: 0.52 });
     const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.55 });
     const doorMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.5 });
 
@@ -556,6 +601,55 @@
       speakerRing.visible = false;
       targetCam = new THREE.Vector3(14, 15.0, 17.5);
       Object.values(agentsByKey).forEach(a => { if (a.key !== hoveredKey) a.labelEl.style.display = 'none'; });
+    };
+
+    let tourActive = false;
+    let tourTimers = [];
+    function setVisitHud(eyebrow, title, sub) {
+      const e = document.getElementById('visitEyebrow');
+      const t = document.getElementById('visitTitle');
+      const s = document.getElementById('visitSub');
+      if (e) e.textContent = eyebrow;
+      if (t) t.textContent = title;
+      if (s) s.textContent = sub;
+    }
+
+    window.knockBossCabin = () => {
+      setVisitHud('YOUR VISIT', 'Boss Cabin', 'Follow Ananya (HR) to CEO Piyush Cabin...');
+      window.setCeoRoom('ceo');
+      const tb = document.getElementById('tourBtn');
+      if (tb) tb.textContent = 'Stop tour ↗';
+      tourActive = true;
+    };
+
+    window.toggleOfficeTour = () => {
+      const tb = document.getElementById('tourBtn');
+      if (tourActive) {
+        tourTimers.forEach(clearTimeout);
+        tourTimers = [];
+        tourActive = false;
+        setVisitHud('RECEPTIONIST', 'How can I help you?', 'Welcome in! Make yourself at home.');
+        if (tb) tb.textContent = 'Skip to reception / Guided Tour ↗';
+        window.flyTo(14, 15.0, 17.5);
+        return;
+      }
+      tourActive = true;
+      if (tb) tb.textContent = 'Stop tour ↗';
+      setVisitHud('WELCOME • PIYUSH AI OFFICE', 'Welcome to the office', 'Walking past Work Studio & Research Lab...');
+      window.flyTo(12, 13.5, 15);
+      tourTimers.push(setTimeout(() => {
+        setVisitHud('RECEPTIONIST', 'How can I help you?', 'Ananya (HR) is ready to route your team...');
+        window.flyTo(0, 9.5, 3);
+      }, 2800));
+      tourTimers.push(setTimeout(() => {
+        setVisitHud('YOUR VISIT', 'Boss Cabin', 'Entering Piyush (CEO) Cabin...');
+        window.setCeoRoom('ceo');
+      }, 5800));
+      tourTimers.push(setTimeout(() => {
+        tourActive = false;
+        if (tb) tb.textContent = 'Skip to reception / Guided Tour ↗';
+        setVisitHud('RECEPTIONIST', 'How can I help you?', 'Welcome in! Make yourself at home.');
+      }, 9500));
     };
 
     window.endMeetingRoom = () => window.resumeWork();
