@@ -406,6 +406,7 @@ def generate_ai_scene_image(visual_prompt: str, out_path: Path, seed: int = 1) -
 def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 4) -> list[Path]:
     """Fetch clean visual icons/props from configured Pinterest boards or Pinterest search (zero cost)."""
     import hashlib as _hs
+    import json as _json
     import re as _re
     import urllib.parse
     import httpx
@@ -461,7 +462,7 @@ def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 
     saved: list[Path] = []
     index_file = cache_dir / "index.json"
     try:
-        pin_index: dict[str, str] = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
+        pin_index: dict[str, str] = _json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
     except Exception:
         pin_index = {}
 
@@ -484,7 +485,7 @@ def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 
             except Exception:
                 continue
     try:
-        index_file.write_text(json.dumps(pin_index, indent=2, ensure_ascii=False), encoding="utf-8")
+        index_file.write_text(_json.dumps(pin_index, indent=2, ensure_ascii=False), encoding="utf-8")
     except Exception:
         pass
     return saved
