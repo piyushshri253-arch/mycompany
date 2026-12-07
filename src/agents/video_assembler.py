@@ -519,12 +519,14 @@ def _render_studio_scene_frame(
             ty += 102
 
         if beat == 1:
-            # Use cached Pinterest 3D icon/asset from Piyush's board if available, else flat vector { } badge
+            # Semantically pick the best Pinterest 3D icon/image matching THIS scene's script & topic
             ix, iy = 720, 825
-            pin_files = sorted(p for p in (OUTPUT_DIR / "pinterest_cache").glob("pin_*.jpg") if p.stat().st_size > 5000)
-            if pin_files:
+            from src.agents.media_generator import pick_best_pinterest_asset
+
+            chosen_pin = pick_best_pinterest_asset(scene)
+            if chosen_pin and chosen_pin.exists():
                 try:
-                    p_img = Image.open(pin_files[scene_idx % len(pin_files)]).convert("RGBA")
+                    p_img = Image.open(chosen_pin).convert("RGBA")
                     sz = min(p_img.width, p_img.height)
                     p_img = p_img.crop(((p_img.width - sz) // 2, (p_img.height - sz) // 2, (p_img.width + sz) // 2, (p_img.height + sz) // 2)).resize((240, 240), Image.Resampling.BICUBIC)
                     mask = Image.new("L", (240, 240), 0)

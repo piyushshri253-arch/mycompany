@@ -412,7 +412,7 @@ def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 
 
     cache_dir = OUTPUT_DIR / "pinterest_cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
-    urls_to_fetch: list[str] = []
+    urls_to_fetch: list[tuple[str, str]] = []
 
     # 1. Check any custom user Pinterest board RSS feeds first
     board_file = KNOWLEDGE_DIR / "pinterest_boards.txt"
@@ -424,11 +424,12 @@ def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 
                 try:
                     r = httpx.get(rss_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=8.0, follow_redirects=True)
                     if r.is_success:
-                        urls_to_fetch.extend(_re.findall(r"https://i\.pinimg\.com/(?:originals|736x|564x)/[^\"'<\s]+\.(?:jpg|jpeg|png)", r.text)[:limit])
+                        for u in _re.findall(r"https://i\.pinimg\.com/(?:originals|736x|564x)/[^\"'<\s]+\.(?:jpg|jpeg|png)", r.text)[:limit]:
+                            urls_to_fetch.append((u, query))
                 except Exception:
                     pass
 
-    # 2. If APIFY_TOKEN is set, scrape real Pinterest Pins / Boards via Apify
+    # 2. If APIFY_TOKEN is set, scrape real Pinterest Pins / Boards via Apify WITH their titles/tags
     if len(urls_to_fetch) < limit and APIFY_TOKEN:
         board_urls = [
             ln.strip() for ln in (board_file.read_text(encoding="utf-8").splitlines() if board_file.exists() else [])
@@ -449,18 +450,29 @@ def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 
                 if ar.is_success:
                     for item in ar.json():
                         u = item.get("image") or item.get("imageUrl") or (item.get("images") or {}).get("orig", {}).get("url")
+                        tags = " ".join(
+                            str(item.get(k) or "") for k in ("title", "grid_title", "description", "seo_title")
+                        ).strip() or query
                         if u and isinstance(u, str):
-                            urls_to_fetch.append(u)
+                            urls_to_fetch.append((u, tags[:180]))
         except Exception:
             pass
 
     saved: list[Path] = []
-    seen = list(dict.fromkeys(urls_to_fetch))
+    index_file = cache_dir / "index.json"
+    try:
+        pin_index: dict[str, str] = json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
+    except Exception:
+        pin_index = {}
+
+    seen_urls: set[str] = set()
     with httpx.Client(timeout=10.0, follow_redirects=True) as client:
-        for img_url in seen[: limit * 2]:
-            if len(saved) >= limit:
-                break
+        for img_url, tags in urls_to_fetch:
+            if img_url in seen_urls or len(saved) >= limit:
+                continue
+            seen_urls.add(img_url)
             fname = cache_dir / f"pin_{_hs.md5(img_url.encode()).hexdigest()[:10]}.jpg"
+            pin_index[fname.name] = tags.lower()
             if fname.exists() and fname.stat().st_size > 5000:
                 saved.append(fname)
                 continue
@@ -471,7 +483,48 @@ def fetch_pinterest_assets(query: str = "3d tech icon minimal ui", limit: int = 
                     saved.append(fname)
             except Exception:
                 continue
+    try:
+        index_file.write_text(json.dumps(pin_index, indent=2, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
     return saved
+
+
+def pick_best_pinterest_asset(scene: dict[str, Any], used: set[Path] | None = None) -> Path | None:
+    """Semantically pick the best Pinterest icon/image matching THIS scene's script & visual cues."""
+    import json as _json
+    import re as _re
+
+    cache_dir = OUTPUT_DIR / "pinterest_cache"
+    pins = sorted(p for p in cache_dir.glob("pin_*.jpg") if p.stat().st_size > 5000)
+    if not pins:
+        return None
+    index_file = cache_dir / "index.json"
+    try:
+        pin_index: dict[str, str] = _json.loads(index_file.read_text(encoding="utf-8")) if index_file.exists() else {}
+    except Exception:
+        pin_index = {}
+
+    scene_text = " ".join(
+        str(scene.get(k) or "") for k in ("card_title", "on_screen_text", "spoken", "visual", "broll_query")
+    ).lower()
+    scene_words = set(_re.findall(r"[a-z0-9]{3,}", scene_text))
+
+    best_p: Path | None = None
+    best_score = -1
+    for p in pins:
+        if used and p in used and len(pins) > len(used):
+            continue
+        tags = pin_index.get(p.name, "")
+        tag_words = set(_re.findall(r"[a-z0-9]{3,}", tags))
+        overlap = len(scene_words & tag_words)
+        if overlap > best_score:
+            best_score = overlap
+            best_p = p
+
+    if best_p and used is not None:
+        used.add(best_p)
+    return best_p
 
 
 def generate_fal_video_clip(visual_prompt: str, out_mp4: Path) -> Path | None:
