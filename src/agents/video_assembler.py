@@ -349,24 +349,27 @@ def _render_studio_scene_frame(
 
         # Header badge + topic title
         draw.rounded_rectangle([90, 190, 460, 248], radius=16, fill=(29, 185, 84, 255))
-        draw.text((120, 204), f"▶  {badge[:18]}", fill=(10, 13, 14, 255), font=f_pill)
+        draw.text((120, 204), f">  {badge[:18]}", fill=(10, 13, 14, 255), font=f_pill)
         ty = 285
         for line in textwrap.wrap(title.upper(), width=20)[:2]:
             draw.text((90, ty), line, fill=(255, 255, 255, 255), font=f_hero)
             ty += 68
 
-        # macOS IDE window
-        wx0, wy0, wx1, wy1 = 80, 520, 1000, 1180
-        draw.rounded_rectangle([wx0, wy0, wx1, wy1], radius=28, fill=(20, 22, 24, 255), outline=(52, 60, 68, 255), width=3)
-        draw.rounded_rectangle([wx0, wy0, wx1, wy0 + 74], radius=28, fill=(30, 33, 36, 255))
-        draw.rectangle([wx0, wy0 + 48, wx1, wy0 + 74], fill=(30, 33, 36, 255))
-        for ci, col in enumerate(((239, 68, 68), (234, 179, 8), (34, 197, 94))):
-            draw.ellipse([wx0 + 28 + ci * 30, wy0 + 26, wx0 + 46 + ci * 30, wy0 + 44], fill=(*col, 255))
-        draw.text((wx0 + 135, wy0 + 22), "main.py  •  workflow.ts", fill=(180, 190, 200, 255), font=f_mono)
-        draw.rounded_rectangle([wx1 - 165, wy0 + 14, wx1 - 24, wy0 + 58], radius=18, fill=(29, 185, 84, 255))
-        draw.text((wx1 - 140, wy0 + 20), "▶ Run", fill=(10, 13, 14, 255), font=f_mono)
+        # 3D Perspective-Tilted macOS IDE window (alternates 3D tilt angle between beat 0 & beat 1)
+        from src.agents.media_generator import _perspective_coeffs
 
-        # 3 animated step/code lines with active yellow highlight shifting on beat 0 vs beat 1
+        cw, ch = 920, 660
+        card = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(card)
+        cd.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=28, fill=(20, 22, 24, 248), outline=(34, 211, 238, 220), width=4)
+        cd.rounded_rectangle([0, 0, cw - 1, 74], radius=28, fill=(30, 33, 36, 255))
+        cd.rectangle([0, 48, cw - 1, 74], fill=(30, 33, 36, 255))
+        for ci, col in enumerate(((239, 68, 68), (234, 179, 8), (34, 197, 94))):
+            cd.ellipse([28 + ci * 30, 26, 46 + ci * 30, 44], fill=(*col, 255))
+        cd.text((135, 22), "main.py  •  workflow.ts", fill=(180, 190, 200, 255), font=f_mono)
+        cd.rounded_rectangle([cw - 165, 14, cw - 24, 58], radius=18, fill=(29, 185, 84, 255))
+        cd.text((cw - 140, 20), "> Run", fill=(10, 13, 14, 255), font=f_mono)
+
         code_lines = [
             f"1  step = '{badge}'",
             f"2  build = '{title[:24]}'",
@@ -374,12 +377,22 @@ def _render_studio_scene_frame(
         ]
         active_idx = min(2, (scene_idx + beat) % 3)
         for li, cl in enumerate(code_lines):
-            ly = wy0 + 135 + li * 150
+            ly = 135 + li * 150
             if li == active_idx:
-                draw.rounded_rectangle([wx0 + 26, ly - 14, wx1 - 26, ly + 86], radius=16, fill=(234, 179, 8, 38), outline=(234, 179, 8, 255), width=4)
-                draw.text((wx0 + 48, ly + 18), cl, fill=(254, 240, 138, 255), font=f_code)
+                cd.rounded_rectangle([26, ly - 14, cw - 26, ly + 86], radius=16, fill=(234, 179, 8, 42), outline=(234, 179, 8, 255), width=4)
+                cd.text((48, ly + 18), cl, fill=(254, 240, 138, 255), font=f_code)
             else:
-                draw.text((wx0 + 48, ly + 18), cl, fill=(148, 163, 184, 200), font=f_code)
+                cd.text((48, ly + 18), cl, fill=(148, 163, 184, 200), font=f_code)
+
+        src_q = [(0.0, 0.0), (float(cw), 0.0), (float(cw), float(ch)), (0.0, float(ch))]
+        dst_q = (
+            [(85.0, 505.0), (995.0, 535.0), (990.0, 1175.0), (90.0, 1145.0)]
+            if (scene_idx + beat) % 2 == 0
+            else [(85.0, 535.0), (995.0, 505.0), (990.0, 1145.0), (90.0, 1175.0)]
+        )
+        warped = card.transform((1080, 1920), Image.Transform.PERSPECTIVE, _perspective_coeffs(src_q, dst_q), resample=Image.Resampling.BICUBIC)
+        img = Image.alpha_composite(img, warped)
+        draw = ImageDraw.Draw(img)
 
         draw.text((90, 1745), "@piyushshri253  •  DEV & AI GUIDE", fill=(120, 135, 150, 200), font=f_mono)
 
@@ -749,17 +762,22 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
                     Image.open(ov_path).resize((target_w, target_h), Image.Resampling.BILINEAR).save(ov_path)
                 seg_out = work_dir / f"seg_{idx:02d}_b{beat}.mp4"
                 x264_low_ram = ["-threads", "1", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-x264-params", "rc-lookahead=5:bframes=0", "-crf", "26", "-pix_fmt", "yuv420p", "-an", str(seg_out)]
+                fps_val = 24 if is_cloud_free else 30
+                frames = max(12, int(half_dur * fps_val))
+                z_expr = "min(zoom+0.0024,1.12)" if beat == 0 else "if(eq(on,1),1.10,max(zoom-0.0020,1.0))"
                 zoom_filter = (
                     f"scale={target_w}:{target_h}"
                     if is_cloud_free
-                    else f"scale=1130:2010:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+12*sin(t*1.6)':y='(ih-{target_h})/2+8*cos(t*1.6)'"
+                    else f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={target_w}x{target_h}:fps={fps_val}"
                 )
                 cmd_seg = [
-                    ffmpeg, "-y", "-loop", "1", "-i", str(ov_path),
-                    "-t", f"{half_dur:.2f}", "-r", "24" if is_cloud_free else "30",
+                    ffmpeg, "-y", "-i", str(ov_path),
+                    "-t", f"{half_dur:.2f}",
                     "-vf", zoom_filter,
                     *x264_low_ram,
                 ]
+                if is_cloud_free:
+                    cmd_seg = [ffmpeg, "-y", "-loop", "1", "-i", str(ov_path), "-t", f"{half_dur:.2f}", "-r", str(fps_val), "-vf", zoom_filter, *x264_low_ram]
                 subprocess.run(cmd_seg, capture_output=True, text=True, timeout=45)
                 if seg_out.exists() and seg_out.stat().st_size > 3000:
                     final_segments.append(seg_out)
