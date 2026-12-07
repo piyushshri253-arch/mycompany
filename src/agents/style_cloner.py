@@ -101,13 +101,42 @@ def get_viral_production_blueprint(
     seed: int = 0,
     research: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Build a viral Reel production blueprint from live discovered trends OR seed reference styles."""
+    """Auto-clone the highest-liked/most-viral IG post/reel found in live research, or pick from seed library."""
     themes = ["pycode_ide", "hud_roadmap", "cream_flow_3d", "deep_dive_3d", "inside_out_blueprint", "night_file_3d", "stick_story", "paper_atlas"]
     voices = ["energetic_creator", "deep_authority", "fast_explainer"]
     vfx_list = ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"]
     sfx_list = ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"]
 
-    # If live research discovered a fresh external trend/creator, model dynamically from it (every odd seed or live IG signal)
+    # 1. Prioritize real highest-liked live Instagram winners saved by researcher.py
+    top_viral_file = OUTPUT_DIR / "top_viral_ig.json"
+    if top_viral_file.exists():
+        try:
+            winners = json.loads(top_viral_file.read_text(encoding="utf-8"))
+            if winners:
+                w = winners[seed % min(3, len(winners))]
+                cap_low = (w.get("caption") or "").lower()
+                if any(k in cap_low for k in ("python", "c++", "code", "loop", "function", "bug", "api")):
+                    chosen_theme, chosen_voice, chosen_vfx = "pycode_ide", "deep_authority", "smooth_blueprint_glide"
+                elif any(k in cap_low for k in ("roadmap", "step-by-step", "beginner", "level", "git", "javascript")):
+                    chosen_theme, chosen_voice, chosen_vfx = "hud_roadmap", "energetic_creator", "dynamic_pan_zoom"
+                else:
+                    chosen_theme, chosen_voice, chosen_vfx = "cream_flow_3d", "fast_explainer", "punch_zoom_shake"
+                return {
+                    "creator": f"{w.get('creator', '@viral')} ({w.get('likes', 0):,} likes)",
+                    "style": f"Cloned Top-Liked IG Winner ({w.get('media_type', 'REEL')})",
+                    "hook_pattern": (w.get("caption") or "")[:110],
+                    "why_viral": f"Top-performing live IG post with {w.get('likes', 0):,} likes & {w.get('comments', 0)} comments.",
+                    "visual_theme": chosen_theme,
+                    "graphics_style": f"Modeled after {w.get('creator')} top-liked Motion-Graphics style ({chosen_theme})",
+                    "editing_pace": "1.2s-1.8s fast micro-beat transitions",
+                    "voice_effect": chosen_voice,
+                    "video_effect": chosen_vfx,
+                    "sfx_style": "pop_whoosh_every_cut",
+                }
+        except Exception:
+            pass
+
+    # 2. If live research discovered a fresh external trend/creator, model dynamically from it
     src = (research or {}).get("source", "")
     if research and (src.startswith("IG ") or seed % 2 == 1):
         return {

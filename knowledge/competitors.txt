@@ -1,5 +1,13 @@
-# Competitor Instagram Handles (one username per line, without @)
+# Competitor & High-Reach Dev/AI Creator Handles (expanded automatically via output/discovered_creators.json)
+pycode.hubb
+codingwithrick
+codetodo.ai
+money.iaoff
+thinkvyasly
+gowsami.dev
+code.clash
 thevibefounder.bharat
-guzatech
 vanshh_ai
 nodzconnected.ai
+theblur.io
+curiosfer

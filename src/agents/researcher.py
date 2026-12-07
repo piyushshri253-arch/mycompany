@@ -454,15 +454,16 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
     handles = list(dict.fromkeys(h for h in handles if h))
     _rand.shuffle(handles)
 
+    top_ig_winners: list[dict[str, Any]] = []
     if IG_ACCESS_TOKEN and IG_USER_ID and handles:
         base = "https://graph.instagram.com/v21.0" if IG_ACCESS_TOKEN.startswith("IG") else "https://graph.facebook.com/v21.0"
         with httpx.Client(timeout=5.0) as client:
-            for handle in handles[:3]:
+            for handle in handles[:6]:
                 try:
                     resp = client.get(
                         f"{base}/{IG_USER_ID}",
                         params={
-                            "fields": f"business_discovery.username({handle}){{username,followers_count,media.limit(3){{caption,like_count,comments_count,permalink,media_type}}}}",
+                            "fields": f"business_discovery.username({handle}){{username,followers_count,media.limit(5){{caption,like_count,comments_count,permalink,media_type}}}}",
                             "access_token": IG_ACCESS_TOKEN,
                         },
                     )
@@ -471,18 +472,41 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
                     bd = resp.json().get("business_discovery", {})
                     for m in bd.get("media", {}).get("data", []):
                         cap = (m.get("caption") or "").replace("\n", " ").strip()
+                        likes = int(m.get("like_count") or 0)
+                        comms = int(m.get("comments_count") or 0)
                         if cap:
+                            sig_score = 1050 + likes + comms * 3
+                            top_ig_winners.append({
+                                "creator": f"@{handle}",
+                                "likes": likes,
+                                "comments": comms,
+                                "media_type": m.get("media_type", "VIDEO"),
+                                "url": m.get("permalink", f"https://www.instagram.com/{handle}/"),
+                                "caption": cap[:240],
+                                "score": sig_score,
+                            })
                             ig_signals.append(
                                 TrendSignal(
-                                    source=f"IG @{handle}",
+                                    source=f"IG @{handle} ({likes} likes)",
                                     title=cap[:140],
                                     url=m.get("permalink", f"https://www.instagram.com/{handle}/"),
-                                    score=1050 + int(m.get("like_count", 0)),
-                                    comments=int(m.get("comments_count", 0)),
+                                    score=sig_score,
+                                    comments=comms,
                                 )
                             )
                 except Exception:
                     continue
+
+    # Save the top highest-liked live IG posts/reels so style_cloner & script_writer clone the real winners
+    if top_ig_winners:
+        top_ig_winners.sort(key=lambda x: x["score"], reverse=True)
+        try:
+            (OUTPUT_DIR / "top_viral_ig.json").write_text(
+                json.dumps(top_ig_winners[:6], indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
 
     # 2. Rotate 3 fresh IG discovery queries every run so trends never repeat
     chosen_queries = _rand.sample(IG_DISCOVERY_QUERIES, min(3, len(IG_DISCOVERY_QUERIES)))
