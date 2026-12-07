@@ -12,7 +12,13 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
-from src.config import OUTPUT_DIR
+from src.config import ELEVENLABS_API_KEY, OUTPUT_DIR
+
+ELEVENLABS_VOICES = {
+    "energetic_creator": "TxGEqnHWrfWFTfGW9XjX",  # Josh (punchy creator)
+    "deep_authority": "pNInz6obpgDQGcFmaJgB",    # Adam (deep authority)
+    "fast_explainer": "ErXwobaYiN019PkySvjV",    # Antoni (crisp fast explainer)
+}
 
 VOICE_BY_LANG = {
     "hindi": "hi-IN-MadhurNeural",
@@ -136,6 +142,34 @@ VOICE_EFFECT_PRESETS: dict[str, tuple[str, str]] = {
     "deep_authority": ("+6%", "-2Hz"),
     "fast_explainer": ("+18%", "+5Hz"),
 }
+
+
+def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "energetic_creator") -> float:
+    """Generate ultra-realistic creator voiceover via ElevenLabs API (Hindi/Hinglish/English)."""
+    if not ELEVENLABS_API_KEY or not text.strip():
+        return 0.0
+    import httpx
+
+    voice_id = ELEVENLABS_VOICES.get(voice_effect, "pNInz6obpgDQGcFmaJgB")
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+    try:
+        with httpx.Client(timeout=20.0) as client:
+            resp = client.post(
+                url,
+                headers={"xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+                json={
+                    "text": text.strip(),
+                    "model_id": "eleven_multilingual_v2",
+                    "voice_settings": {"stability": 0.45, "similarity_boost": 0.78, "style": 0.35, "use_speaker_boost": True},
+                },
+            )
+            if resp.is_success and len(resp.content) > 1000:
+                out_mp3.parent.mkdir(parents=True, exist_ok=True)
+                out_mp3.write_bytes(resp.content)
+                return _probe_duration(out_mp3, default=4.5)
+    except Exception:
+        pass
+    return 0.0
 
 
 def _generate_scene_audio(
@@ -644,8 +678,8 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         for idx, sc in enumerate(scenes):
             s_mp3 = work_dir / f"voice_{idx:02d}.mp3"
             txt = (sc.get("spoken") or "").strip()
-            dur = 0.0
-            if txt:
+            dur = _generate_elevenlabs_tts(txt, s_mp3, voice_effect=voice_effect) if txt else 0.0
+            if dur <= 0.0 and txt:
                 for v_try in (voice_name, "en-IN-PrabhatNeural"):
                     try:
                         await edge_tts.Communicate(txt, voice=v_try, rate=rate, pitch=pitch).save(str(s_mp3))

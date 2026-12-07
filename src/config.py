@@ -32,6 +32,7 @@ CLOUDINARY_UPLOAD_PRESET = os.getenv("CLOUDINARY_UPLOAD_PRESET", "").strip()
 SMTP_EMAIL = os.getenv("SMTP_EMAIL", "piyushshri253@gmail.com").strip()
 SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").strip()
 APIFY_TOKEN = os.getenv("APIFY_TOKEN", "").strip()
+ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "").strip()
 FORCE_DEMO_MODE = os.getenv("DEMO_MODE", "0").strip() == "1"
 
 for directory in (OUTPUT_DIR, PENDING_DIR, APPROVED_DIR, REJECTED_DIR):
