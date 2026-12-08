@@ -967,7 +967,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         caption_txt = scene.get("spoken") or scene.get("on_screen_text") or "Custom Web App"
 
         fal_clip: Path | None = None
-        if FAL_KEY and theme_key == "ai_character_story":
+        if FAL_KEY:
             from src.agents.media_generator import generate_fal_video_clip
 
             fal_target = work_dir / f"fal_{idx:02d}.mp4"
