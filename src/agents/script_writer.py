@@ -94,15 +94,16 @@ VISUAL STYLE: {analysis['visual_style']}
 CHOSEN HOOK: {hooks['best_hook']}
 TARGET LANGUAGE: {lang.upper()}
 
-Write a complete 25-35 second Instagram Reel script strictly in {lang.upper()} (4-5 tight scenes) modeled directly on the viral blueprint above.
-CRITICAL RULES:
-1. Teach practical value (Python, React, JS, Next.js, AI tools, project setup, new market features) — clear step-by-step explanation so viewers learn & Save.
-2. Final scene & caption MUST include a crisp Comment-Keyword DM Trigger (e.g., "Save this & Comment 'PROMPT' / 'CODE' / 'SETUP' for the full guide!") to boost comment velocity + Meera auto-DM loop.
-3. Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene.
+Write a complete 25-35 second Instagram Reel & YouTube Short script strictly in {lang.upper()} (4-5 tight scenes) modeled directly on the viral blueprint above.
+CRITICAL RULES (2026->2027 FOLLOWER + CLIENT GROWTH):
+1. ZERO FLUFF — teach concrete, actionable 2027 engineering value (exact Python/JS/React code pattern, mistake vs fix, Cloud/Server/DB architecture, or real AI workflow) so developers MUST Save & Follow.
+2. CLIENT PROOF — if the topic is one of Piyush's own GitHub builds ('My GitHub Build'), clearly show the real business problem solved, exact tech stack/architecture, and live outcome so business owners DM to hire.
+3. Final scene & caption MUST include a crisp CTA: use "Save this & Comment 'CODE' or 'ROADMAP'" for tutorials/roadmaps, OR "Need a custom AI/Web system like this? DM 'BUILD'!" for GitHub project showcases.
+4. Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene.
 Return JSON with keys:
 - "title": string
 - "duration_seconds": integer (25-35)
-- "visual_theme": "{blueprint['visual_theme']}" (or one of ["deep_dive_3d", "night_file_3d", "inside_out_blueprint", "stick_story", "paper_atlas"])
+- "visual_theme": "{blueprint['visual_theme']}" (or one of ["graph_kinetic", "pycode_ide", "hud_roadmap", "cream_flow_3d", "deep_dive_3d", "inside_out_blueprint"])
 - "voice_effect": "{blueprint['voice_effect']}" (one of ["energetic_creator", "deep_authority", "fast_explainer"])
 - "video_effect": "{blueprint['video_effect']}" (one of ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"])
 - "sfx_style": "{blueprint['sfx_style']}" (one of ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"])
