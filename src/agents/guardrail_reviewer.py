@@ -33,14 +33,15 @@ Hook: {script.get('hook')}
 Scenes: {script.get('scenes')}
 Caption: {script.get('caption')}
 
-Audit this script strictly against RULES, APPROVALS, and the 6-Point Quality Check:
-1. Scene sequence & 30s pacing match viral reference rhythm.
-2. Non-technical viewer immediately understands what was built (Input -> Output / Before vs After).
-3. Final reveal & CTA are crisp and non-repetitive.
-4. Zero unverified/unbuilt feature claims or copied creator branding.
+Audit this script strictly against RULES, APPROVALS, and QUALITY CONTROL:
+1. Originality & Storytelling: Score 1-10 (`originality_score`, `storytelling_score`). MUST be >= 8 on BOTH; reject repetitive hooks/openings/walk-scenes!
+2. 10-second 3-scene pacing (`0-3s`, `3-7s`, `7-10s`) with clear beginning, escalation, and twist/payoff.
+3. Non-technical viewer immediately understands what happens; zero fake/unbuilt claims or copied branding.
 Return JSON with keys:
 - "score": integer 1-10
-- "passed": boolean (false if score < 7 or any risky/unverified claim exists)
+- "originality_score": integer 1-10
+- "storytelling_score": integer 1-10
+- "passed": boolean (false if score < 8 or originality_score < 8 or storytelling_score < 8 or any risky/unverified claim exists)
 - "flags": list of strings (empty if none)
 - "reviewer_notes": string"""
     try:
