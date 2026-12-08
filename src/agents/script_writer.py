@@ -95,15 +95,15 @@ CHOSEN HOOK: {hooks['best_hook']}
 TARGET LANGUAGE: {lang.upper()}
 
 Write a complete 25-35 second Instagram Reel & YouTube Short script strictly in {lang.upper()} (4-5 tight scenes) modeled directly on the viral blueprint above.
-CRITICAL RULES (2026->2027 FOLLOWER + CLIENT GROWTH):
-1. ZERO FLUFF — teach concrete, actionable 2027 engineering value (exact Python/JS/React code pattern, mistake vs fix, Cloud/Server/DB architecture, or real AI workflow) so developers MUST Save & Follow.
-2. CLIENT PROOF — if the topic is one of Piyush's own GitHub builds ('My GitHub Build'), clearly show the real business problem solved, exact tech stack/architecture, and live outcome so business owners DM to hire.
-3. Final scene & caption MUST include a crisp CTA: use "Save this & Comment 'CODE' or 'ROADMAP'" for tutorials/roadmaps, OR "Need a custom AI/Web system like this? DM 'BUILD'!" for GitHub project showcases.
+CRITICAL RULES (2026->2027 FOLLOWER + CLIENT GROWTH — MODELED ON @itsflxkzy 22.9K-COMMENT REEL):
+1. STORY-DRIVEN HOOK: Start with a sharp myth-busting or counter-intuitive truth ("Log sochte hain...", "90% developers ye galti karte hain...") — NEVER start with boring "Step 1 install this".
+2. ZERO FLUFF PROOF: Show concrete Python/JS/React/Cloud/DB commands, exact numbers, or Piyush's real GitHub build ('My GitHub Build') features & live outcome so developers MUST Save & founders DM to hire.
+3. CAPTION STRUCTURE: Put the Comment-Keyword CTA at BOTH the very top AND very bottom of `caption` (e.g. "Comment 'CODE' and I'll send you the full repo/guide.\n\n...\n\nComment 'CODE' below!"), or `DM 'BUILD'` for client showcases.
 4. Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene.
 Return JSON with keys:
 - "title": string
 - "duration_seconds": integer (25-35)
-- "visual_theme": "{blueprint['visual_theme']}" (or one of ["graph_kinetic", "pycode_ide", "hud_roadmap", "cream_flow_3d", "deep_dive_3d", "inside_out_blueprint"])
+- "visual_theme": "{blueprint['visual_theme']}" (or one of ["editorial_code_kit", "graph_kinetic", "pycode_ide", "hud_roadmap", "cream_flow_3d", "deep_dive_3d"])
 - "voice_effect": "{blueprint['voice_effect']}" (one of ["energetic_creator", "deep_authority", "fast_explainer"])
 - "video_effect": "{blueprint['video_effect']}" (one of ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"])
 - "sfx_style": "{blueprint['sfx_style']}" (one of ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"])

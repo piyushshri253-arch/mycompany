@@ -102,6 +102,14 @@ DESIGN_THEMES: dict[str, dict[str, Any]] = {
         "cap_fg": (10, 92, 10),
         "studio_stage": True,
     },
+    "editorial_code_kit": {
+        "style": "editorial_code_kit",
+        "card_bg": (247, 244, 236, 255),
+        "accent": (234, 88, 12),
+        "text_main": (24, 24, 27),
+        "cap_fg": (234, 88, 12),
+        "studio_stage": True,
+    },
 }
 
 
@@ -563,6 +571,85 @@ def _render_studio_scene_frame(
         img.convert("RGB").save(out_png)
         return
 
+    if style_name == "editorial_code_kit":
+        # Modeled on @itsflxkzy (De9nXY4zTP1 - 22.9K comments): warm cream grid, monospace breadcrumb, orange-red accent, tactile terminal + checklist card
+        img = Image.new("RGBA", (1080, 1920), (247, 244, 236, 255))
+        draw = ImageDraw.Draw(img)
+        for gx in range(0, 1080, 54):
+            draw.line([(gx, 0), (gx, 1920)], fill=(228, 224, 214, 255), width=2)
+        for gy in range(0, 1920, 54):
+            draw.line([(0, gy), (1080, gy)], fill=(228, 224, 214, 255), width=2)
+
+        orange = (234, 88, 12, 255)
+        ink = (24, 24, 27, 255)
+        muted = (113, 113, 122, 255)
+        f_ed_head = _load_font(62, bold=True)
+        f_ed_sub = _load_font(34, bold=True)
+        f_ed_cap = _load_font(48, bold=True)
+
+        # Top editorial metadata bar
+        draw.text((76, 120), f"// 0{scene_idx + 1}  ·  {badge.lower()}", fill=muted, font=f_mono)
+        draw.text((870, 120), f"0{scene_idx + 1}/0{max(1, total_scenes)}", fill=orange, font=f_mono)
+        draw.line([(76, 168), (1004, 168)], fill=(214, 209, 198, 255), width=2)
+
+        # Bold editorial headline (last word highlighted in orange-red)
+        hy = 215
+        for l_idx, hline in enumerate(textwrap.wrap(title, width=22)[:2]):
+            draw.text((76, hy), hline, fill=orange if l_idx == 1 else ink, font=f_ed_head)
+            hy += 78
+
+        # Centerpiece tactile terminal + 4-step build checklist card
+        cx0, cy0, cx1, cy1 = 76, 440, 1004, 1160
+        draw.rounded_rectangle([cx0 + 10, cy0 + 12, cx1 + 10, cy1 + 12], radius=28, fill=(214, 209, 198, 255))
+        draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=28, fill=(255, 253, 249, 255), outline=ink, width=4)
+
+        # Dark terminal header strip inside card
+        draw.rounded_rectangle([cx0 + 28, cy0 + 28, cx1 - 28, cy0 + 210], radius=18, fill=(20, 22, 26, 255))
+        for di, dcol in enumerate([(239, 68, 68), (245, 158, 11), (34, 197, 94)]):
+            draw.ellipse([cx0 + 52 + di * 28, cy0 + 48, cx0 + 68 + di * 28, cy0 + 64], fill=(*dcol, 255))
+        draw.text((cx0 + 150, cy0 + 44), "piyush@build ~ %", fill=(161, 161, 170, 255), font=f_mono)
+        cmd_txt = (scene.get("on_screen_text") or metric or "run build").strip()[:34]
+        draw.text((cx0 + 54, cy0 + 112), f"> {cmd_txt}", fill=(74, 222, 128, 255) if beat == 1 else (251, 146, 60, 255), font=f_code)
+
+        # 4 animated pipeline checklist rows inside card
+        steps = [
+            f"01  {badge[:20]}",
+            f"02  {(scene.get('broll_query') or 'architecture flow')[:24]}",
+            f"03  {metric[:24]}",
+            "04  Live Code + Deploy Ready",
+        ]
+        sy = cy0 + 250
+        active_row = min(3, scene_idx + (1 if beat == 1 else 0))
+        for r_idx, st_txt in enumerate(steps):
+            done = r_idx < active_row
+            is_cur = r_idx == active_row
+            row_fill = (254, 243, 199, 255) if is_cur else ((236, 253, 245, 255) if done else (244, 244, 245, 255))
+            row_border = orange if is_cur else ((22, 163, 74, 255) if done else (212, 212, 216, 255))
+            draw.rounded_rectangle([cx0 + 28, sy, cx1 - 28, sy + 96], radius=16, fill=row_fill, outline=row_border, width=3)
+            tag_txt = "DONE" if done else ("RUNNING" if is_cur else "WAIT")
+            tag_col = (22, 163, 74, 255) if done else (orange if is_cur else muted)
+            draw.text((cx0 + 54, sy + 28), st_txt, fill=ink, font=f_ed_sub)
+            draw.text((cx1 - 185, sy + 30), tag_txt, fill=tag_col, font=f_mono)
+            sy += 112
+
+        # Bottom-left persistent badge & bottom clean captions
+        draw.rounded_rectangle([76, 1210, 420, 1268], radius=14, fill=ink)
+        draw.text((100, 1223), f"CODE KIT · {metric[:18]}", fill=(255, 253, 249, 255), font=f_mono)
+
+        if caption_chunk:
+            words = caption_chunk.split()
+            mid = max(2, len(words) // 2)
+            chunk = " ".join(words[:mid] if (beat == 0 and len(words) > 5) else words[mid:] if (beat == 1 and len(words) > 5) else words)
+            cy = 1370
+            for l_idx, cl in enumerate(textwrap.wrap(chunk, width=22)[:2]):
+                bb = draw.textbbox((0, 0), cl, font=f_ed_cap)
+                tx = (1080 - (bb[2] - bb[0])) // 2
+                draw.text((tx, cy), cl, fill=orange if l_idx == 1 else ink, font=f_ed_cap)
+                cy += 68
+
+        img.convert("RGB").save(out_png)
+        return
+
     if style_name == "ai_character_story":
         # Custom AI-generated person/character/scene visual per scene + Cream Flow Card overlay (zero empty frames!)
         from src.agents.media_generator import generate_ai_scene_image
@@ -645,8 +732,9 @@ def _render_scene_overlay(
     progress_ratio: float,
     out_png: Path,
     scene_idx: int = 0,
+    clean_cinematic: bool = False,
 ) -> None:
-    """Render Nafay-3D inspired Faceless Shorts overlay across 5 distinct visual styles + 3-word captions."""
+    """Render Faceless Shorts overlay; uses clean minimal top hook + subtitles when Fal.ai video is active."""
     from src.agents.media_generator import _perspective_coeffs
 
     img = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
@@ -655,7 +743,7 @@ def _render_scene_overlay(
     f_badge = _load_font(25, bold=True)
     f_title = _load_font(44, bold=True)
     f_metric = _load_font(34, bold=True)
-    f_cap = _load_font(66, bold=True)
+    f_cap = _load_font(62, bold=True)
 
     # Top progress bar
     draw.rectangle([50, 95, 1030, 104], fill=(255, 255, 255, 55))
@@ -666,6 +754,36 @@ def _render_scene_overlay(
     title = (scene.get("card_title") or scene.get("on_screen_text") or "Custom Web App")[:40]
     metric = (scene.get("card_metric") or "")[:30]
     style_name = theme.get("style", "deep_dive_3d")
+
+    if clean_cinematic:
+        # @omnyalab style: keep middle 70% completely open so Fal.ai cinematic video shines
+        hook_txt = (scene.get("on_screen_text") or title)[:44]
+        pill_w = min(420, max(190, len(badge) * 18 + 44))
+        px = (1080 - pill_w) // 2
+        draw.rounded_rectangle([px, 138, px + pill_w, 184], radius=22, fill=(10, 14, 24, 195), outline=(*theme["accent"], 230), width=2)
+        bb_p = draw.textbbox((0, 0), badge, font=f_badge)
+        draw.text(((1080 - (bb_p[2] - bb_p[0])) // 2, 147), badge, fill=theme["accent"], font=f_badge)
+
+        hy = 208
+        for hline in textwrap.wrap(hook_txt, width=24)[:2]:
+            bb_h = draw.textbbox((0, 0), hline, font=f_title, stroke_width=5)
+            hx = (1080 - (bb_h[2] - bb_h[0])) // 2
+            draw.text((hx, hy), hline, fill=(255, 255, 255, 255), font=f_title, stroke_width=5, stroke_fill=(8, 10, 18))
+            hy += 56
+
+        if caption_chunk:
+            words = caption_chunk.upper().split()
+            lines = textwrap.wrap(" ".join(words), width=18)[:2]
+            cy = 1460
+            for l_idx, cl in enumerate(lines):
+                bb = draw.textbbox((0, 0), cl, font=f_cap, stroke_width=8)
+                tw = bb[2] - bb[0]
+                tx = (1080 - tw) // 2
+                col = theme["cap_fg"] if (l_idx == len(lines) - 1) else (255, 255, 255)
+                draw.text((tx, cy), cl, fill=col, font=f_cap, stroke_width=8, stroke_fill=(8, 10, 18))
+                cy += 78
+        img.save(out_png)
+        return
 
     cw, ch = 840, 340
     card = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
@@ -889,7 +1007,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
 
         clip_src = fal_clip or _pick_broll_clip(scene.get("broll_query") or scene.get("visual", ""), idx, reel_id, used_clips)
         ov_path = work_dir / f"ov_{idx:03d}.png"
-        _render_scene_overlay(theme, scene, caption_txt, t1 / total_dur, ov_path, scene_idx=idx)
+        _render_scene_overlay(theme, scene, caption_txt, t1 / total_dur, ov_path, scene_idx=idx, clean_cinematic=bool(fal_clip))
         if is_cloud_free:
             im_ov = Image.open(ov_path).resize((target_w, target_h), Image.Resampling.BILINEAR)
             im_ov.save(ov_path)
