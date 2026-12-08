@@ -34,6 +34,9 @@ SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "").strip()
 APIFY_TOKEN = os.getenv("APIFY_TOKEN", "").strip()
 ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "").strip()
 FAL_KEY = os.getenv("FAL_KEY", "").strip()
+YOUTUBE_CLIENT_ID = os.getenv("YOUTUBE_CLIENT_ID", "").strip()
+YOUTUBE_CLIENT_SECRET = os.getenv("YOUTUBE_CLIENT_SECRET", "").strip()
+YOUTUBE_REFRESH_TOKEN = os.getenv("YOUTUBE_REFRESH_TOKEN", "").strip()
 FORCE_DEMO_MODE = os.getenv("DEMO_MODE", "0").strip() == "1"
 
 for directory in (OUTPUT_DIR, PENDING_DIR, APPROVED_DIR, REJECTED_DIR):

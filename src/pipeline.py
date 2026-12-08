@@ -238,6 +238,22 @@ def run_pipeline(
                     reel_data["public_video_url"] = public_url
                 except Exception as exc:
                     reel_data["publish_error"] = str(exc)
+
+                from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
+                if is_youtube_configured():
+                    log("Agent 9 (YouTube Shorts): Auto-uploading MP4 to YouTube Channel...")
+                    try:
+                        yt_res = upload_youtube_video(
+                            reel_data["mp4_video"],
+                            title=script.get("title", "Tech & AI Breakdown"),
+                            description=caption,
+                            tags=script.get("hashtags", []),
+                            is_short=True,
+                        )
+                        reel_data["published_yt_id"] = yt_res.get("youtube_id")
+                        reel_data["youtube_url"] = yt_res.get("url")
+                    except Exception as exc:
+                        reel_data["youtube_error"] = str(exc)
             elif reel_data.get("carousel_images") and len(reel_data["carousel_images"]) >= 2:
                 log("Agent 9 (Auto-Publisher): Uploading 4-slide Carousel to @piyushshri253...")
                 try:
