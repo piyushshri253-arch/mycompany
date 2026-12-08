@@ -57,7 +57,7 @@ def run_script_writer(
         }
 
     lang = analysis.get("target_language", "hinglish")
-    ctx = format_knowledge_context(knowledge, ["brand-voice", "master-strategy", "formats", "offers", "scripts", "audience"])
+    ctx = format_knowledge_context(knowledge, ["brand-voice", "master-strategy", "cinematic-director", "formats", "offers", "scripts", "audience"])
     comp_insight = research.get("competitor_insight", "")
     broll_hints = research.get("broll_keywords", [])
 
@@ -107,14 +107,15 @@ VISUAL STYLE: {analysis['visual_style']}
 CHOSEN HOOK: {hooks['best_hook']}
 TARGET LANGUAGE: {lang.upper()}
 
-Write an EXACT 30-second Instagram Reel & YouTube Short script strictly in {lang.upper()} (natural conversational Hinglish voiceover, simple enough for a non-technical business owner to immediately understand Input -> Output & Before vs After — NEVER sound like a pushy ad, NEVER claim unbuilt features).
+Write an EXACT 30-second Instagram Reel & YouTube Short script strictly in {lang.upper()} (45-60 words TOTAL across all 6 spoken lines, natural conversational Hinglish, simple for non-technical viewers — NEVER invent fake stats like "3x sales" or "35% boost", NEVER promise unbuilt free blueprints, and pick ONE primary CTA).
 STRICT 30-SECOND 6-BEAT STRUCTURE (exact timestamps):
-- Scene 1 (0-3s) VISUAL HOOK: Most impressive result or relatable problem that stops the scroll.
-- Scene 2 (3-7s) WHAT IS IT?: Simple-language explanation of what this software/tool does.
-- Scene 3 (7-12s) HOW IT IS BUILT: Quick coding / stack sequence (Python, JS/TS, React/Next.js, PostgreSQL, AI APIs).
-- Scene 4 (12-23s) LIVE DEMONSTRATION: Real input -> output, UI animations & working result!
-- Scene 5 (23-27s) WHY IT MATTERS: Clear benefit for normal users, startups, agencies, or businesses.
-- Scene 6 (27-30s) NATURAL CTA: "{chosen_cta}" (and put a Comment-Keyword trigger at top & bottom of caption).{cabin_rule}
+- Scene 1 (0-3s) CINEMATIC HOOK: Scroll-stopping first frame + sharp open loop.
+- Scene 2 (3-7s) PROBLEM / CONCEPT: Relatable real-world business/dev bottleneck.
+- Scene 3 (7-11s) DEVELOPMENT: Quick coding / stack sequence (Python, JS/TS, React/Next.js, PostgreSQL, AI APIs).
+- Scene 4 (11-23s) LIVE DEMO: Strongest visual transformation (Input -> Output / Before vs After).
+- Scene 5 (23-27s) PRACTICAL BENEFIT: Clear real-world value (no fake revenue claims).
+- Scene 6 (27-30s) ONE PRIMARY CTA: "{chosen_cta}" (keep ONE clear CTA in caption too).
+KLING VISUAL PROMPT RULE: In `visual`, describe Subject, Environment, Movement, Camera Angle/Push-in, Lighting, Materials/Textures, 9:16 — NEVER ask Kling to draw readable text, code, or complex buttons.{cabin_rule}
 Return JSON with keys:
 - "title": string
 - "cover_text": string (3-5 bold words for Reel cover)

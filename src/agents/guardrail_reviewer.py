@@ -22,7 +22,7 @@ def run_guardrail_reviewer(
             "reviewer_notes": "Hook is crisp, Hinglish tone matches brand-voice, and no unverified claims detected.",
         }
 
-    ctx = format_knowledge_context(knowledge, ["rules", "approvals", "brand-voice", "master-strategy"])
+    ctx = format_knowledge_context(knowledge, ["rules", "approvals", "brand-voice", "master-strategy", "cinematic-director"])
     prompt = f"""{ctx}
 
 SOURCE TOPIC: {research['selected_topic']}
