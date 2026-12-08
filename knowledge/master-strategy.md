@@ -27,3 +27,15 @@ Every Reel must be immediately understandable to a non-technical business owner:
 - `12–23s` **LIVE DEMONSTRATION:** Real input, output, UI animations & results.
 - `23–27s` **WHY IT MATTERS:** Clear benefit for normal users or businesses.
 - `27–30s` **NATURAL CTA:** Rotating organic CTA (Follow, DM, Connect — never repetitive ad-speak).
+
+## Scene-by-Scene Viral Reverse-Engineering & Recreation Workflow
+`ORIGINAL VIRAL VIDEO -> VIDEO ANALYSIS -> SCENE-BY-SCENE BREAKDOWN -> PROJECT RECREATION -> CODING -> ANIMATION -> VIDEO EDITING -> FINAL 30-SECOND REEL`
+- Preserve the reference video's scene order, visual composition, zoom/transition rhythm, text placement, demonstration sequence, and final reveal — while using 100% original code, assets, and graphics (never reuse another creator's footage or branding).
+
+## 6-Point Quality Check (Before Publishing)
+1. Is the scene sequence similar to the viral reference?
+2. Are the animations / cinematic visuals visually comparable?
+3. Is the pacing tight (~30 seconds total)?
+4. Is the project functionality real & working (no fake claims)?
+5. Is the final reveal clear?
+6. Can a non-technical viewer immediately understand what was built?
