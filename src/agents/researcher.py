@@ -819,22 +819,34 @@ def run_deep_research(
             for r in refs
         )
 
+    from datetime import datetime, timedelta, timezone
+    ist_date = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d %H:%M IST")
     prompt = f"""{ctx}
 
-REAL @piyushshri253 INSTAGRAM ACCOUNT & LOW-VIEWS DIAGNOSTIC (LIVE DATA):
+RESEARCH DATE: {ist_date}
+DEVELOPER STACK: Full Stack Developer — Python, JavaScript, TypeScript, React, Next.js, Node.js, PostgreSQL, REST/GraphQL APIs, AI Integrations, Automation & Web Development.
+OBJECTIVE: Attract genuine Indian & international clients + grow developer authority via Instagram Reels & YouTube Shorts.
+
+REAL @piyushshri253 / @codewithpiyush.ai LIVE ACCOUNT AUDIT (VERIFIED DATA):
 {audit_block}
 
 VERIFIED VIRAL INSTAGRAM REFERENCE REELS:
 {ref_lines}
 
-LIVE MULTI-SOURCE SIGNALS (IG/Web Trends, HackerNews, Reddit, Dev.to):
+LIVE MULTI-SOURCE SIGNALS (Instagram Viral, GitHub AI, HackerNews, Reddit, Dev.to):
 {signal_lines}
 
 DEEP RESEARCH QUERY: "{query}"
 
-Prepare a crisp, actionable Cross-Platform Deep Research Report in Hinglish covering:
-1. **Why Views & Followers Are Low on @piyushshri253 (Real Audit + Exact Fixes)** — cite the EXACT live numbers and root causes from the diagnostic above (display name, burst-posting timestamps, topic repetition, zero comments/following).
-2. **Top 3 Viral Content Ideas** (combining broad IG niches + GitHub Viral AI + Reference Reels, zero repeat!)
-3. **Trending Instagram Song / Audio Vibe Recommendation** (exact beat/mood from IG Trending Audio signals for Reels background energy)
-4. **Target Business Niches & Recommended Hook + CTA**"""
-    return call_llm(prompt, system_role="You are the Deep Researcher Agent.")
+STRICT RESEARCH RULES:
+- Separate VERIFIED FACTS (exact numbers/URLs from LIVE DATA above) from your own ANALYSIS. NEVER invent views, likes, comments, or revenue figures.
+- BANNED CLICHÉS: Do NOT recommend calculator, weather app, to-do list, or generic CRUD. Prioritize real commercial software (Python automation, AI apps, SaaS, CRM/ERP, E-commerce, LMS, Business Dashboards, API integrations, Workflow automation).
+- Think like a business-focused software developer, NOT just a coding tutorial creator: tell WHAT TO BUILD, WHY TO BUILD IT, HOW TO SHOW IT IN A 30-60s REEL, WHO WOULD BUY IT, and HOW IT GENERATES CLIENT ENQUIRIES.
+
+Produce a structured **Weekly Client-Acquisition & Viral Research Report** with these exact sections:
+1. **Verified Account Audit & Platform Limitations** (cite exact live IG numbers + disclose any inaccessible platforms/metrics).
+2. **Top 5 Real-World Commercial Projects & Business Problems** (for each: Problem solved, Target buyer/who pays, Stack, Key features, 30-60s Reel visual demo).
+3. **Top 10 Viral Reel Concepts (Scored /100)** using rubric: Client Acquisition (30) + Business Demand (25) + Visual Demo (20) + Engagement (15) + Feasibility (10). Include Title, 0-3s Hook, Stack, Visual/Animation/Screen-Rec cue, Client CTA (`DM 'BUILD'` / `Comment 'CODE'`), and Score breakdown.
+4. **Top 5 Trending Coding Formats & Competitor Observations** (with direct Source URLs from LIVE SIGNALS / REFERENCE REELS above).
+5. **Recommended Posting Order + 1 Complete Production-Ready Reel Script** (0-35s scene-by-scene spoken Hinglish voiceover, on-screen text, visual/animation cues, caption, and client CTA)."""
+    return call_llm(prompt, system_role="You are an expert Social Media Research Analyst, Software Industry Researcher, Instagram Content Strategist, and Freelance Client Acquisition Specialist.")
