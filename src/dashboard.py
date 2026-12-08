@@ -138,10 +138,14 @@ def _handle_tick() -> dict[str, Any]:
         res["busy"] = True
         return res
     try:
+        from src.agents.growth_council import load_auth_policy, maybe_run_autonomous_council
+
+        auth_policy = load_auth_policy()
+        threading.Thread(target=maybe_run_autonomous_council, daemon=True).start()
         if is_instagram_configured():
             try:
-                c_res = auto_reply_to_leads(dry_run=False)
-                d_res = auto_reply_dms(dry_run=False)
+                c_res = auto_reply_to_leads(dry_run=False) if auth_policy.get("auto_reply_comments", True) else []
+                d_res = auto_reply_dms(dry_run=False) if auth_policy.get("auto_reply_dms", True) else []
                 res["comments_replied"] = len(c_res)
                 res["dms_replied"] = len(d_res)
             except Exception as exc:
@@ -150,7 +154,7 @@ def _handle_tick() -> dict[str, Any]:
             mins_since = _minutes_since_last_ig_post()
             if mins_since is not None:
                 res["minutes_since_last_ig_post"] = round(mins_since, 1)
-            if plan and (mins_since is None or mins_since >= 240.0):
+            if auth_policy.get("auto_publish_reels", True) and plan and (mins_since is None or mins_since >= 240.0):
                 today = ist_now.strftime("%Y-%m-%d")
                 now_ts = _time.time()
                 changed = False
@@ -232,6 +236,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self.wfile.write(data)
                 return
             self._send_json({"error": "Media not found"}, status=404)
+            return
+
+        if self.path == "/api/council":
+            from src.agents.growth_council import COUNCIL_LOG_FILE, EXPERIMENTS_FILE, _load_json_list, load_auth_policy
+
+            self._send_json({
+                "ok": True,
+                "council_history": _load_json_list(COUNCIL_LOG_FILE)[-5:],
+                "experiments": _load_json_list(EXPERIMENTS_FILE)[-10:],
+                "auth_policy": load_auth_policy(),
+            })
             return
 
         if self.path == "/api/status":
@@ -366,6 +381,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, **res})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
+        if self.path == "/api/council":
+            from src.agents.growth_council import run_autonomous_council, save_auth_policy
+
+            if "auth_policy" in body and isinstance(body["auth_policy"], dict):
+                saved = save_auth_policy(body["auth_policy"])
+                self._send_json({"ok": True, "auth_policy": saved})
+                return
+            rec = run_autonomous_council(trigger_reason=body.get("trigger") or "dashboard_manual")
+            self._send_json({"ok": True, "council": rec})
             return
 
         if self.path == "/api/deep-research":

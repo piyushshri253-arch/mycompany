@@ -764,6 +764,14 @@ def run_researcher(
     plan = load_latest_plan() or {}
     winning_focus = plan.get("winning_focus") or []
     winning_note = f"\nAUDIENCE-PROVEN WINNING ANGLES ON @piyushshri253: {winning_focus}\n" if winning_focus else ""
+    try:
+        from src.agents.growth_council import load_latest_council_directives
+
+        c_dir = load_latest_council_directives()
+        if c_dir:
+            winning_note += f"\nAUTONOMOUS GROWTH COUNCIL DIRECTIVES: Priority={c_dir.get('priority_topics', [])} | Hook={c_dir.get('hook_directive', '')} | CTA={c_dir.get('cta_directive', '')}\n"
+    except Exception:
+        pass
     suggested_niche = NICHE_ANGLES[(idx_seed + len(avoid_topics or [])) % len(NICHE_ANGLES)]
     ref_file = KNOWLEDGE_DIR / "reference_reels.json"
     ref_pattern = ""
