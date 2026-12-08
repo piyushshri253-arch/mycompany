@@ -758,11 +758,13 @@ def _render_scene_overlay(
     if clean_cinematic:
         # @omnyalab style: keep middle 70% completely open so Fal.ai cinematic video shines
         hook_txt = (scene.get("on_screen_text") or title)[:44]
+        pill_col = (56, 189, 248)
+        bright_cap = (250, 204, 21)
         pill_w = min(420, max(190, len(badge) * 18 + 44))
         px = (1080 - pill_w) // 2
-        draw.rounded_rectangle([px, 138, px + pill_w, 184], radius=22, fill=(10, 14, 24, 195), outline=(*theme["accent"], 230), width=2)
+        draw.rounded_rectangle([px, 138, px + pill_w, 184], radius=22, fill=(10, 14, 24, 210), outline=(*pill_col, 235), width=2)
         bb_p = draw.textbbox((0, 0), badge, font=f_badge)
-        draw.text(((1080 - (bb_p[2] - bb_p[0])) // 2, 147), badge, fill=theme["accent"], font=f_badge)
+        draw.text(((1080 - (bb_p[2] - bb_p[0])) // 2, 147), badge, fill=pill_col, font=f_badge)
 
         hy = 208
         for hline in textwrap.wrap(hook_txt, width=24)[:2]:
@@ -779,7 +781,7 @@ def _render_scene_overlay(
                 bb = draw.textbbox((0, 0), cl, font=f_cap, stroke_width=8)
                 tw = bb[2] - bb[0]
                 tx = (1080 - tw) // 2
-                col = theme["cap_fg"] if (l_idx == len(lines) - 1) else (255, 255, 255)
+                col = bright_cap if (l_idx == len(lines) - 1) else (255, 255, 255)
                 draw.text((tx, cy), cl, fill=col, font=f_cap, stroke_width=8, stroke_fill=(8, 10, 18))
                 cy += 78
         img.save(out_png)
@@ -965,7 +967,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         caption_txt = scene.get("spoken") or scene.get("on_screen_text") or "Custom Web App"
 
         fal_clip: Path | None = None
-        if FAL_KEY:
+        if FAL_KEY and theme_key == "ai_character_story":
             from src.agents.media_generator import generate_fal_video_clip
 
             fal_target = work_dir / f"fal_{idx:02d}.mp4"
