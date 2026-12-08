@@ -57,7 +57,7 @@ def run_script_writer(
         }
 
     lang = analysis.get("target_language", "hinglish")
-    ctx = format_knowledge_context(knowledge, ["brand-voice", "master-strategy", "cinematic-director", "formats", "offers", "scripts", "audience"])
+    ctx = format_knowledge_context(knowledge, ["brand-voice", "cinematic-director"])
     comp_insight = research.get("competitor_insight", "")
     broll_hints = research.get("broll_keywords", [])
 
