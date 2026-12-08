@@ -724,7 +724,7 @@ def run_researcher(
             ],
         }
 
-    ctx = format_knowledge_context(knowledge, ["audience", "brand-voice", "rivals", "offers"])
+    ctx = format_knowledge_context(knowledge, ["audience", "brand-voice", "master-strategy", "rivals", "offers"])
     signal_lines = "\n".join(
         f"- [{s.source}] {s.title} (score={s.score}, comments={s.comments}, url={s.url})"
         for s in signals[:10]
@@ -807,7 +807,7 @@ def run_deep_research(
         )
 
     knowledge = load_knowledge_base()
-    ctx = format_knowledge_context(knowledge, ["agency-profile", "audience", "rivals", "offers"])
+    ctx = format_knowledge_context(knowledge, ["agency-profile", "master-strategy", "audience", "rivals", "offers"])
     signal_lines = "\n".join(f"- [{s.source}] {s.title} (score={s.score})" for s in signals[:10])
 
     ref_file = KNOWLEDGE_DIR / "reference_reels.json"
@@ -845,8 +845,8 @@ STRICT RESEARCH RULES:
 
 Produce a structured **Weekly Client-Acquisition & Viral Research Report** with these exact sections:
 1. **Verified Account Audit & Platform Limitations** (cite exact live IG numbers + disclose any inaccessible platforms/metrics).
-2. **Top 5 Real-World Commercial Projects & Business Problems** (for each: Problem solved, Target buyer/who pays, Stack, Key features, 30-60s Reel visual demo).
-3. **Top 10 Viral Reel Concepts (Scored /100)** using rubric: Client Acquisition (30) + Business Demand (25) + Visual Demo (20) + Engagement (15) + Feasibility (10). Include Title, 0-3s Hook, Stack, Visual/Animation/Screen-Rec cue, Client CTA (`DM 'BUILD'` / `Comment 'CODE'`), and Score breakdown.
+2. **Top 5 Original + Market-Demand Commercial Projects** (include both market-researched business software AND independently invented original real-world tools with an impressive visual input->output moment; for each: Problem solved, Target buyer, Stack, Key features, 30s Reel visual demo).
+3. **Top 10 Viral Reel Concepts (Scored /100)** using rubric: Visual Impact (20) + General Audience Appeal (20) + Client Acquisition (30) + Real-World Usefulness (20) + Feasibility (10). Include Title, 0-3s Visual Hook, Stack, Visual/Animation/Screen-Rec cue, Client CTA, and Score breakdown.
 4. **Top 5 Trending Coding Formats & Competitor Observations** (with direct Source URLs from LIVE SIGNALS / REFERENCE REELS above).
 5. **Recommended Posting Order + 1 Complete Production-Ready Reel Script** (0-35s scene-by-scene spoken Hinglish voiceover, on-screen text, visual/animation cues, caption, and client CTA)."""
     return call_llm(prompt, system_role="You are an expert Social Media Research Analyst, Software Industry Researcher, Instagram Content Strategist, and Freelance Client Acquisition Specialist.")

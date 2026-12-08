@@ -57,7 +57,7 @@ def run_script_writer(
         }
 
     lang = analysis.get("target_language", "hinglish")
-    ctx = format_knowledge_context(knowledge, ["brand-voice", "formats", "offers", "scripts", "audience"])
+    ctx = format_knowledge_context(knowledge, ["brand-voice", "master-strategy", "formats", "offers", "scripts", "audience"])
     comp_insight = research.get("competitor_insight", "")
     broll_hints = research.get("broll_keywords", [])
 
@@ -107,13 +107,13 @@ VISUAL STYLE: {analysis['visual_style']}
 CHOSEN HOOK: {hooks['best_hook']}
 TARGET LANGUAGE: {lang.upper()}
 
-Write an EXACT 30-second Instagram Reel & YouTube Short script strictly in {lang.upper()} (natural conversational Hinglish voiceover, short punchy dialogue — NEVER sound like a pushy ad, SHOW the working system instead of boring theory).
+Write an EXACT 30-second Instagram Reel & YouTube Short script strictly in {lang.upper()} (natural conversational Hinglish voiceover, simple enough for a non-technical business owner to immediately understand Input -> Output & Before vs After — NEVER sound like a pushy ad, NEVER claim unbuilt features).
 STRICT 30-SECOND 6-BEAT STRUCTURE (exact timestamps):
-- Scene 1 (0-3s) VIRAL HOOK: Surprising statement, sharp question, or impressive visual that stops the scroll.
-- Scene 2 (3-7s) PROBLEM: Relatable real-world business/developer bottleneck.
-- Scene 3 (7-12s) DEVELOPMENT: Quick coding sequence / stack (Python, JS/TS, React/Next.js, PostgreSQL, AI APIs).
-- Scene 4 (12-24s) WOW DEMONSTRATION: Actual working project, live UI animations, metrics & real results!
-- Scene 5 (24-27s) VALUE: Who benefits (business owners, startup founders, agencies, e-commerce brands).
+- Scene 1 (0-3s) VISUAL HOOK: Most impressive result or relatable problem that stops the scroll.
+- Scene 2 (3-7s) WHAT IS IT?: Simple-language explanation of what this software/tool does.
+- Scene 3 (7-12s) HOW IT IS BUILT: Quick coding / stack sequence (Python, JS/TS, React/Next.js, PostgreSQL, AI APIs).
+- Scene 4 (12-23s) LIVE DEMONSTRATION: Real input -> output, UI animations & working result!
+- Scene 5 (23-27s) WHY IT MATTERS: Clear benefit for normal users, startups, agencies, or businesses.
 - Scene 6 (27-30s) NATURAL CTA: "{chosen_cta}" (and put a Comment-Keyword trigger at top & bottom of caption).{cabin_rule}
 Return JSON with keys:
 - "title": string
