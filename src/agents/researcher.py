@@ -316,6 +316,33 @@ def diagnose_ig_growth() -> dict[str, Any]:
     }
 
 
+def _fetch_own_github_projects(username: str = "piyushshri253-arch") -> list[TrendSignal]:
+    """Fetch Piyush's own public GitHub projects so Reels/YouTube showcase real builds + teach how to build them."""
+    own: list[TrendSignal] = []
+    try:
+        with httpx.Client(timeout=6.0, headers={"User-Agent": "SocialMediaAgentForce/1.0"}) as client:
+            r = client.get(f"https://api.github.com/users/{username}/repos?sort=updated&per_page=10")
+            if r.is_success:
+                for repo in r.json():
+                    name = repo.get("name") or ""
+                    lang = repo.get("language") or "Web/AI"
+                    desc = (repo.get("description") or "").strip()
+                    if not name:
+                        continue
+                    own.append(
+                        TrendSignal(
+                            source=f"My GitHub Build ({lang})",
+                            title=f"How I Built '{name}' ({lang}) — {desc or 'Live Project Architecture & AI Features'}",
+                            url=repo.get("html_url", f"https://github.com/{username}/{name}"),
+                            score=980,
+                            comments=int(repo.get("forks_count", 0)) + 15,
+                        )
+                    )
+    except Exception:
+        pass
+    return own
+
+
 def _fetch_github_trending_ai() -> list[TrendSignal]:
     """Fetch breakout open-source AI & Web App tools from GitHub."""
     gh: list[TrendSignal] = []
@@ -570,6 +597,7 @@ def fetch_live_signals() -> list[TrendSignal]:
     pool = ThreadPoolExecutor(max_workers=6)
     try:
         f_ig = pool.submit(fetch_instagram_viral_reels)
+        f_mygh = pool.submit(_fetch_own_github_projects)
         f_gh = pool.submit(_fetch_github_trending_ai)
         f_hn = pool.submit(_fetch_hacker_news, 20)
         f_dev = pool.submit(_fetch_devto, 8)
@@ -579,7 +607,7 @@ def fetch_live_signals() -> list[TrendSignal]:
         except Exception:
             ig_signals = []
         other_signals = []
-        for fut in (f_gh, f_hn, f_dev, f_r1):
+        for fut in (f_mygh, f_gh, f_hn, f_dev, f_r1):
             try:
                 other_signals.extend(fut.result(timeout=7))
             except Exception:
