@@ -316,6 +316,45 @@ def diagnose_ig_growth() -> dict[str, Any]:
     }
 
 
+def _summarize_github_repo(client: httpx.Client, username: str, repo: dict[str, Any]) -> str:
+    """Extract real features, stack, or live URL from a repo's README/files so Reels show actual project details."""
+    name = repo.get("name") or ""
+    desc = (repo.get("description") or "").strip()
+    homepage = (repo.get("homepage") or "").strip()
+    parts: list[str] = []
+    if desc:
+        parts.append(desc)
+    try:
+        r_readme = client.get(
+            f"https://api.github.com/repos/{username}/{name}/readme",
+            headers={"Accept": "application/vnd.github.raw+json"},
+            timeout=3.5,
+        )
+        if r_readme.is_success and r_readme.text:
+            clean_lines = [
+                ln.strip("#*`>- ").strip()
+                for ln in r_readme.text.splitlines()
+                if ln.strip() and not ln.strip().startswith(("![", "[![", "<img", "```"))
+            ]
+            snippet = " ".join(clean_lines[:3])[:140].strip()
+            if snippet and snippet.lower() not in desc.lower():
+                parts.append(snippet)
+    except Exception:
+        pass
+    if not parts:
+        try:
+            r_tree = client.get(f"https://api.github.com/repos/{username}/{name}/contents", timeout=3.5)
+            if r_tree.is_success and isinstance(r_tree.json(), list):
+                files = [f.get("name", "") for f in r_tree.json()[:8] if isinstance(f, dict) and f.get("name")]
+                if files:
+                    parts.append(f"Files: {', '.join(files[:5])}")
+        except Exception:
+            pass
+    if homepage:
+        parts.append(f"Live: {homepage}")
+    return " | ".join(parts)[:200] or "Full-Stack Project Architecture & Features"
+
+
 def _fetch_own_github_projects(username: str = "piyushshri253-arch") -> list[TrendSignal]:
     """Fetch Piyush's own public GitHub projects so Reels/YouTube showcase real builds + teach how to build them."""
     own: list[TrendSignal] = []
@@ -323,16 +362,20 @@ def _fetch_own_github_projects(username: str = "piyushshri253-arch") -> list[Tre
         with httpx.Client(timeout=6.0, headers={"User-Agent": "SocialMediaAgentForce/1.0"}) as client:
             r = client.get(f"https://api.github.com/users/{username}/repos?sort=updated&per_page=10")
             if r.is_success:
-                for repo in r.json():
+                for idx, repo in enumerate(r.json()):
                     name = repo.get("name") or ""
                     lang = repo.get("language") or "Web/AI"
-                    desc = (repo.get("description") or "").strip()
                     if not name:
                         continue
+                    # Deep-inspect top 5 most recently updated repos to keep latency low
+                    if idx < 5:
+                        summary = _summarize_github_repo(client, username, repo)
+                    else:
+                        summary = (repo.get("description") or "").strip() or "Full-Stack Project Architecture & Features"
                     own.append(
                         TrendSignal(
                             source=f"My GitHub Build ({lang})",
-                            title=f"How I Built '{name}' ({lang}) — {desc or 'Live Project Architecture & AI Features'}",
+                            title=f"How I Built '{name}' ({lang}) — {summary}",
                             url=repo.get("html_url", f"https://github.com/{username}/{name}"),
                             score=980,
                             comments=int(repo.get("forks_count", 0)) + 15,
