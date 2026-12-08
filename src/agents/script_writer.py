@@ -78,6 +78,13 @@ def run_script_writer(
         cabin_rule = (
             "\n5. OFFICE CABIN DISCUSSION MODE: Write the script as a sharp, natural 2-person conversation between TWO young Indian tech founders/women sitting in a sleek modern glass office cabin with laptops & coffee — Girl 1 asks the relatable tech/business myth/problem, Girl 2 reveals the exact Python/AI/GitHub solution. Make every scene's `visual` a detailed 9:16 cinematic camera prompt showing them in that luxury glass office cabin!"
         )
+    cta_pool = [
+        "Follow for more real-world coding projects — link & breakdown in caption!",
+        "Need something like this for your business? DM me 'BUILD'!",
+        "Want to automate your business workflow? Let's connect in DMs!",
+        "Have a software or AI idea? I can turn it into production code — DM me!",
+    ]
+    chosen_cta = cta_pool[seed_id % len(cta_pool)]
 
     prompt = f"""{ctx}
 
@@ -100,29 +107,33 @@ VISUAL STYLE: {analysis['visual_style']}
 CHOSEN HOOK: {hooks['best_hook']}
 TARGET LANGUAGE: {lang.upper()}
 
-Write a complete 25-35 second Instagram Reel & YouTube Short script strictly in {lang.upper()} (4-5 tight scenes) modeled directly on the viral blueprint above.
-CRITICAL RULES (2026->2027 FOLLOWER + CLIENT GROWTH — MODELED ON @itsflxkzy 22.9K-COMMENT REEL):
-1. STORY-DRIVEN HOOK: Start with a sharp myth-busting or counter-intuitive truth ("Log sochte hain...", "90% developers ye galti karte hain...") — NEVER start with boring "Step 1 install this".
-2. ZERO FLUFF PROOF: Show concrete Python/JS/React/Cloud/DB commands, exact numbers, or Piyush's real GitHub build ('My GitHub Build') features & live outcome so developers MUST Save & founders DM to hire.
-3. CAPTION STRUCTURE: Put the Comment-Keyword CTA at BOTH the very top AND very bottom of `caption` (e.g. "Comment 'CODE' and I'll send you the full repo/guide.\n\n...\n\nComment 'CODE' below!"), or `DM 'BUILD'` for client showcases.
-4. Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene.{cabin_rule}
+Write an EXACT 30-second Instagram Reel & YouTube Short script strictly in {lang.upper()} (natural conversational Hinglish voiceover, short punchy dialogue — NEVER sound like a pushy ad, SHOW the working system instead of boring theory).
+STRICT 30-SECOND 6-BEAT STRUCTURE (exact timestamps):
+- Scene 1 (0-3s) VIRAL HOOK: Surprising statement, sharp question, or impressive visual that stops the scroll.
+- Scene 2 (3-7s) PROBLEM: Relatable real-world business/developer bottleneck.
+- Scene 3 (7-12s) DEVELOPMENT: Quick coding sequence / stack (Python, JS/TS, React/Next.js, PostgreSQL, AI APIs).
+- Scene 4 (12-24s) WOW DEMONSTRATION: Actual working project, live UI animations, metrics & real results!
+- Scene 5 (24-27s) VALUE: Who benefits (business owners, startup founders, agencies, e-commerce brands).
+- Scene 6 (27-30s) NATURAL CTA: "{chosen_cta}" (and put a Comment-Keyword trigger at top & bottom of caption).{cabin_rule}
 Return JSON with keys:
 - "title": string
-- "duration_seconds": integer (25-35)
+- "cover_text": string (3-5 bold words for Reel cover)
+- "duration_seconds": 30
+- "music_style": string (e.g. "Upbeat lo-fi tech / electronic pulse")
 - "visual_theme": "{blueprint['visual_theme']}" (or one of ["editorial_code_kit", "graph_kinetic", "pycode_ide", "hud_roadmap", "cream_flow_3d", "deep_dive_3d"])
 - "voice_effect": "{blueprint['voice_effect']}" (one of ["energetic_creator", "deep_authority", "fast_explainer"])
 - "video_effect": "{blueprint['video_effect']}" (one of ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"])
 - "sfx_style": "{blueprint['sfx_style']}" (one of ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"])
 - "modeled_creator": "{blueprint['creator']}"
 - "hook": string
-- "scenes": list of 4-5 objects, each with:
-  - "time": string (e.g. "0-4s")
-  - "spoken": string (exact voiceover sentence, 10-18 words)
-  - "on_screen_text": string (3-5 punchy words summarizing spoken line)
-  - "visual": string (scene visual description matching {blueprint['graphics_style']})
-  - "broll_query": string (3-4 word English B-roll video search query matching this scene, e.g. "stressed businessman laptop office")
-  - "card_badge": string (2-3 uppercase words, e.g. "OLD PROCESS")
-  - "card_title": string (3-5 words matching this scene's spoken point)
+- "scenes": list of 6 objects (covering 0-3s, 3-7s, 7-12s, 12-24s, 24-27s, 27-30s), each with:
+  - "time": string
+  - "spoken": string (exact conversational Hinglish voiceover, 8-16 words matching that time window)
+  - "on_screen_text": string (3-5 punchy words)
+  - "visual": string (exact visual/UI/coding shot + zoom/transition matching {blueprint['graphics_style']})
+  - "broll_query": string (3-4 word English B-roll query matching this scene)
+  - "card_badge": string (2-3 uppercase words)
+  - "card_title": string (3-5 words)
   - "card_metric": string (short stat/outcome like "3 hrs/day wasted" or "Comment WEB")
 - "caption": string (ready to paste on Instagram)
 - "hashtags": list of 6-8 hashtag strings"""
