@@ -380,12 +380,31 @@ def generate_carousel_images(script: dict[str, Any], out_dir: Path, base_name: s
 
 
 def generate_ai_scene_image(visual_prompt: str, out_path: Path, seed: int = 1) -> Path | None:
-    """Generate a custom 9:16 AI person/character/realistic scene image (zero text) for Reel scenes."""
+    """Generate a crisp 9:16 HD AI scene image via Fal.ai Flux (or Pollinations fallback, zero text)."""
     import urllib.parse
     import httpx
 
-    short_vis = " ".join((visual_prompt or "tech developer with AI robot").split())[:105]
-    clean_prompt = f"{short_vis}, 3D vector character dark indigo studio, no text"
+    short_vis = " ".join((visual_prompt or "tech developer with AI robot").split())[:140]
+    clean_prompt = f"{short_vis}, ultra sharp 3D studio render dark indigo lighting, 8k, no text"
+    if FAL_KEY:
+        try:
+            with httpx.Client(timeout=30.0) as client:
+                r_flux = client.post(
+                    "https://fal.run/fal-ai/flux/schnell",
+                    headers={"Authorization": f"Key {FAL_KEY}", "Content-Type": "application/json"},
+                    json={"prompt": clean_prompt, "image_size": "portrait_16_9", "num_inference_steps": 4, "seed": seed},
+                )
+                if r_flux.is_success:
+                    img_url = ((r_flux.json().get("images") or [{}])[0]).get("url")
+                    if img_url:
+                        img_bytes = client.get(img_url, timeout=20.0).content
+                        if len(img_bytes) > 15_000:
+                            out_path.parent.mkdir(parents=True, exist_ok=True)
+                            out_path.write_bytes(img_bytes)
+                            return out_path
+        except Exception:
+            pass
+
     url = (
         f"https://image.pollinations.ai/prompt/{urllib.parse.quote(clean_prompt)}"
         f"?width=720&height=1280&nologo=true&seed={seed}"
@@ -529,17 +548,17 @@ def pick_best_pinterest_asset(scene: dict[str, Any], used: set[Path] | None = No
 
 
 def generate_fal_video_clip(visual_prompt: str, out_mp4: Path) -> Path | None:
-    """Generate a real moving 9:16 AI video clip via Fal.ai (Wan 2.1 / Kling) when FAL_KEY has credits."""
+    """Generate a crisp HD 9:16 moving AI video clip via Fal.ai Kling v1.6 (with Wan 2.1 fallback)."""
     if not FAL_KEY:
         return None
     import time as _time
     import httpx
 
-    clean_prompt = f"{' '.join((visual_prompt or '3D tech creator in futuristic AI coding room').split())[:180]}, smooth cinematic motion, vertical 9:16, no text"
+    clean_prompt = f"{' '.join((visual_prompt or 'Two young tech founders in a sleek glass office cabin').split())[:220]}, photorealistic ultra sharp 1080p, smooth cinematic camera motion, vertical 9:16, no text, no watermark"
     headers = {"Authorization": f"Key {FAL_KEY}", "Content-Type": "application/json"}
     endpoints = (
+        ("https://queue.fal.run/fal-ai/kling-video/v1.6/standard/text-to-video", {"prompt": clean_prompt, "aspect_ratio": "9:16", "duration": "5"}),
         ("https://queue.fal.run/fal-ai/wan/v2.1/1.3b/text-to-video", {"prompt": clean_prompt, "aspect_ratio": "9:16"}),
-        ("https://queue.fal.run/fal-ai/ltx-video", {"prompt": clean_prompt}),
     )
     for submit_url, payload in endpoints:
         try:
@@ -555,7 +574,7 @@ def generate_fal_video_clip(visual_prompt: str, out_mp4: Path) -> Path | None:
                 resp_url = data.get("response_url")
                 vid_url = (data.get("video") or {}).get("url")
                 if not vid_url and status_url:
-                    for _ in range(28):
+                    for _ in range(45):
                         _time.sleep(3.0)
                         st = client.get(status_url, headers=headers)
                         if st.is_success and st.json().get("status") == "COMPLETED":
