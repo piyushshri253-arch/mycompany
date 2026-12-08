@@ -756,9 +756,9 @@ def run_researcher(
 
     deep_block = f"\nDEEP RESEARCH REPORT:\n{deep_report[:1400]}\n" if deep_report else ""
     focus_mode = (
-        "CLIENT PROOF MODE: Prioritize one of Piyush's REAL GitHub builds ('My GitHub Build') from LIVE SIGNALS above — highlight the exact business problem solved, real stack/features, and live demo URL so founders DM to hire."
+        "VIRAL IG PROJECT CLONE -> OWN BUILD (FOR CLIENTS): Pick the hottest trending AI/Web/Automation project from Instagram Viral / GitHub Viral AI signals above and adapt it as Piyush's OWN custom build & service ('See what I built & how it works -> DM BUILD'). Only use 'My GitHub Build' if it fits naturally."
         if idx_seed % 2 == 0
-        else "FOLLOWER GROWTH MODE: Pick a high-save 2027-ready Developer/AI topic (Python, JavaScript, React/Next.js, Cloud, Servers, PostgreSQL/Redis Databases, Docker, or AI Agents) from LIVE SIGNALS that teaches concrete code/architecture."
+        else "VIRAL IG DEV TEACHING (FOR FOLLOWERS): Search the LIVE INSTAGRAM signals above for what's going viral in Python, JavaScript, React, Next.js, AI tools, Cloud, Servers, or Databases — clone that viral angle and teach developers something genuinely useful they'll Save & Follow."
     )
     prompt = f"""{ctx}
 
@@ -772,8 +772,8 @@ ALREADY MADE REELS (DO NOT REPEAT):
 {recent_titles}
 
 STRICT RULES:
-1. Teach concrete 2027-ready engineering value (Python, React, JavaScript, TypeScript, Cloud, Servers, Databases, Docker, AI Agents) — practical code, architecture, or real project breakdowns that drive Saves, Comments & Followers!
-2. Follow CURRENT CONTENT PILLAR TARGET above: alternate cleanly between Piyush's real GitHub project showcases (for Clients) and deep tech/Cloud/DB/AI tutorials (for Followers), never repeating ALREADY MADE REELS.
+1. SEARCH & CLONE WHAT'S VIRAL ON INSTAGRAM: Base the topic on real trending Instagram/AI/GitHub signals above (Python, JavaScript, React, Next.js, AI usage, Cloud, Servers, Databases) — never force boring/irrelevant topics.
+2. Follow CURRENT CONTENT PILLAR TARGET above: alternate between teaching real developer skills (Followers) and adapting viral AI/Web builds as Piyush's own showcase (Clients), never repeating ALREADY MADE REELS.
 3. **BANNED CLICHÉ WORDS:** Do NOT write topics about "Excel", "Google Forms", or "WhatsApp chaos".
 4. Give 4 concrete visual `broll_keywords` so the video editor pulls matching footage for every scene.
 
