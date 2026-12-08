@@ -149,8 +149,10 @@ def run_pipeline(
             sig = selected_signals[0] if selected_signals else TrendSignal("GitHub Viral AI", "Python & AI Agent Workflow Automation", "https://github.com", 500, 20)
             from src.agents.style_cloner import get_viral_production_blueprint
             bp = get_viral_production_blueprint(state["next_id"])
+            import re as _re
+            raw_title = _re.sub(r"^\[[^\]]+\]\s*", "", sig.title).strip()
             research = {
-                "selected_topic": topic_override or sig.title[:85],
+                "selected_topic": topic_override or raw_title[:85] or "Build AI Agent Workflow with Python",
                 "source": sig.source,
                 "source_url": sig.url,
                 "why_viral": f"Trending across {sig.source} with strong developer & builder demand.",

@@ -105,11 +105,6 @@ CREATIVE_DIRECTIONS: list[dict[str, str]] = [
     {"direction": "IDE Code Motion Graphics", "theme": "pycode_ide", "voice": "deep_authority", "vfx": "smooth_blueprint_glide", "sfx": "minimal_pop"},
     {"direction": "HUD Roadmap Progression", "theme": "hud_roadmap", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
     {"direction": "2D Flow-Card & Kinetic Story", "theme": "cream_flow_3d", "voice": "fast_explainer", "vfx": "punch_zoom_shake", "sfx": "pop_whoosh_every_cut"},
-    {"direction": "3D Isometric / Perspective Animation", "theme": "deep_dive_3d", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
-    {"direction": "Inside-Out Technical Blueprint", "theme": "inside_out_blueprint", "voice": "deep_authority", "vfx": "smooth_blueprint_glide", "sfx": "minimal_pop"},
-    {"direction": "Cinematic Dark Documentary", "theme": "night_file_3d", "voice": "deep_authority", "vfx": "dynamic_pan_zoom", "sfx": "whoosh_heavy"},
-    {"direction": "Kinetic Stick-Story Explainer", "theme": "stick_story", "voice": "fast_explainer", "vfx": "punch_zoom_shake", "sfx": "pop_whoosh_every_cut"},
-    {"direction": "Minimalist Editorial Atlas", "theme": "paper_atlas", "voice": "energetic_creator", "vfx": "smooth_blueprint_glide", "sfx": "minimal_pop"},
 ]
 
 
