@@ -98,7 +98,7 @@ def _call_gemini(prompt: str, system_role: str = "") -> str:
     client = genai.Client(api_key=GEMINI_API_KEY.strip())
     full_input = f"{system_role}\n\n{prompt}".strip() if system_role else prompt
     models_to_try = []
-    for m in ("gemini-3.8-flash", GEMINI_MODEL, "gemini-2.5-flash"):
+    for m in ("gemini-3.5-flash-lite", GEMINI_MODEL, "gemini-3.8-flash"):
         if m and m not in models_to_try:
             models_to_try.append(m)
 
