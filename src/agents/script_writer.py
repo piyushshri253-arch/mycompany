@@ -73,6 +73,12 @@ def run_script_writer(
             pass
     blueprint = get_viral_production_blueprint(seed_id, research=research)
 
+    cabin_rule = ""
+    if "Office Cabin" in blueprint.get("creative_direction", "") or blueprint.get("visual_theme") == "ai_character_story":
+        cabin_rule = (
+            "\n5. OFFICE CABIN DISCUSSION MODE: Write the script as a sharp, natural 2-person conversation between TWO young Indian tech founders/women sitting in a sleek modern glass office cabin with laptops & coffee — Girl 1 asks the relatable tech/business myth/problem, Girl 2 reveals the exact Python/AI/GitHub solution. Make every scene's `visual` a detailed 9:16 cinematic camera prompt showing them in that luxury glass office cabin!"
+        )
+
     prompt = f"""{ctx}
 
 MODELED VIRAL REEL PRODUCTION BLUEPRINT ({blueprint['creator']} — {blueprint['style']}):
@@ -99,7 +105,7 @@ CRITICAL RULES (2026->2027 FOLLOWER + CLIENT GROWTH — MODELED ON @itsflxkzy 22
 1. STORY-DRIVEN HOOK: Start with a sharp myth-busting or counter-intuitive truth ("Log sochte hain...", "90% developers ye galti karte hain...") — NEVER start with boring "Step 1 install this".
 2. ZERO FLUFF PROOF: Show concrete Python/JS/React/Cloud/DB commands, exact numbers, or Piyush's real GitHub build ('My GitHub Build') features & live outcome so developers MUST Save & founders DM to hire.
 3. CAPTION STRUCTURE: Put the Comment-Keyword CTA at BOTH the very top AND very bottom of `caption` (e.g. "Comment 'CODE' and I'll send you the full repo/guide.\n\n...\n\nComment 'CODE' below!"), or `DM 'BUILD'` for client showcases.
-4. Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene.
+4. Every scene's on-screen card and B-roll query MUST directly match the exact spoken words of THAT scene.{cabin_rule}
 Return JSON with keys:
 - "title": string
 - "duration_seconds": integer (25-35)

@@ -100,8 +100,9 @@ Return JSON with keys:
 RECENT_STYLES_FILE = OUTPUT_DIR / "recent_styles.json"
 
 CREATIVE_DIRECTIONS: list[dict[str, str]] = [
+    {"direction": "Editorial Code Kit & Terminal Proof (@itsflxkzy)", "theme": "editorial_code_kit", "voice": "fast_explainer", "vfx": "punch_zoom_shake", "sfx": "pop_whoosh_every_cut"},
+    {"direction": "2-Person Office Cabin Tech Discussion (Cinematic)", "theme": "ai_character_story", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
     {"direction": "Graph-Paper Kinetic Typography", "theme": "graph_kinetic", "voice": "fast_explainer", "vfx": "punch_zoom_shake", "sfx": "pop_whoosh_every_cut"},
-    {"direction": "AI Character & Realistic Scene Story", "theme": "ai_character_story", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
     {"direction": "IDE Code Motion Graphics", "theme": "pycode_ide", "voice": "deep_authority", "vfx": "smooth_blueprint_glide", "sfx": "minimal_pop"},
     {"direction": "HUD Roadmap Progression", "theme": "hud_roadmap", "voice": "energetic_creator", "vfx": "dynamic_pan_zoom", "sfx": "pop_whoosh_every_cut"},
     {"direction": "2D Flow-Card & Kinetic Story", "theme": "cream_flow_3d", "voice": "fast_explainer", "vfx": "punch_zoom_shake", "sfx": "pop_whoosh_every_cut"},
@@ -183,15 +184,16 @@ def get_viral_production_blueprint(
     if research and (src.startswith("IG ") or seed % 2 == 1):
         return {
             "creator": src or "Live Viral Trend",
-            "style": f"Live Trend Adaptation ({src or 'Cross-Platform'})",
+            "creative_direction": chosen["direction"],
+            "style": f"{chosen['direction']} ({src or 'Cross-Platform'})",
             "hook_pattern": research.get("selected_topic", "")[:90],
             "why_viral": research.get("why_viral", "Derived dynamically from live viral signals."),
-            "visual_theme": themes[seed % len(themes)],
-            "graphics_style": "3D floating perspective cards + live B-roll + bold kinetic captions",
+            "visual_theme": chosen["theme"],
+            "graphics_style": f"Clean {chosen['direction']} ({chosen['theme']}) — crisp captions & studio motion",
             "editing_pace": "1.5s-2.2s dynamic cuts synced with voiceover",
-            "voice_effect": voices[seed % len(voices)],
-            "video_effect": vfx_list[seed % len(vfx_list)],
-            "sfx_style": sfx_list[seed % len(sfx_list)],
+            "voice_effect": chosen["voice"],
+            "video_effect": chosen["vfx"],
+            "sfx_style": chosen["sfx"],
         }
 
     ref_file = KNOWLEDGE_DIR / "reference_reels.json"
