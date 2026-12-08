@@ -101,6 +101,32 @@ def _run_slot_and_mark(slot_time: str, today: str, is_gfx: bool) -> None:
 _TICK_LOCK = threading.Lock()
 
 
+def _minutes_since_last_ig_post() -> float | None:
+    """Query live Instagram Graph API to enforce a hard 4-hour anti-spam cooldown even across Render restarts."""
+    try:
+        import httpx
+        from src.config import IG_ACCESS_TOKEN, IG_USER_ID
+        from src.integrations.instagram_api import _get_graph_base
+
+        base = _get_graph_base(IG_ACCESS_TOKEN)
+        r = httpx.get(
+            f"{base}/{IG_USER_ID}/media",
+            params={"fields": "timestamp", "limit": 1, "access_token": IG_ACCESS_TOKEN},
+            timeout=8.0,
+        )
+        if r.is_success:
+            data = r.json().get("data") or []
+            if data and data[0].get("timestamp"):
+                ts_str = data[0]["timestamp"].replace("Z", "+00:00")
+                if ts_str.endswith("+0000"):
+                    ts_str = ts_str[:-5] + "+00:00"
+                last_dt = datetime.fromisoformat(ts_str)
+                return (datetime.now(timezone.utc) - last_dt.astimezone(timezone.utc)).total_seconds() / 60.0
+    except Exception:
+        pass
+    return None
+
+
 def _handle_tick() -> dict[str, Any]:
     """Process comments/DMs and trigger any due IST schedule slot without double-firing."""
     import re as _re
@@ -121,7 +147,10 @@ def _handle_tick() -> dict[str, Any]:
             except Exception as exc:
                 res["reply_err"] = str(exc)
             plan = auto_tune_daily_strategy(ist_now.strftime("%Y-%m-%d")) or load_latest_plan()
-            if plan:
+            mins_since = _minutes_since_last_ig_post()
+            if mins_since is not None:
+                res["minutes_since_last_ig_post"] = round(mins_since, 1)
+            if plan and (mins_since is None or mins_since >= 240.0):
                 today = ist_now.strftime("%Y-%m-%d")
                 now_ts = _time.time()
                 changed = False

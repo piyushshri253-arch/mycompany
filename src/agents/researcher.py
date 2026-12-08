@@ -26,7 +26,7 @@ NICHE_ANGLES = [
 
 
 def _get_recent_reel_titles(limit: int = 8) -> list[str]:
-    """Return recent reel titles so Researcher NEVER repeats the same topic in a loop."""
+    """Return recent reel titles from local disk + live Instagram captions so Render restarts NEVER repeat topics."""
     titles: list[str] = []
     files = sorted(list(PENDING_DIR.glob("reel_*.json")) + list(APPROVED_DIR.glob("reel_*.json")))
     for p in files[-limit:]:
@@ -35,6 +35,23 @@ def _get_recent_reel_titles(limit: int = 8) -> list[str]:
             t = d.get("script", {}).get("title") or d.get("research", {}).get("selected_topic")
             if t:
                 titles.append(t)
+        except Exception:
+            pass
+    if IG_USER_ID and IG_ACCESS_TOKEN:
+        try:
+            from src.integrations.instagram_api import _get_graph_base
+
+            base = _get_graph_base(IG_ACCESS_TOKEN)
+            r = httpx.get(
+                f"{base}/{IG_USER_ID}/media",
+                params={"fields": "caption", "limit": 10, "access_token": IG_ACCESS_TOKEN},
+                timeout=6.0,
+            )
+            if r.is_success:
+                for m in r.json().get("data", []):
+                    cap = (m.get("caption") or "").strip().splitlines()[0][:80]
+                    if cap:
+                        titles.append(cap)
         except Exception:
             pass
     return titles
@@ -659,8 +676,13 @@ def fetch_live_signals() -> list[TrendSignal]:
         # Never block waiting on slow external sockets after timeout
         pool.shutdown(wait=False, cancel_futures=True)
 
-    # Prioritize external IG competitors, trending audio & GitHub/Tech signals (exclude own old posts so topics stay fresh)
-    all_signals = [s for s in (ig_signals + other_signals) if not s.source.startswith("Your IG")]
+    # Prioritize external IG competitors, trending audio & GitHub/Tech signals (exclude own old posts & off-topic spam)
+    spam_words = ("secret code", "mobile reset", "dating", "distracting you", "apa itu", "kenapa ", "relationship", "girlfriend", "boyfriend", "meme")
+    all_signals = [
+        s for s in (ig_signals + other_signals)
+        if not s.source.startswith("Your IG")
+        and not any(sw in (s.title or "").lower() for sw in spam_words)
+    ]
     if not all_signals:
         all_signals.append(
             TrendSignal(
