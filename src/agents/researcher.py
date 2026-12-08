@@ -755,9 +755,15 @@ def run_researcher(
             pass
 
     deep_block = f"\nDEEP RESEARCH REPORT:\n{deep_report[:1400]}\n" if deep_report else ""
+    focus_mode = (
+        "CLIENT PROOF MODE: Prioritize one of Piyush's REAL GitHub builds ('My GitHub Build') from LIVE SIGNALS above — highlight the exact business problem solved, real stack/features, and live demo URL so founders DM to hire."
+        if idx_seed % 2 == 0
+        else "FOLLOWER GROWTH MODE: Pick a high-save 2027-ready Developer/AI topic (Python, JavaScript, React/Next.js, Cloud, Servers, PostgreSQL/Redis Databases, Docker, or AI Agents) from LIVE SIGNALS that teaches concrete code/architecture."
+    )
     prompt = f"""{ctx}
 
 {ref_pattern}{winning_note}
+CURRENT CONTENT PILLAR TARGET: {focus_mode}
 
 LIVE INSTAGRAM COMPETITOR, GITHUB AI & TECH SIGNALS:
 {signal_lines}
@@ -766,13 +772,13 @@ ALREADY MADE REELS (DO NOT REPEAT):
 {recent_titles}
 
 STRICT RULES:
-1. Teach the audience HOW things work & WHAT'S new in the market (Python, React, JavaScript, Node.js, Next.js, AI tools/features, project setup, coding roadmaps, automation workflows) — practical step-by-step educational value that drives Saves, Comments & Followers!
-2. Model your Reel/Post topic on the **VIRAL IG PATTERN** above ({ref_pattern[:120]}) + a REAL live signal from LIVE SIGNALS (GitHub Viral AI / IG Trends / HN / Dev.to), NEVER sticking only to 2-3 fixed accounts.
+1. Teach concrete 2027-ready engineering value (Python, React, JavaScript, TypeScript, Cloud, Servers, Databases, Docker, AI Agents) — practical code, architecture, or real project breakdowns that drive Saves, Comments & Followers!
+2. Follow CURRENT CONTENT PILLAR TARGET above: alternate cleanly between Piyush's real GitHub project showcases (for Clients) and deep tech/Cloud/DB/AI tutorials (for Followers), never repeating ALREADY MADE REELS.
 3. **BANNED CLICHÉ WORDS:** Do NOT write topics about "Excel", "Google Forms", or "WhatsApp chaos".
 4. Give 4 concrete visual `broll_keywords` so the video editor pulls matching footage for every scene.
 
 Return JSON with keys:
-- "selected_topic": string (business-outcome focused viral Reel topic)
+- "selected_topic": string (specific technical or GitHub project Reel topic)
 - "source": string
 - "source_url": string
 - "why_viral": string (1-2 sentences)
