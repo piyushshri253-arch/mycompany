@@ -15,15 +15,15 @@ from PIL import Image, ImageDraw, ImageFont
 from src.config import ELEVENLABS_API_KEY, FAL_KEY, OUTPUT_DIR
 
 ELEVENLABS_VOICES = {
-    "energetic_creator": "TxGEqnHWrfWFTfGW9XjX",  # Josh (punchy creator)
-    "deep_authority": "pNInz6obpgDQGcFmaJgB",    # Adam (deep authority)
-    "fast_explainer": "ErXwobaYiN019PkySvjV",    # Antoni (crisp fast explainer)
+    "energetic_creator": "TX3LPaxmHKxFdv7VOQHJ",  # Liam (natural Social Media Creator, zero AI robot tone)
+    "deep_authority": "CwhRBWXzGAHq8TQ4Fs17",    # Roger (casual, warm human podcast authority)
+    "fast_explainer": "bIHbv24MWmeRgasZH58o",    # Will (relaxed conversational human cadence)
 }
 
 VOICE_BY_LANG = {
     "hindi": "hi-IN-MadhurNeural",
     "hinglish": "en-IN-PrabhatNeural",
-    "english": "en-US-AndrewMultilingualNeural",
+    "english": "en-US-ChristopherNeural",
 }
 
 DESIGN_THEMES: dict[str, dict[str, Any]] = {
@@ -166,7 +166,7 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
         return 0.0
     import httpx
 
-    voice_id = ELEVENLABS_VOICES.get(voice_effect, "pNInz6obpgDQGcFmaJgB")
+    voice_id = ELEVENLABS_VOICES.get(voice_effect, "TX3LPaxmHKxFdv7VOQHJ")
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
     try:
         with httpx.Client(timeout=20.0) as client:
@@ -176,7 +176,7 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
                 json={
                     "text": text.strip(),
                     "model_id": "eleven_multilingual_v2",
-                    "voice_settings": {"stability": 0.32, "similarity_boost": 0.85, "style": 0.65, "use_speaker_boost": True},
+                    "voice_settings": {"stability": 0.42, "similarity_boost": 0.80, "style": 0.45, "use_speaker_boost": True},
                 },
             )
             if resp.is_success and len(resp.content) > 1000:
