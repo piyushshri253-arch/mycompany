@@ -238,6 +238,52 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "Media not found"}, status=404)
             return
 
+        if self.path == "/api/competitors":
+            from src.agents.competitor_intelligence import collect_competitor_content, load_latest_competitor_insights, load_tracked_competitors
+
+            insights = load_latest_competitor_insights()
+            self._send_json({
+                "ok": True,
+                "competitors": load_tracked_competitors(),
+                "recent_content": insights.get("recent_content") or collect_competitor_content(force_refresh=False)[:12],
+                "insights": insights,
+            })
+            return
+
+        if self.path == "/api/research-dashboard":
+            from src.agents.deep_research_engine import get_performance_feedback, load_content_history
+
+            reels = _load_reels_safe(APPROVED_DIR) + _load_reels_safe(PENDING_DIR)
+            items = []
+            for r in sorted(reels, key=lambda x: int(x.get("id", 0)), reverse=True)[:15]:
+                res = r.get("research") or {}
+                dossier = res.get("factual_dossier") or {}
+                vid_an = res.get("video_analysis") or {}
+                strat = res.get("strategy") or {}
+                items.append({
+                    "id": r.get("id"),
+                    "title": (r.get("script") or {}).get("title") or res.get("selected_topic", ""),
+                    "status": r.get("status", "pending"),
+                    "published_ig_id": r.get("published_ig_id"),
+                    "research_confidence": dossier.get("research_confidence"),
+                    "trend_vs_evergreen": dossier.get("trend_vs_evergreen"),
+                    "confirmed_facts": dossier.get("confirmed_facts", [])[:5],
+                    "sources": dossier.get("sources", [])[:6],
+                    "reference_videos": vid_an.get("videos", [])[:5],
+                    "selected_angle": strat.get("selected_angle"),
+                    "angles_count": len(strat.get("angles", [])),
+                    "script_versions_count": len(r.get("script_versions") or []),
+                    "quality_score": (r.get("review") or {}).get("score"),
+                    "review_notes": (r.get("review") or {}).get("reviewer_notes", ""),
+                })
+            self._send_json({
+                "ok": True,
+                "items": items,
+                "history_count": len(load_content_history()),
+                "performance_feedback": get_performance_feedback(),
+            })
+            return
+
         if self.path == "/api/flow-clips":
             flow_dir = OUTPUT_DIR / "flow_clips"
             flow_dir.mkdir(parents=True, exist_ok=True)
@@ -400,6 +446,30 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, **res})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
+        if self.path == "/api/competitors":
+            from src.agents.competitor_intelligence import add_tracked_competitor, remove_tracked_competitor, run_competitor_intelligence
+
+            action = str(body.get("action") or "add").lower()
+            if action == "analyze":
+                report = run_competitor_intelligence(force_refresh=bool(body.get("force", True)))
+                self._send_json({"ok": True, "insights": report})
+                return
+            if action == "delete":
+                ok = remove_tracked_competitor(str(body.get("id") or ""))
+                self._send_json({"ok": ok})
+                return
+            handle = str(body.get("handle") or "").strip()
+            if not handle:
+                self._send_json({"ok": False, "error": "Handle or channel URL required."}, status=400)
+                return
+            entry = add_tracked_competitor(
+                platform=str(body.get("platform") or "instagram"),
+                handle_or_url=handle,
+                label=str(body.get("label") or ""),
+            )
+            self._send_json({"ok": True, "competitor": entry})
             return
 
         if self.path == "/api/flow-clips":

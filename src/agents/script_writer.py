@@ -1,9 +1,11 @@
-"""Agent 4: Instagram Reel Script & Blueprint Writer."""
+"""Phase 5 & 8: Professional 1-3 Minute Instagram Reel Script Writer & Visual Storyboard Generator."""
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
+from src.agents.deep_research_engine import check_repetition, load_content_history
 from src.knowledge_loader import format_knowledge_context
 from src.llm import call_llm_json, is_demo_mode
 
@@ -14,172 +16,172 @@ def run_script_writer(
     hooks: dict[str, Any],
     knowledge: dict[str, str],
 ) -> dict[str, Any]:
-    """Write a complete 30-45s Instagram Reel script with visual cues and caption."""
+    """Write an original 1-3 minute (65-140s) Instagram Reel script + scene-by-scene storyboard."""
+    topic = research.get("selected_topic", "Custom AI & Web Automation")
+    dossier = research.get("factual_dossier") or {}
+    video_analysis = research.get("video_analysis") or {}
+    strategy = research.get("strategy") or {}
+    selected_angle = strategy.get("selected_angle") or {}
+
     if is_demo_mode():
-        topic = research["selected_topic"]
-        best_hook = hooks["best_hook"]
+        best_hook = selected_angle.get("hook_idea") or hooks.get("best_hook") or f"Most teams waste hours on {topic[:40]}."
         return {
-            "title": f"Tech Breakdown: {topic[:55]}",
-            "duration_seconds": 35,
+            "title": f"{topic[:55]}",
+            "duration_seconds": 75,
+            "story_format": selected_angle.get("storytelling_pattern", "Investigative Breakdown"),
+            "editing_genre": "technology_explainer",
             "hook": best_hook,
             "scenes": [
                 {
-                    "time": "0-3s",
-                    "spoken": best_hook,
-                    "on_screen_text": "STOP DOING THIS MANUALLY",
-                    "visual": "Fast zoom-in on screen showing the trend headline + bold animated arrow.",
+                    "scene_number": 1, "time": "0-5s", "duration": 5, "stage": "Opening Hook",
+                    "spoken": best_hook, "narration": best_hook, "subtitle_text": best_hook,
+                    "on_screen_text": "THE HIDDEN BOTTLENECK",
+                    "visual": "Close-up of engineer staring at cluttered terminal logs in moody studio lighting",
+                    "visual_concept": "Moody hook shot revealing the core bottleneck",
+                    "camera_angle": "Eye-level close-up", "camera_movement": "Slow push-in",
+                    "environment": "Dark developer workstation", "supporting_graphics": "Split Before/After wipe",
+                    "sfx": "bass_hit", "transition": "fadeblack",
+                    "broll_query": "developer stressed dark screen", "layout_type": "before_after",
+                    "before_text": "Manual Workflow", "after_text": "Automated Pipeline",
+                    "card_badge": "HOOK", "card_title": "The Real Problem", "card_metric": "0-5s",
                 },
                 {
-                    "time": "3-14s",
-                    "spoken": f"Abhi tech community mein '{topic[:50]}' kaafi trend kar raha hai kyunki yeh repetitive workflow ko fast banata hai.",
+                    "scene_number": 2, "time": "5-20s", "duration": 15, "stage": "Context",
+                    "spoken": f"Aaj kal har business aur developer {topic[:45]} ke peeche bhaag raha hai, par 80 percent setups sirf surface tools par ruk jaate hain.",
+                    "narration": f"Aaj kal har business aur developer {topic[:45]} ke peeche bhaag raha hai, par zyada log surface tools par ruk jaate hain.",
+                    "subtitle_text": "Why standard setups fail in production",
                     "on_screen_text": "WHY IT MATTERS",
-                    "visual": "Clean grid diagram showing old manual steps vs automated pipeline.",
+                    "visual": "Over-the-shoulder shot of architecture diagram lighting up on monitor",
+                    "visual_concept": "Context diagram comparing fragile scripts vs production pipelines",
+                    "camera_angle": "Over-the-shoulder", "camera_movement": "Pan right",
+                    "environment": "Minimalist studio desk", "supporting_graphics": "Minimal lower-third",
+                    "sfx": "whoosh", "transition": "slideleft",
+                    "broll_query": "software engineer laptop office", "layout_type": "minimal_cinematic_lower_third",
+                    "card_badge": "CONTEXT", "card_title": "Production Gap", "card_metric": "Real Impact",
                 },
                 {
-                    "time": "14-27s",
-                    "spoken": "Step 1: Live signal ya input lo. Step 2: AI agent se structured output generate karao. Step 3: Final approval ke baad publish karo.",
-                    "on_screen_text": "1. SIGNAL -> 2. AGENT -> 3. APPROVE",
-                    "visual": "Screen recording of terminal/code + 3 animated boxes lighting up.",
+                    "scene_number": 3, "time": "20-45s", "duration": 25, "stage": "Story Development",
+                    "spoken": "Asli farq tab aata hai jab aap raw input ko direct structured schema aur verified database pipeline se jodte ho.",
+                    "narration": "Asli farq tab aata hai jab aap raw input ko direct structured schema aur verified database pipeline se jodte ho.",
+                    "subtitle_text": "Raw input to structured database schema",
+                    "on_screen_text": "LIVE ARCHITECTURE",
+                    "visual": "Dark glass terminal typing out clean Python validation and database insert code",
+                    "visual_concept": "Live animated code execution showing real parsing",
+                    "camera_angle": "Straight-on macro", "camera_movement": "Push-in",
+                    "environment": "Dark IDE screen", "supporting_graphics": "Animated terminal typing",
+                    "sfx": "type_tick", "transition": "wipeup",
+                    "broll_query": "python code dark terminal", "layout_type": "terminal_code",
+                    "code_lines": ["data = parse_input(payload)", "validated = Schema(**data)", "db.upsert('records', validated)", "STATUS: 200 OK"],
+                    "card_badge": "BUILD", "card_title": "Core Pipeline", "card_metric": "Python + SQL",
                 },
                 {
-                    "time": "27-35s",
-                    "spoken": "Isko khud try karna hai? Reel save karo aur comment mein AGENT likho!",
-                    "on_screen_text": "COMMENT 'AGENT'",
-                    "visual": "Creator pointing down to comment box + Save icon pop-up.",
+                    "scene_number": 4, "time": "45-62s", "duration": 17, "stage": "Payoff",
+                    "spoken": "Result? Jo kaam pehle ghanton leta tha, woh ab reliable validation ke saath seconds mein complete hota hai.",
+                    "narration": "Result? Jo kaam pehle ghanton leta tha, woh ab reliable validation ke saath seconds mein complete hota hai.",
+                    "subtitle_text": "Reliable execution in seconds",
+                    "on_screen_text": "THE PAYOFF",
+                    "visual": "Animated glowing data packets flowing cleanly from Input to Engine to Database",
+                    "visual_concept": "Data flow particle animation proving end-to-end speed",
+                    "camera_angle": "Wide studio", "camera_movement": "Pull back",
+                    "environment": "Sleek analytics command center", "supporting_graphics": "Data flow particles",
+                    "sfx": "pop", "transition": "smoothleft",
+                    "broll_query": "modern analytics dashboard screen", "layout_type": "data_flow_particles",
+                    "card_badge": "PAYOFF", "card_title": "Verified Result", "card_metric": "Production Ready",
+                },
+                {
+                    "scene_number": 5, "time": "62-75s", "duration": 13, "stage": "Ending & CTA",
+                    "spoken": "Agar aapko apne business ke liye aisa custom system chahiye, toh comment mein BUILD likho.",
+                    "narration": "Agar aapko apne business ke liye aisa custom system chahiye, toh comment mein BUILD likho.",
+                    "subtitle_text": "Comment BUILD for custom setup",
+                    "on_screen_text": "COMMENT 'BUILD'",
+                    "visual": "Clean analytics monitor glowing in studio with subtle call-to-action overlay",
+                    "visual_concept": "Memorable ending frame with natural CTA",
+                    "camera_angle": "Medium close-up", "camera_movement": "Parallax drift",
+                    "environment": "Modern developer workspace", "supporting_graphics": "HUD telemetry overlay",
+                    "sfx": "pop", "transition": "dissolve",
+                    "broll_query": "tech founder laptop studio", "layout_type": "cta_card",
+                    "card_badge": "NEXT STEP", "card_title": "Custom Build", "card_metric": "Comment BUILD",
                 },
             ],
-            "caption": (
-                f"{topic}\n\n"
-                "Aaj ke Tech/AI breakdown mein dekhte hain yeh workflow developers ka time kaise bacha raha hai.\n\n"
-                "Save this reel & comment 'AGENT' agar aapko iska setup chahiye!"
-            ),
-            "hashtags": ["#AI", "#TechReels", "#Coding", "#Automation", "#DevelopersIndia", "#AIAgents"],
+            "caption": f"{topic}\n\nVerified breakdown & real architecture.\nComment 'BUILD' if you want this implemented for your business.",
+            "hashtags": ["#SoftwareEngineering", "#AIAutomation", "#Python", "#NextJS", "#TechIndia", "#BuildInPublic"],
         }
 
     lang = analysis.get("target_language", "hinglish")
     ctx = format_knowledge_context(knowledge, ["brand-voice", "cinematic-director"])
-    comp_insight = research.get("competitor_insight", "")
-    broll_hints = research.get("broll_keywords", [])
-
-    from src.agents.style_cloner import get_viral_production_blueprint
-    from src.config import OUTPUT_DIR, STATE_FILE
-    import json as _json
-
-    seed_id = 0
-    if STATE_FILE.exists():
-        try:
-            seed_id = int(_json.loads(STATE_FILE.read_text(encoding="utf-8")).get("next_id", 0))
-        except Exception:
-            pass
-    blueprint = get_viral_production_blueprint(seed_id, research=research)
-
-    history_file = OUTPUT_DIR / "reel_history_20.json"
-    last_20: list[dict[str, Any]] = []
-    if history_file.exists():
-        try:
-            last_20 = _json.loads(history_file.read_text(encoding="utf-8"))[-20:]
-        except Exception:
-            last_20 = []
-    used_formats = {h.get("story_format", "") for h in last_20[-5:]}
-    diverse_formats = [
-        "Cinematic micro-story", "Psychological twist", "Mystery & suspense",
-        "Unexpected comedy", "Futuristic concept", "Visual experiment",
-        "POV storytelling", "Miniature world", "Before-and-after transformation",
-        "Unexpected tech fact", "Surreal AI visual", "Documentary-style",
-        "Creative visual metaphor", "Character-driven office story",
+    history = load_content_history()
+    avoid_summary = [
+        {"topic": h.get("topic"), "hook": h.get("hook"), "pattern": h.get("storytelling_pattern"), "conclusion": h.get("conclusion")}
+        for h in history[-12:]
     ]
-    fresh_formats = [f for f in diverse_formats if f not in used_formats] or diverse_formats
-    chosen_format = fresh_formats[seed_id % len(fresh_formats)]
-    history_summary = [f"{h.get('story_format')}: {h.get('hook', '')[:65]}" for h in last_20[-10:]]
+    rep_check = check_repetition(topic, selected_angle.get("hook_idea", ""), selected_angle.get("storytelling_pattern", ""))
 
-    cabin_rule = ""
-    if "Office Cabin" in blueprint.get("creative_direction", "") or chosen_format == "Character-driven office story":
-        cabin_rule = (
-            "\nOFFICE CABIN MODE: Show TWO young Indian tech founders sitting in a sleek glass office cabin with laptops & coffee — quick 10s sharp exchange revealing the real tech/AI solution."
-        )
-    cta_pool = [
-        "Follow for more real-world builds!",
-        "Need this for your business? DM 'BUILD'!",
-        "Which one: Manual or AI? Comment below!",
-        "Share with a founder who needs this!",
-    ]
-    chosen_cta = cta_pool[seed_id % len(cta_pool)]
+    facts_json = json.dumps(dossier.get("confirmed_facts", [])[:6], indent=2, ensure_ascii=False)
+    interps_json = json.dumps(dossier.get("expert_interpretations", [])[:3], ensure_ascii=False)
+    ref_patterns = json.dumps(video_analysis.get("patterns", {}), indent=2, ensure_ascii=False)
 
     prompt = f"""{ctx}
 
-MODELED VIRAL REEL PRODUCTION BLUEPRINT ({blueprint['creator']} — {blueprint['style']}):
-- Visual Theme: {blueprint['visual_theme']}
-- Graphics Style: {blueprint['graphics_style']}
-- Editing Pace: {blueprint['editing_pace']}
-- Voice Effect: {blueprint['voice_effect']}
-- Video Effect: {blueprint['video_effect']}
-- SFX Style: {blueprint['sfx_style']}
-- Winning Hook Pattern: {blueprint['hook_pattern']}
-- Why It Went Viral: {blueprint['why_viral']}
+SELECTED TOPIC: "{topic}"
+SELECTED CONTENT ANGLE: {json.dumps(selected_angle, ensure_ascii=False)}
+CONFIRMED VERIFIED FACTS (ONLY USE THESE OR DOCUMENTED TECH FACTS — NEVER INVENT STATS):
+{facts_json}
+EXPERT INTERPRETATIONS: {interps_json}
+REFERENCE VIDEO PATTERNS TO BEAT (EXTRACT TECHNIQUE ONLY — NEVER COPY):
+{ref_patterns}
 
-TOPIC: {research['selected_topic']}
-COMPETITOR INSIGHT: {comp_insight}
-KEY FACTS: {research.get('key_facts', [])}
-B-ROLL VISUAL HINTS: {broll_hints}
-FORMAT: {analysis['chosen_format']}
-VISUAL STYLE: {analysis['visual_style']}
-CHOSEN HOOK: {hooks['best_hook']}
-TARGET LANGUAGE: {lang.upper()}
+PREVIOUS REELS HISTORY (DO NOT REPEAT TOPICS, HOOKS, OPENINGS, PATTERNS, OR CONCLUSIONS):
+{json.dumps(avoid_summary, ensure_ascii=False)}
+REPETITION CHECK FLAGS: {rep_check.get('reasons', [])}
 
-SELECTED CREATIVE FORMAT (MANDATORY — DO NOT REPEAT LAST 10): {chosen_format}
-PREVIOUS REELS TO AVOID REPEATING (hook, story, opening, ending): {history_summary}
+TARGET DURATION: 1 to 2.5 minutes (70 to 135 seconds total, ~170-320 spoken words across 6 progressive scenes) in conversational {lang.upper()}.
 
-Write an EXACT ~10-second Instagram Reel & YouTube Short script strictly in {lang.upper()} (20-28 words TOTAL across 3 tight scenes, natural conversational Hinglish — NEVER repeat previous hooks/endings, NEVER invent fake stats, and use ONE clear CTA).
-STRICT 10-SECOND 3-SCENE STRUCTURE:
-- Scene 1 (0-3s) BEGINNING / SCROLL-STOP HOOK: Visual surprise, character action, camera movement, SFX.
-- Scene 2 (3-7s) MIDDLE / ESCALATION: Transformation, live concept/demo, transition, camera movement, SFX.
-- Scene 3 (7-10s) PAYOFF / TWIST / ENDING: Memorable reveal + "{chosen_cta}".
-KLING VISUAL PROMPT RULE: In `visual`, specify Subject & Environment, Character consistency, Camera Angle & Movement, Lighting, Visual Style, Motion, Background, 9:16, and Negative instructions (`no text, no watermark`) — NEVER ask Kling to draw readable code or buttons.{cabin_rule}
+MANDATORY 6-STAGE NARRATIVE STRUCTURE:
+- Scene 1 (0-5s) OPENING HOOK: Immediate curiosity — unexpected fact, contrast, or sharp question. NEVER say "Hello guys, welcome back" or generic intros.
+- Scene 2 (5-22s) CONTEXT: Why this subject genuinely matters right now.
+- Scene 3 (22-48s) STORY DEVELOPMENT: Concrete facts, real examples, contrast, and discovery.
+- Scene 4 (48-75s) RETENTION & DEEP DISCOVERY: Open-loop curiosity payoff + real engineering/business mechanism.
+- Scene 5 (75-95s) PAYOFF: Deliver the exact answer promised by the opening hook.
+- Scene 6 (95-110s) ENDING: Memorable conclusion + ONE natural CTA without begging.
+
 Return JSON with keys:
 - "title": string
-- "story_format": "{chosen_format}"
-- "editing_genre": one of ["cinematic_documentary", "thriller", "emotional_storytelling", "technology_explainer", "futuristic_storytelling", "fast_paced_educational"] (pick the genre that best fits the story — DO NOT use the same genre repeatedly)
-- "cover_text": string (3-5 bold words for Reel cover)
-- "duration_seconds": 10
-- "music_style": string
-- "visual_theme": "{blueprint['visual_theme']}" (or one of ["editorial_code_kit", "graph_kinetic", "pycode_ide", "hud_roadmap", "cream_flow_3d", "ai_character_story"])
-- "voice_effect": "{blueprint['voice_effect']}" (one of ["energetic_creator", "deep_authority", "fast_explainer"])
-- "video_effect": "{blueprint['video_effect']}" (one of ["dynamic_pan_zoom", "punch_zoom_shake", "smooth_blueprint_glide"])
-- "sfx_style": "{blueprint['sfx_style']}" (one of ["pop_whoosh_every_cut", "whoosh_heavy", "minimal_pop"])
-- "modeled_creator": "{blueprint['creator']}"
-- "hook": string
-- "scenes": list of 3 objects (0-3s, 3-7s, 7-10s), each with:
-  - "time": string
-  - "spoken": string (6-10 conversational Hinglish words matching that time window)
-  - "on_screen_text": string (2-4 punchy words)
-  - "visual": string (detailed 9:16 Kling prompt: subject, environment, camera angle/motion, lighting, continuity, no text)
-  - "broll_query": string (3-4 word English B-roll query matching this scene)
-  - "layout_type": one of ["reference_split", "terminal_code", "before_after", "cta_card"] (Scene 1: "reference_split" or "before_after", Scene 2: "terminal_code", Scene 3: "before_after" or "cta_card")
-  - "code_lines": list of 3-4 short real code/CLI lines for "terminal_code" scene (e.g. ["from fastapi import FastAPI", "data = ai.parse(pdf_bytes)", "db.save(data)"])
-  - "before_text": short problem string for "before_after" (e.g. "Manual 2 hrs typing")
-  - "after_text": short outcome string for "before_after" (e.g. "1-click automated JSON")
-  - "card_badge": string (2-3 uppercase words)
-  - "card_title": string (3-5 words)
-  - "card_metric": string (short outcome or CTA)
-- "caption": string (ready to paste on Instagram)
-- "hashtags": list of 6-8 hashtag strings"""
-    res = call_llm_json(prompt, system_role="You are the Instagram Reel Script Writer & Creative Director Agent.")
-    res.setdefault("visual_theme", blueprint["visual_theme"])
-    res.setdefault("story_format", chosen_format)
-    res.setdefault("voice_effect", blueprint["voice_effect"])
-    res.setdefault("video_effect", blueprint["video_effect"])
-    res.setdefault("sfx_style", blueprint["sfx_style"])
-    res.setdefault("modeled_creator", blueprint["creator"])
-    try:
-        last_20.append({
-            "title": res.get("title", ""),
-            "story_format": res.get("story_format", chosen_format),
-            "hook": res.get("hook", ""),
-            "visual_theme": res.get("visual_theme", ""),
-            "cta": chosen_cta,
-        })
-        history_file.parent.mkdir(parents=True, exist_ok=True)
-        history_file.write_text(_json.dumps(last_20[-20:], indent=2, ensure_ascii=False), encoding="utf-8")
-    except Exception:
-        pass
+- "story_format": "{selected_angle.get('storytelling_pattern', 'Investigative Breakdown')}"
+- "opening_structure": string (name the hook technique used)
+- "conclusion": string (1-sentence summary of ending takeaway)
+- "editing_genre": one of ["cinematic_documentary", "thriller", "emotional_storytelling", "technology_explainer", "futuristic_storytelling", "fast_paced_educational"]
+- "cover_text": string (3-5 punchy words)
+- "duration_seconds": integer (between 70 and 150)
+- "hook": string (Scene 1 spoken hook)
+- "scenes": list of 6 scene objects, each containing BOTH Storyboard & Motion Engine fields:
+  - "scene_number": integer (1-6)
+  - "stage": string ("Opening Hook", "Context", "Story Development", "Retention", "Payoff", "Ending")
+  - "time": string (e.g. "0-5s")
+  - "duration": integer (seconds, sum ~75-130)
+  - "spoken": string (conversational {lang.upper()} narration for this scene)
+  - "narration": string (same as spoken)
+  - "subtitle_text": string (short punchy subtitle phrase)
+  - "on_screen_text": string (2-5 bold words)
+  - "visual_concept": string (how visuals explain/strengthen narration)
+  - "visual": string (detailed 9:16 visual prompt, no text overlays)
+  - "camera_angle": string (e.g. "Close-up", "Over-the-shoulder", "Wide")
+  - "camera_movement": string (e.g. "Slow push-in", "Pan right", "Pull-back")
+  - "environment": string
+  - "supporting_graphics": string
+  - "sfx": one of ["bass_hit", "whoosh", "pop", "type_tick"]
+  - "transition": one of ["fadeblack", "slideleft", "wipeup", "smoothleft", "dissolve"]
+  - "broll_query": string (3-4 word English B-roll query matching narration)
+  - "layout_type": one of ["before_after", "terminal_code", "data_flow_particles", "hud_telemetry_overlay", "minimal_cinematic_lower_third", "cta_card"]
+  - "code_lines": list of 3-4 short code lines (for "terminal_code" scenes)
+  - "before_text": string (for "before_after" scenes)
+  - "after_text": string (for "before_after" scenes)
+  - "card_badge": string
+  - "card_title": string
+  - "card_metric": string
+- "caption": string
+- "hashtags": list of 6-8 hashtags"""
+
+    res = call_llm_json(prompt, system_role="You are the Senior 1-3 Minute Instagram Reel Script Writer & Visual Storyboard Director.")
+    res.setdefault("duration_seconds", sum(int(s.get("duration") or 12) for s in (res.get("scenes") or [])) or 80)
+    res.setdefault("story_format", selected_angle.get("storytelling_pattern", "Investigative Breakdown"))
     return res

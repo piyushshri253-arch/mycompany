@@ -248,6 +248,8 @@
     <button class="dock-btn" onclick="window.triggerLunch()" style="color:#fbbf24;">🍽️ Lunch</button>
     <span class="dock-sep"></span>
     <button class="dock-btn" onclick="openDrawer('reels')">Reels</button>
+    <button class="dock-btn" onclick="openDrawer('research')" style="color:#a7f3d0;">🔬 Research Hub</button>
+    <button class="dock-btn" onclick="openDrawer('competitors')" style="color:#fde68a;">🏆 Competitors</button>
     <button class="dock-btn" onclick="openDrawer('flow')" style="color:#38bdf8;">🎬 Flow Clips</button>
     <button class="dock-btn" onclick="openDrawer('agenda')">📅 Agenda</button>
     <button class="dock-btn" onclick="openDrawer('sales')">💼 Sales</button>
@@ -1041,6 +1043,57 @@
             <pre id="styleOut" class="out" style="margin-top:10px;">Style DNA saved to knowledge/editing_style.json</pre>
           </div>
           <div class="card"><strong>Word-by-Word Captions + Rapid-Cut MP4</strong><br><button class="btn" style="margin-top:10px;" onclick="runPipeline(true, false)">🚀 Post Reel Now</button></div>`;
+      } else if (mode === 'research') {
+        title.textContent = '🔬 Research, Angles & Verification Hub';
+        const rd = await (await fetch('/api/research-dashboard')).json();
+        const perf = rd.performance_feedback || {};
+        const cards = (rd.items || []).map(it => {
+          const factsHtml = (it.confirmed_facts || []).map(f => `<li style="margin:4px 0;">${f.claim || f} ${f.source_url ? `<a href="${f.source_url}" target="_blank" style="color:var(--cyan);">[source]</a>` : ''}</li>`).join('');
+          const refsHtml = (it.reference_videos || []).slice(0, 3).map(v => `<div>• <a href="${v.url}" target="_blank" style="color:#93c5fd;">${(v.title || '').slice(0, 55)}</a> (${v.creator || 'Unknown'})</div>`).join('');
+          return `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <strong>#${String(it.id).padStart(3,'0')} • ${it.title}</strong>
+              <span class="tag">${(it.status || 'pending').toUpperCase()}</span>
+            </div>
+            <div style="font-size:11px;color:var(--lavender);margin:6px 0;">
+              Confidence: <strong>${it.research_confidence ?? 'N/A'}%</strong> • Quality: <strong>${it.quality_score ?? 'N/A'}/10</strong> • Versions: <strong>${it.script_versions_count || 1}</strong> • Angles Scored: <strong>${it.angles_count || 1}</strong>
+            </div>
+            ${it.selected_angle ? `<div class="hook-box"><strong>Angle:</strong> ${it.selected_angle.angle || ''}</div>` : ''}
+            ${factsHtml ? `<div style="font-size:11.5px;margin-top:6px;"><strong>Verified Facts:</strong><ul style="padding-left:16px;">${factsHtml}</ul></div>` : ''}
+            ${refsHtml ? `<div style="font-size:11px;color:var(--lavender);margin-top:6px;"><strong>Reference Videos:</strong>${refsHtml}</div>` : ''}
+          </div>`;
+        }).join('') || '<div class="card">No researched Reels yet.</div>';
+        body.innerHTML = `<div class="card"><strong>History DB: ${rd.history_count || 0} Reels tracked</strong><div style="font-size:11.5px;color:var(--lavender);margin-top:4px;">IG Feedback: ${(perf.notes || []).join(' ')}</div></div>${cards}`;
+      } else if (mode === 'competitors') {
+        title.textContent = '🏆 Competitor Intelligence & Pattern Analyzer';
+        const cd = await (await fetch('/api/competitors')).json();
+        const ins = cd.insights || {};
+        const compsHtml = (cd.competitors || []).map(c => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#08061a;border:1px solid var(--border);border-radius:8px;margin-bottom:5px;">
+            <span><strong>${c.label}</strong> <span class="tag">${c.platform}</span></span>
+            <button class="btn ghost" style="padding:3px 9px;font-size:11px;" onclick="delCompetitor('${c.id}')">🗑️</button>
+          </div>
+        `).join('') || '<div style="font-size:12px;color:var(--lavender);">No creators tracked yet.</div>';
+        const oppHtml = (ins.opportunities || []).map(o => `<div class="hook-box"><strong>${o.topic}</strong><br><span style="font-size:11.5px;color:var(--lavender);">Angle: ${o.unique_angle || ''}</span></div>`).join('') || '<div style="font-size:12px;color:var(--lavender);">Run Analysis to discover 5 original opportunities.</div>';
+        const recHtml = (cd.recent_content || []).slice(0, 6).map(v => `<div style="font-size:11.5px;margin-bottom:5px;">• <strong>${v.creator}</strong> (${v.format}): <a href="${v.url}" target="_blank" style="color:#93c5fd;">${(v.title || '').slice(0, 60)}</a> ${v.views != null ? `(${v.views} views)` : '(metrics unavailable)'}</div>`).join('');
+        const cmp = ins.comparison || {};
+        body.innerHTML = `
+          <div class="card">
+            <strong>Add Creator / YouTube Channel</strong>
+            <div style="display:flex;gap:6px;margin-top:8px;">
+              <select id="compPlat" class="field" style="width:120px;margin:0;"><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="page">Page</option></select>
+              <input id="compHandle" class="field" style="margin:0;" placeholder="@handle or channel URL" />
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <button class="btn" onclick="addCompetitor()">➕ Add Creator</button>
+              <button id="compAnalyzeBtn" class="btn ghost" onclick="runCompetitorAnalysis()">🔄 Run Intelligence</button>
+            </div>
+          </div>
+          <div class="card"><strong>Tracked Creators (${(cd.competitors || []).length})</strong><div style="margin-top:8px;">${compsHtml}</div></div>
+          <div class="card"><strong>5 Original Content Opportunities</strong><div style="margin-top:8px;">${oppHtml}</div></div>
+          <div class="card"><strong>Recent Competitor Content</strong><div style="margin-top:8px;">${recHtml || 'Click Run Intelligence to collect public content.'}</div></div>
+          <div class="card"><strong>My Content vs Competitors</strong><div style="font-size:12px;color:var(--lavender);margin-top:6px;">Overlap: ${cmp.topic_overlap || 'Run analysis'}<br>Hook Similarity: ${cmp.hook_similarity || 'N/A'}<br>Insights: ${(cmp.learning_insights || []).join(' | ')}</div></div>`;
       } else if (mode === 'flow') {
         title.textContent = '🎬 Google Flow Clips (Phone / Cloud Upload)';
         const fd = await (await fetch('/api/flow-clips')).json();
@@ -1273,6 +1326,25 @@
       await fetch('/api/flow-clips/delete', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ filename: name }) });
       showToast('Deleted ' + name);
       openDrawer('flow');
+    }
+    async function addCompetitor() {
+      const platform = document.getElementById('compPlat').value;
+      const handle = document.getElementById('compHandle').value.trim();
+      if (!handle) { showToast('Handle ya channel URL daalein.'); return; }
+      const d = await (await fetch('/api/competitors', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'add', platform, handle }) })).json();
+      if (d.ok) { showToast('Added ' + d.competitor.label); openDrawer('competitors'); }
+      else { showToast('Error: ' + (d.error || 'failed')); }
+    }
+    async function delCompetitor(id) {
+      await fetch('/api/competitors', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'delete', id }) });
+      openDrawer('competitors');
+    }
+    async function runCompetitorAnalysis() {
+      const btn = document.getElementById('compAnalyzeBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '🔄 Analyzing...'; }
+      const d = await (await fetch('/api/competitors', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: 'analyze', force: true }) })).json();
+      showToast(d.ok ? '✅ Competitor Intelligence updated!' : 'Analysis failed');
+      openDrawer('competitors');
     }
     async function saveSlot() { const time = document.getElementById('slotTime').value; const type = document.getElementById('slotType').value; await fetch('/api/set-slot', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ time, type }) }); showToast(`Scheduled ${type} at ${time}!`); openDrawer('agenda'); }
     async function cloneStyle() { const url = document.getElementById('styleUrl').value.trim(); document.getElementById('styleOut').textContent = 'Downloading & cloning style via yt-dlp...'; const d = await (await fetch('/api/clone-style', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ url }) })).json(); document.getElementById('styleOut').textContent = `Style: ${d.style_name}\nWords/Caption: ${d.words_per_caption}\nNotes: ${d.notes}`; }

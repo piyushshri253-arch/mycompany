@@ -137,29 +137,52 @@ def run_pipeline(
         try:
             import time as _t
 
+            from src.agents.content_strategist import select_best_content_angle
+            from src.agents.deep_research_engine import (
+                analyze_topic_reference_videos,
+                conduct_deep_factual_research,
+                get_performance_feedback,
+                record_content_history,
+            )
+            from src.agents.guardrail_reviewer import critique_and_revise_script
+
             research = run_researcher(selected_signals, knowledge, topic_override=topic_override, deep_report=deep_report, avoid_topics=batch_avoid)
-            _t.sleep(2.5)
+            _t.sleep(1.5)
+            log(f"Phase 2/3 (Deep Research & 5-Video Analyzer): Researching '{research['selected_topic'][:48]}'...")
+            video_analysis = analyze_topic_reference_videos(research["selected_topic"], limit=5)
+            factual_dossier = conduct_deep_factual_research(research["selected_topic"])
+            perf_feedback = get_performance_feedback()
+            log("Phase 4 (Content Strategist): Scoring 5 distinct content angles across 9 criteria...")
+            strategy = select_best_content_angle(research["selected_topic"], factual_dossier, video_analysis, perf_feedback)
+            research["video_analysis"] = video_analysis
+            research["factual_dossier"] = factual_dossier
+            research["strategy"] = strategy
+            research["perf_feedback"] = perf_feedback
+
+            _t.sleep(1.5)
             log("Agent 2/5 (Competitor Analyst): Picking winning Reel format, angle & language...")
             analysis = run_competitor_analyst(research, knowledge, language=language)
-            _t.sleep(2.5)
-            log("Agent 3/5 (Hook Writer): Crafting 5 scroll-stopping Hinglish hooks...")
+            _t.sleep(1.5)
+            log("Agent 3/5 (Hook Writer): Crafting curiosity-driven opening hooks...")
             hooks = run_hook_writer(research, analysis, knowledge)
-            _t.sleep(2.5)
-            log("Agent 4/5 (Script Writer): Writing original 10s Reel script & Kling prompts...")
+            _t.sleep(1.5)
+            log("Phase 5/8 (Script Writer & Storyboard): Writing 1-3 min Reel script & storyboard...")
             script = run_script_writer(research, analysis, hooks, knowledge)
-            _t.sleep(2.5)
-            log("Agent 5/5 (Guardrail Reviewer): Auditing originality, storytelling & brand voice...")
-            review = run_guardrail_reviewer(research, script, knowledge)
-            if not review.get("passed", False):
-                log(f"🔄 Script scored {review.get('score')}/10 ({review.get('reviewer_notes', '')[:80]}) — rewriting to improve quality...")
-                _t.sleep(2.5)
-                improved_research = {
-                    **research,
-                    "why_viral": f"{research.get('why_viral', '')} | FIX AUDIT FEEDBACK: {review.get('reviewer_notes', '')} {review.get('flags', [])}",
-                }
-                script = run_script_writer(improved_research, analysis, hooks, knowledge)
-                _t.sleep(2.5)
-                review = run_guardrail_reviewer(research, script, knowledge)
+            _t.sleep(1.5)
+            log("Phase 6 (Script Quality Critic): Evaluating & revising (up to 3 cycles)...")
+            script, review, script_versions = critique_and_revise_script(research, script, knowledge, max_cycles=3)
+            if not factual_dossier.get("sufficient_for_reel", True):
+                review["passed"] = False
+                review.setdefault("flags", []).append("Insufficient factual research — flagged for review.")
+            record_content_history({
+                "topic": research.get("selected_topic", ""),
+                "hook": script.get("hook", ""),
+                "opening_structure": script.get("opening_structure", ""),
+                "storytelling_pattern": script.get("story_format", ""),
+                "angle": (strategy.get("selected_angle") or {}).get("angle", ""),
+                "conclusion": script.get("conclusion", ""),
+                "source_urls": [s.get("url", "") for s in factual_dossier.get("sources", []) if s.get("url")],
+            })
         except Exception as exc:
             log(f"🛑 LLM Quota/Timeout ({exc}) — holding in pending, NEVER auto-publishing repetitive fallback!")
             sig = selected_signals[0] if selected_signals else TrendSignal("GitHub Viral AI", "Python & AI Agent Workflow Automation", "https://github.com", 500, 20)
@@ -195,6 +218,7 @@ def run_pipeline(
                 "hashtags": ["#Python", "#AI", "#Coding"],
             }
             review = {"passed": False, "score": 3, "flags": [f"LLM fallback triggered: {exc}"], "reviewer_notes": "Blocked auto-publish so repetitive fallback template never posts to IG/YT."}
+            script_versions = []
 
         reel_id = state["next_id"]
         state["next_id"] += 1
@@ -214,6 +238,7 @@ def run_pipeline(
             "analysis": analysis,
             "hooks": hooks,
             "script": script,
+            "script_versions": script_versions,
             "review": review,
         }
         if is_auto:
