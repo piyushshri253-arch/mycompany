@@ -176,7 +176,7 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
                 json={
                     "text": text.strip(),
                     "model_id": "eleven_multilingual_v2",
-                    "voice_settings": {"stability": 0.45, "similarity_boost": 0.78, "style": 0.35, "use_speaker_boost": True},
+                    "voice_settings": {"stability": 0.32, "similarity_boost": 0.85, "style": 0.65, "use_speaker_boost": True},
                 },
             )
             if resp.is_success and len(resp.content) > 1000:
@@ -1019,15 +1019,16 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         max_offset = max(0.0, src_dur - seg_dur - 0.5)
         offset = ((reel_id * 2.3 + idx * 3.1) % max_offset) if max_offset > 1.0 else 0.0
 
-        # Apply modeled viral video effect (dynamic pan, punch zoom, or smooth blueprint glide)
+        # Apply modeled viral video effect + Premiere-Pro color/contrast/sharpness mastering
+        grade = "eq=contrast=1.08:saturation=1.15:brightness=0.02,unsharp=5:5:0.7:5:5:0.0"
         if is_cloud_free:
-            filter_seg = "[0:v][1:v]overlay=0:0[v]"
+            filter_seg = f"[0:v]{grade}[g];[g][1:v]overlay=0:0[v]"
         elif video_effect == "punch_zoom_shake":
-            filter_seg = f"[0:v]scale=1180:2100:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+32*sin(t*2.6)':y='(ih-{target_h})/2+22*cos(t*2.2)'[b];[b][1:v]overlay=0:0[v]"
+            filter_seg = f"[0:v]scale=1180:2100:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+32*sin(t*2.6)':y='(ih-{target_h})/2+22*cos(t*2.2)',{grade}[b];[b][1:v]overlay=0:0[v]"
         elif video_effect == "smooth_blueprint_glide":
-            filter_seg = f"[0:v]scale=1140:2020:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+18*sin(t*0.7)':y='(ih-{target_h})/2+10*cos(t*0.7)'[b];[b][1:v]overlay=0:0[v]"
+            filter_seg = f"[0:v]scale=1140:2020:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+18*sin(t*0.7)':y='(ih-{target_h})/2+10*cos(t*0.7)',{grade}[b];[b][1:v]overlay=0:0[v]"
         else:
-            filter_seg = f"[0:v]scale=1160:2060:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+24*sin(t*1.2)':y='(ih-{target_h})/2+16*cos(t*1.2)'[b];[b][1:v]overlay=0:0[v]"
+            filter_seg = f"[0:v]scale=1160:2060:force_original_aspect_ratio=increase,crop={target_w}:{target_h}:x='(iw-{target_w})/2+24*sin(t*1.2)':y='(ih-{target_h})/2+16*cos(t*1.2)',{grade}[b];[b][1:v]overlay=0:0[v]"
         x264_low_ram = ["-threads", "1", "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-x264-params", "rc-lookahead=5:bframes=0", "-crf", "28", "-pix_fmt", "yuv420p", "-an", str(seg_out)]
         if clip_src and clip_src.exists():
             cmd_seg = [
@@ -1064,12 +1065,12 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         if whoosh_wav and pop_wav and len(scene_timings) > 1:
             cmd.extend(["-i", str(full_voice), "-i", str(pop_wav), "-i", str(whoosh_wav)])
             a_filters = [
-                "[1:a]acompressor=threshold=-18dB:ratio=3:attack=5:release=50,equalizer=f=120:width_type=h:width=80:g=3,equalizer=f=4500:width_type=h:width=1000:g=2[voice]"
+                "[1:a]acompressor=threshold=-16dB:ratio=4:attack=4:release=45,equalizer=f=110:width_type=h:width=80:g=4,equalizer=f=4200:width_type=h:width=1200:g=3,loudnorm=I=-14:TP=-1.5:LRA=7[voice]"
             ]
             mix_labels = ["[voice]"]
             if bg_wav:
                 cmd.extend(["-stream_loop", "-1", "-i", str(bg_wav)])
-                a_filters.append("[4:a]volume=0.22[bg]")
+                a_filters.append("[4:a]volume=0.14[bg]")
                 mix_labels.append("[bg]")
             for s_i, (_, t0, _) in enumerate(scene_timings[1:], start=1):
                 if sfx_style == "minimal_pop" and s_i % 2 == 0:

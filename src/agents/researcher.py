@@ -509,6 +509,7 @@ def _fetch_apify_instagram_reels() -> list[TrendSignal]:
                             "song": song or "Original",
                             "media_type": "REELS",
                             "url": item.get("url") or f"https://www.instagram.com/{owner}/",
+                            "display_url": item.get("displayUrl") or "",
                             "caption": cap[:240],
                             "score": sig_score,
                         })
