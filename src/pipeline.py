@@ -251,6 +251,11 @@ def run_pipeline(
                     pub_res = publish_reel(public_url, caption)
                     reel_data["published_ig_id"] = pub_res.get("id")
                     reel_data["public_video_url"] = public_url
+                    if pub_res.get("id"):
+                        from src.integrations.instagram_api import post_first_comment
+
+                        first_c = f"Would you use this in your workflow? Drop your thoughts or comment 'CODE' 👇"
+                        reel_data["first_comment"] = post_first_comment(str(pub_res["id"]), first_c)
                 except Exception as exc:
                     reel_data["publish_error"] = str(exc)
 

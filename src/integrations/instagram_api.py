@@ -514,3 +514,19 @@ def discover_high_engagement_prospects() -> list[dict[str, Any]]:
                 **pitch,
             })
     return prospects
+
+
+def post_first_comment(media_id: str, message: str) -> dict[str, Any]:
+    """Post an automatic engaging first comment right after publishing a Reel to spark algorithmic debate."""
+    if not is_instagram_configured() or not media_id or not message.strip():
+        return {"ok": False}
+    base = _get_graph_base(IG_ACCESS_TOKEN)
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            r = client.post(
+                f"{base}/{media_id}/comments",
+                data={"message": message.strip()[:400], "access_token": IG_ACCESS_TOKEN},
+            )
+            return r.json() if r.is_success else {"ok": False, "error": r.text[:200]}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}

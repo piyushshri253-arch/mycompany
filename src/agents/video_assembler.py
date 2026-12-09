@@ -532,7 +532,7 @@ def _render_studio_scene_frame(
             ix, iy = 720, 825
             from src.agents.media_generator import pick_best_pinterest_asset
 
-            chosen_pin = pick_best_pinterest_asset(scene)
+            chosen_pin = Path(ref_img_path) if (scene_idx == 0 and ref_img_path and Path(ref_img_path).exists()) else pick_best_pinterest_asset(scene)
             if chosen_pin and chosen_pin.exists():
                 try:
                     p_img = Image.open(chosen_pin).convert("RGBA")
