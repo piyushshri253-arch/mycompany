@@ -604,7 +604,8 @@ def _render_studio_scene_frame(
         draw.rounded_rectangle([cx0 + 10, cy0 + 12, cx1 + 10, cy1 + 12], radius=28, fill=(214, 209, 198, 255))
         draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=28, fill=(255, 253, 249, 255), outline=ink, width=4)
 
-        has_ref = scene_idx == 0 and ref_img_path and Path(ref_img_path).exists()
+        layout_type = (scene.get("layout_type") or "").lower()
+        has_ref = (layout_type == "reference_split" or (not layout_type and scene_idx == 0)) and ref_img_path and Path(ref_img_path).exists()
         if has_ref:
             try:
                 ref_im = Image.open(ref_img_path).convert("RGBA")
@@ -629,7 +630,46 @@ def _render_studio_scene_frame(
             except Exception:
                 has_ref = False
 
-        if not has_ref:
+        if not has_ref and layout_type == "terminal_code":
+            # Full dark macOS code/terminal window displaying exact code_lines from Script Writer
+            draw.rounded_rectangle([cx0 + 28, cy0 + 28, cx1 - 28, cy1 - 28], radius=20, fill=(18, 20, 26, 255))
+            for di, dcol in enumerate([(239, 68, 68), (245, 158, 11), (34, 197, 94)]):
+                draw.ellipse([cx0 + 54 + di * 28, cy0 + 52, cx0 + 70 + di * 28, cy0 + 68], fill=(*dcol, 255))
+            draw.text((cx0 + 152, cy0 + 47), "piyush@build ~/app", fill=(161, 161, 170, 255), font=f_mono)
+            draw.line([(cx0 + 28, cy0 + 96), (cx1 - 28, cy0 + 96)], fill=(45, 48, 58, 255), width=2)
+            code_lines = scene.get("code_lines") or [
+                f"> {scene.get('on_screen_text') or 'uvicorn app:main'}",
+                "res = ai.extract_structured(input_data)",
+                "db.save_record(res)",
+                f"# Output: {metric[:28]}",
+            ]
+            ly = cy0 + 135
+            colors_code = [(251, 146, 60, 255), (74, 222, 128, 255), (56, 189, 248, 255), (250, 204, 21, 255)]
+            for ci, c_line in enumerate(code_lines[:4]):
+                is_active = (beat == 1 and ci >= 1) or (beat == 0 and ci == 0)
+                if is_active:
+                    draw.rounded_rectangle([cx0 + 46, ly - 10, cx1 - 46, ly + 52], radius=12, fill=(36, 40, 52, 255), outline=orange, width=2)
+                draw.text((cx0 + 64, ly), str(c_line)[:36], fill=colors_code[ci % len(colors_code)], font=f_code)
+                ly += 108
+
+        elif not has_ref and layout_type == "before_after":
+            # Crisp Red BEFORE vs Green AFTER split comparison card
+            bef = (scene.get("before_text") or "Manual Repetitive Work")[:34]
+            aft = (scene.get("after_text") or metric or "Automated in 1s")[:34]
+            draw.rounded_rectangle([cx0 + 28, cy0 + 36, cx1 - 28, cy0 + 320], radius=20, fill=(254, 226, 226, 255), outline=(220, 38, 38, 255), width=4)
+            draw.text((cx0 + 56, cy0 + 62), "BEFORE (MANUAL)", fill=(185, 28, 28, 255), font=f_mono)
+            by = cy0 + 125
+            for bl in textwrap.wrap(bef, width=22)[:2]:
+                draw.text((cx0 + 56, by), bl, fill=ink, font=f_ed_sub)
+                by += 48
+            draw.rounded_rectangle([cx0 + 28, cy0 + 360, cx1 - 28, cy1 - 36], radius=20, fill=(220, 252, 231, 255), outline=(22, 163, 74, 255), width=4)
+            draw.text((cx0 + 56, cy0 + 388), "AFTER (MY BUILD)", fill=(21, 128, 61, 255), font=f_mono)
+            ay = cy0 + 455
+            for al in textwrap.wrap(aft, width=22)[:2]:
+                draw.text((cx0 + 56, ay), al, fill=ink, font=f_ed_sub)
+                ay += 48
+
+        elif not has_ref:
             # Dark terminal header strip inside card
             draw.rounded_rectangle([cx0 + 28, cy0 + 28, cx1 - 28, cy0 + 210], radius=18, fill=(20, 22, 26, 255))
             for di, dcol in enumerate([(239, 68, 68), (245, 158, 11), (34, 197, 94)]):
