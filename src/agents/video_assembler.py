@@ -341,6 +341,7 @@ def _render_studio_scene_frame(
     scene_idx: int = 0,
     total_scenes: int = 4,
     beat: int = 0,
+    ref_img_path: str = "",
 ) -> None:
     """Render full-canvas 9:16 crisp Motion-Graphics Stage (IDE / HUD Roadmap / Cream Flow)."""
     style_name = theme.get("style", "pycode_ide")
@@ -598,39 +599,65 @@ def _render_studio_scene_frame(
             draw.text((76, hy), hline, fill=orange if l_idx == 1 else ink, font=f_ed_head)
             hy += 78
 
-        # Centerpiece tactile terminal + 4-step build checklist card
+        # Centerpiece: Scene 0 with viral reference screenshot shows sleek iPhone/Browser preview; other scenes show Terminal + Checklist
         cx0, cy0, cx1, cy1 = 76, 440, 1004, 1160
         draw.rounded_rectangle([cx0 + 10, cy0 + 12, cx1 + 10, cy1 + 12], radius=28, fill=(214, 209, 198, 255))
         draw.rounded_rectangle([cx0, cy0, cx1, cy1], radius=28, fill=(255, 253, 249, 255), outline=ink, width=4)
 
-        # Dark terminal header strip inside card
-        draw.rounded_rectangle([cx0 + 28, cy0 + 28, cx1 - 28, cy0 + 210], radius=18, fill=(20, 22, 26, 255))
-        for di, dcol in enumerate([(239, 68, 68), (245, 158, 11), (34, 197, 94)]):
-            draw.ellipse([cx0 + 52 + di * 28, cy0 + 48, cx0 + 68 + di * 28, cy0 + 64], fill=(*dcol, 255))
-        draw.text((cx0 + 150, cy0 + 44), "piyush@build ~ %", fill=(161, 161, 170, 255), font=f_mono)
-        cmd_txt = (scene.get("on_screen_text") or metric or "run build").strip()[:34]
-        draw.text((cx0 + 54, cy0 + 112), f"> {cmd_txt}", fill=(74, 222, 128, 255) if beat == 1 else (251, 146, 60, 255), font=f_code)
+        has_ref = scene_idx == 0 and ref_img_path and Path(ref_img_path).exists()
+        if has_ref:
+            try:
+                ref_im = Image.open(ref_img_path).convert("RGBA")
+                pw, ph = 390, 620
+                scale = max(pw / ref_im.width, ph / ref_im.height)
+                ref_im = ref_im.resize((int(ref_im.width * scale), int(ref_im.height * scale)), Image.Resampling.BICUBIC)
+                rx, ry = (ref_im.width - pw) // 2, (ref_im.height - ph) // 2
+                ref_im = ref_im.crop((rx, ry, rx + pw, ry + ph))
+                draw.rounded_rectangle([cx0 + 36, cy0 + 44, cx0 + 44 + pw, cy0 + 54 + ph], radius=30, fill=(18, 20, 26, 255), outline=ink, width=4)
+                mask_r = Image.new("L", (pw, ph), 0)
+                ImageDraw.Draw(mask_r).rounded_rectangle([0, 0, pw, ph], radius=24, fill=255)
+                img.paste(ref_im, (cx0 + 40, cy0 + 49), mask_r)
+                draw = ImageDraw.Draw(img)
+                draw.rounded_rectangle([cx0 + 465, cy0 + 60, cx1 - 36, cy0 + 114], radius=14, fill=orange)
+                draw.text((cx0 + 485, cy0 + 73), "VIRAL PATTERN", fill=(255, 255, 255, 255), font=f_mono)
+                iy = cy0 + 145
+                for ln in textwrap.wrap(scene.get("on_screen_text") or title, width=16)[:3]:
+                    draw.text((cx0 + 465, iy), ln, fill=ink, font=f_ed_sub)
+                    iy += 46
+                draw.text((cx0 + 465, iy + 25), metric, fill=orange, font=f_mono)
+                has_ref = True
+            except Exception:
+                has_ref = False
 
-        # 4 animated pipeline checklist rows inside card
-        steps = [
-            f"01  {badge[:20]}",
-            f"02  {(scene.get('broll_query') or 'architecture flow')[:24]}",
-            f"03  {metric[:24]}",
-            "04  Live Code + Deploy Ready",
-        ]
-        sy = cy0 + 250
-        active_row = min(3, scene_idx + (1 if beat == 1 else 0))
-        for r_idx, st_txt in enumerate(steps):
-            done = r_idx < active_row
-            is_cur = r_idx == active_row
-            row_fill = (254, 243, 199, 255) if is_cur else ((236, 253, 245, 255) if done else (244, 244, 245, 255))
-            row_border = orange if is_cur else ((22, 163, 74, 255) if done else (212, 212, 216, 255))
-            draw.rounded_rectangle([cx0 + 28, sy, cx1 - 28, sy + 96], radius=16, fill=row_fill, outline=row_border, width=3)
-            tag_txt = "DONE" if done else ("RUNNING" if is_cur else "WAIT")
-            tag_col = (22, 163, 74, 255) if done else (orange if is_cur else muted)
-            draw.text((cx0 + 54, sy + 28), st_txt, fill=ink, font=f_ed_sub)
-            draw.text((cx1 - 185, sy + 30), tag_txt, fill=tag_col, font=f_mono)
-            sy += 112
+        if not has_ref:
+            # Dark terminal header strip inside card
+            draw.rounded_rectangle([cx0 + 28, cy0 + 28, cx1 - 28, cy0 + 210], radius=18, fill=(20, 22, 26, 255))
+            for di, dcol in enumerate([(239, 68, 68), (245, 158, 11), (34, 197, 94)]):
+                draw.ellipse([cx0 + 52 + di * 28, cy0 + 48, cx0 + 68 + di * 28, cy0 + 64], fill=(*dcol, 255))
+            draw.text((cx0 + 150, cy0 + 44), "piyush@build ~ %", fill=(161, 161, 170, 255), font=f_mono)
+            cmd_txt = (scene.get("on_screen_text") or metric or "run build").strip()[:34]
+            draw.text((cx0 + 54, cy0 + 112), f"> {cmd_txt}", fill=(74, 222, 128, 255) if beat == 1 else (251, 146, 60, 255), font=f_code)
+
+            # 4 animated pipeline checklist rows inside card
+            steps = [
+                f"01  {badge[:20]}",
+                f"02  {(scene.get('broll_query') or 'architecture flow')[:24]}",
+                f"03  {metric[:24]}",
+                "04  Live Code + Deploy Ready",
+            ]
+            sy = cy0 + 250
+            active_row = min(3, scene_idx + (1 if beat == 1 else 0))
+            for r_idx, st_txt in enumerate(steps):
+                done = r_idx < active_row
+                is_cur = r_idx == active_row
+                row_fill = (254, 243, 199, 255) if is_cur else ((236, 253, 245, 255) if done else (244, 244, 245, 255))
+                row_border = orange if is_cur else ((22, 163, 74, 255) if done else (212, 212, 216, 255))
+                draw.rounded_rectangle([cx0 + 28, sy, cx1 - 28, sy + 96], radius=16, fill=row_fill, outline=row_border, width=3)
+                tag_txt = "DONE" if done else ("RUNNING" if is_cur else "WAIT")
+                tag_col = (22, 163, 74, 255) if done else (orange if is_cur else muted)
+                draw.text((cx0 + 54, sy + 28), st_txt, fill=ink, font=f_ed_sub)
+                draw.text((cx1 - 185, sy + 30), tag_txt, fill=tag_col, font=f_mono)
+                sy += 112
 
         # Bottom-left persistent badge & bottom clean captions
         draw.rounded_rectangle([76, 1210, 420, 1268], radius=14, fill=ink)
@@ -981,6 +1008,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
                 _render_studio_scene_frame(
                     theme, scene, caption_txt, t1 / total_dur, ov_path,
                     scene_idx=idx, total_scenes=len(scene_timings), beat=beat,
+                    ref_img_path=(reel_data.get("research") or {}).get("reference_image_path", ""),
                 )
                 if is_cloud_free:
                     Image.open(ov_path).resize((target_w, target_h), Image.Resampling.BILINEAR).save(ov_path)

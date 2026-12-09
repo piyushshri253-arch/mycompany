@@ -703,6 +703,29 @@ def fetch_live_signals() -> list[TrendSignal]:
     return all_signals[:12]
 
 
+def _download_viral_reference_screenshot(seed: int = 0) -> tuple[str, str]:
+    """Download top viral IG Reel's screenshot (display_url) so Video Assembler sees the real visual pattern."""
+    top_file = OUTPUT_DIR / "top_viral_ig.json"
+    if not top_file.exists():
+        return "", ""
+    try:
+        items = json.loads(top_file.read_text(encoding="utf-8"))
+        with_img = [it for it in items if (it.get("display_url") or "").startswith("http")]
+        if not with_img:
+            return "", ""
+        chosen = with_img[seed % len(with_img)]
+        ref_dir = OUTPUT_DIR / "viral_refs"
+        ref_dir.mkdir(parents=True, exist_ok=True)
+        out_jpg = ref_dir / f"ref_{seed % len(with_img)}.jpg"
+        r = httpx.get(chosen["display_url"], timeout=8.0, follow_redirects=True)
+        if r.is_success and len(r.content) > 5000:
+            out_jpg.write_bytes(r.content)
+            return str(out_jpg), chosen.get("creator", "")
+    except Exception:
+        pass
+    return "", ""
+
+
 def run_researcher(
     signals: list[TrendSignal],
     knowledge: dict[str, str],
@@ -816,7 +839,12 @@ Return JSON with keys:
 - "competitor_insight": string (what IG competitors do on this topic and how Piyush beats them)
 - "broll_keywords": list of 4 short 3-4 word visual B-roll search queries matching each part of the topic (e.g. ["stressed founder laptop", "dark saas analytics screen", "team collaboration office", "happy client phone"])
 - "key_facts": list of 3 short practical facts"""
-    return call_llm_json(prompt, system_role="You are the Viral Instagram Competitor & Trend Researcher Agent.")
+    res = call_llm_json(prompt, system_role="You are the Viral Instagram Competitor & Trend Researcher Agent.")
+    ref_img, ref_creator = _download_viral_reference_screenshot(idx_seed)
+    if ref_img:
+        res["reference_image_path"] = ref_img
+        res["reference_creator"] = ref_creator
+    return res
 
 
 def run_deep_research(
