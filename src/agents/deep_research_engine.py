@@ -336,12 +336,17 @@ def conduct_deep_factual_research(topic: str) -> dict[str, Any]:
     if cached is not None:
         return cached
 
-    news = _fetch_google_news_rss(topic, limit=5)
-    reddit = _fetch_reddit_discussions(topic, limit=4)
-    hn = _fetch_hn_discussions(topic, limit=4)
-    devto = _fetch_devto_articles(topic, limit=3)
+    # Build a focused 3-4 keyword query if topic is a long title so News/HN/Dev.to return relevant hits
+    stop_w = {"the", "and", "for", "with", "into", "from", "how", "why", "that", "this", "your", "any", "most", "using"}
+    kw_tokens = [w for w in re.findall(r"[a-zA-Z0-9.+_-]{2,}", topic) if w.lower() not in stop_w]
+    short_q = " ".join(kw_tokens[:4]) if len(kw_tokens) > 4 else topic
+
+    news = _fetch_google_news_rss(short_q, limit=5)
+    reddit = _fetch_reddit_discussions(short_q, limit=4)
+    hn = _fetch_hn_discussions(short_q, limit=4)
+    devto = _fetch_devto_articles(short_q, limit=3)
     all_sources = news + reddit + hn + devto
-    _log_research("deep_factual_research", topic, f"sources={len(all_sources)}")
+    _log_research("deep_factual_research", topic, f"query={short_q} sources={len(all_sources)}")
 
     dossier: dict[str, Any] = {
         "topic": topic,
