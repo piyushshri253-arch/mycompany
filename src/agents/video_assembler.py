@@ -237,6 +237,58 @@ def _generate_scene_audio(
     return 0.0
 
 
+def _pick_flow_clip(scene_idx: int, reel_id: int, used_clips: set[Path]) -> Path | None:
+    """Pick user-dropped Google Flow MP4 clips from output/flow_clips/ if present."""
+    flow_dir = OUTPUT_DIR / "flow_clips"
+    flow_dir.mkdir(parents=True, exist_ok=True)
+    for name in (
+        f"reel_{reel_id}_scene_{scene_idx + 1}.mp4",
+        f"scene_{scene_idx + 1}.mp4",
+        f"scene_{scene_idx + 1:02d}.mp4",
+    ):
+        cand = flow_dir / name
+        if cand.exists() and cand.stat().st_size > 50_000 and cand not in used_clips:
+            used_clips.add(cand)
+            return cand
+    pool = sorted(p for p in flow_dir.glob("*.mp4") if not p.name.startswith("_") and p.stat().st_size > 50_000)
+    unused = [p for p in pool if p not in used_clips]
+    if unused:
+        chosen = unused[0]
+        used_clips.add(chosen)
+        return chosen
+    return None
+
+
+def _export_flow_prompts(script: dict[str, Any], blueprint: dict[str, Any], out_mp4: Path) -> Path | None:
+    """Save copy-paste-ready 9:16 Google Flow prompts alongside the output Reel."""
+    try:
+        scenes = script.get("scenes") or []
+        genre = blueprint.get("label", "Cinematic Tech")
+        lines = [
+            f"GOOGLE FLOW PROMPTS (9:16 Vertical) — {script.get('title', 'Reel')}",
+            f"Genre: {genre}",
+            "Drop downloaded MP4s into: output/flow_clips/ (as scene_1.mp4, scene_2.mp4, scene_3.mp4)",
+            "=" * 60,
+            "",
+        ]
+        for idx, sc in enumerate(scenes, start=1):
+            vis = (sc.get("visual") or sc.get("broll_query") or sc.get("on_screen_text") or "").strip()
+            prompt_txt = (
+                f"Vertical 9:16 {genre} shot: {vis}. "
+                "Smooth cinematic camera movement, photorealistic lighting, shallow depth of field, "
+                "no text overlays, no watermarks."
+            )
+            lines.append(f"[SCENE {idx} -> save as output/flow_clips/scene_{idx}.mp4]")
+            lines.append(prompt_txt)
+            lines.append("")
+        prompt_file = out_mp4.with_suffix(".flow_prompts.txt")
+        prompt_file.parent.mkdir(parents=True, exist_ok=True)
+        prompt_file.write_text("\n".join(lines), encoding="utf-8")
+        return prompt_file
+    except Exception:
+        return None
+
+
 def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[Path]) -> Path | None:
     """Pick or dynamically fetch a distinct vertical B-roll clip matching the scene query."""
     import os as _os
@@ -1078,6 +1130,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         kin_segments: list[Path] = []
         kin_durs: list[float] = []
         scene_plans = blueprint.get("scene_plans") or []
+        _export_flow_prompts(script, blueprint, out_mp4)
 
         for idx, (scene, t0, t1) in enumerate(scene_timings):
             base_dur = max(1.0, t1 - t0)
@@ -1090,7 +1143,9 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
                 "text_position": "bottom_cinematic",
             }
             user_vid = Path(str(scene.get("video_path") or "")) if scene.get("video_path") else None
-            clip_src = user_vid if (user_vid and user_vid.exists()) else _pick_broll_clip(
+            clip_src = (
+                user_vid if (user_vid and user_vid.exists()) else None
+            ) or _pick_flow_clip(idx, reel_id, used_clips) or _pick_broll_clip(
                 scene.get("broll_query") or scene.get("visual", ""), idx, reel_id, used_clips
             )
             src_dur = _probe_duration(clip_src, default=12.0) if clip_src else 12.0
