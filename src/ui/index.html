@@ -133,6 +133,54 @@
       cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.1);
     }
     .tour-pill:hover { background: #f0fdf4; border-color: #7fa9a3; }
+
+    @media (max-width: 768px) {
+      .topbar {
+        top: 8px; left: 8px; right: 8px;
+        flex-direction: column; align-items: stretch; gap: 6px;
+      }
+      .brand-pill {
+        padding: 6px 12px; gap: 6px; border-radius: 14px;
+        justify-content: space-between;
+      }
+      .brand-pill strong { font-size: 12.5px !important; }
+      .brand-pill .tag { font-size: 10px; padding: 2px 7px; }
+      #modeTag, #statsTag { display: none; }
+      .top-actions {
+        display: flex; gap: 6px; overflow-x: auto; flex-wrap: nowrap;
+        scrollbar-width: none; padding-bottom: 2px;
+      }
+      .top-actions::-webkit-scrollbar { display: none; }
+      .top-input { width: 145px; flex: 0 0 auto; padding: 7px 11px; font-size: 12px; }
+      #langSel { width: 98px !important; }
+      .btn { padding: 7px 11px; font-size: 11.5px; flex: 0 0 auto; }
+
+      .visit-card {
+        top: auto; bottom: 66px; left: 10px; right: 10px; width: auto; max-width: none;
+        padding: 12px 14px; border-radius: 14px;
+      }
+      .visit-title { font-size: 17px; }
+      .visit-sub { font-size: 11px; margin-bottom: 8px; }
+      .visit-grid { gap: 6px; margin-bottom: 6px; }
+      .visit-opt { padding: 7px 8px; font-size: 11px; }
+      .tour-pill { display: none; }
+
+      .dock {
+        bottom: 10px; left: 8px; right: 8px; transform: none;
+        max-width: none; width: auto; flex-wrap: nowrap; overflow-x: auto;
+        scrollbar-width: none; padding: 6px 10px; justify-content: flex-start;
+      }
+      .dock::-webkit-scrollbar { display: none; }
+      .dock-btn { padding: 7px 10px; font-size: 12px; flex: 0 0 auto; }
+
+      .drawer {
+        top: 10px; left: 8px; right: 8px; bottom: 62px;
+        width: auto; max-width: none; border-radius: 14px;
+      }
+      .drawer-head { padding: 12px 14px; }
+      .drawer-body { padding: 12px 14px; }
+      .toast { bottom: 68px; max-width: calc(100vw - 24px); text-align: center; }
+    }
   </style>
   <script type="importmap">
     {
