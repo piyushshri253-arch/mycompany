@@ -13,6 +13,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from src.config import ELEVENLABS_API_KEY, FAL_KEY, OUTPUT_DIR
+from src.cost_logger import check_local_capabilities, log_api_call
 
 ELEVENLABS_VOICES = {
     "energetic_creator": "TX3LPaxmHKxFdv7VOQHJ",  # Liam (natural Social Media Creator, zero AI robot tone)
@@ -182,7 +183,27 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
             if resp.is_success and len(resp.content) > 1000:
                 out_mp3.parent.mkdir(parents=True, exist_ok=True)
                 out_mp3.write_bytes(resp.content)
+                log_api_call("elevenlabs", "tts", model="eleven_multilingual_v2", cost_usd=0.0, status="ok", details=f"chars={len(text)}")
                 return _probe_duration(out_mp3, default=4.5)
+            log_api_call("elevenlabs", "tts", model="eleven_multilingual_v2", cost_usd=0.0, status=f"http_{resp.status_code}")
+    except Exception as exc:
+        log_api_call("elevenlabs", "tts", model="eleven_multilingual_v2", cost_usd=0.0, status="error", details=str(exc))
+    return 0.0
+
+
+def _generate_piper_tts(text: str, out_wav: Path) -> float:
+    """Use local Piper TTS binary if installed (100% free offline fallback)."""
+    piper_bin = _find_bin("piper")
+    if not piper_bin or not text.strip():
+        return 0.0
+    model_path = OUTPUT_DIR / "piper_voice.onnx"
+    if not model_path.exists():
+        return 0.0
+    try:
+        proc = subprocess.run([piper_bin, "--model", str(model_path), "--output_file", str(out_wav)], input=text.strip(), text=True, capture_output=True, timeout=20)
+        if proc.returncode == 0 and out_wav.exists() and out_wav.stat().st_size > 500:
+            log_api_call("piper", "local_tts", model=model_path.name, cost_usd=0.0, status="ok")
+            return _probe_duration(out_wav, default=4.5)
     except Exception:
         pass
     return 0.0
@@ -264,6 +285,7 @@ def _pick_broll_clip(query: str, scene_idx: int, reel_id: int, used_clips: set[P
                 )
                 raw.unlink(missing_ok=True)
                 if cached.exists() and cached.stat().st_size > 200_000:
+                    log_api_call("yt_dlp", "fetch_broll", model="free_stock_broll", cost_usd=0.0, status="ok", details=slug)
                     used_clips.add(cached)
                     return cached
         except Exception:
@@ -962,16 +984,21 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         except Exception:
             pass
 
-    # Select distinct theme per reel (from script or rotating by reel_id)
+    # Select dynamic Creative Director editing blueprint (replaces static beige grid & repetitive cards)
+    caps = check_local_capabilities()
+    from src.agents.creative_director import build_editing_blueprint
+    blueprint = build_editing_blueprint(script, seed=reel_id)
+
     theme_names = list(DESIGN_THEMES.keys())
     requested_theme = script.get("visual_theme", "")
     theme_key = requested_theme if requested_theme in DESIGN_THEMES else theme_names[reel_id % len(theme_names)]
     theme = DESIGN_THEMES[theme_key]
 
-    # 1. Generate per-scene TTS audio cleanly in a single async loop (prevents multi-thread asyncio collisions)
-    voice_effect = script.get("voice_effect", "energetic_creator")
+    # 1. Generate per-scene TTS audio (supports user narration -> ElevenLabs -> local Piper -> free edge-tts)
+    voice_effect = blueprint.get("voice_effect") or script.get("voice_effect", "energetic_creator")
     video_effect = script.get("video_effect", "dynamic_pan_zoom")
     sfx_style = script.get("sfx_style", "pop_whoosh_every_cut")
+    user_narration = Path(str(reel_data.get("narration_path") or script.get("narration_path") or "")) if (reel_data.get("narration_path") or script.get("narration_path")) else None
 
     async def _gen_all_audio() -> list[tuple[int, dict[str, Any], Path, float]]:
         import edge_tts
@@ -982,12 +1009,23 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         for idx, sc in enumerate(scenes):
             s_mp3 = work_dir / f"voice_{idx:02d}.mp3"
             txt = (sc.get("spoken") or "").strip()
-            dur = _generate_elevenlabs_tts(txt, s_mp3, voice_effect=voice_effect) if txt else 0.0
+            custom_sc_audio = Path(str(sc.get("audio_path") or "")) if sc.get("audio_path") else None
+            if custom_sc_audio and custom_sc_audio.exists():
+                dur = _probe_duration(custom_sc_audio, default=4.0)
+                out_rows.append((idx, sc, custom_sc_audio, dur))
+                continue
+            dur = _generate_elevenlabs_tts(txt, s_mp3, voice_effect=voice_effect) if (txt and ELEVENLABS_API_KEY) else 0.0
+            if dur <= 0.0 and txt and caps.get("piper"):
+                s_wav = work_dir / f"voice_{idx:02d}.wav"
+                dur = _generate_piper_tts(txt, s_wav)
+                if dur > 0.0:
+                    s_mp3 = s_wav
             if dur <= 0.0 and txt:
                 for v_try in (voice_name, "en-IN-PrabhatNeural"):
                     try:
                         await edge_tts.Communicate(txt, voice=v_try, rate=rate, pitch=pitch).save(str(s_mp3))
                         if s_mp3.exists() and s_mp3.stat().st_size > 500:
+                            log_api_call("edge_tts", "neural_tts", model=v_try, cost_usd=0.0, status="ok")
                             dur = _probe_duration(s_mp3, default=4.5)
                             break
                     except Exception:
@@ -1013,7 +1051,12 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
 
     total_dur = max(cursor_t, 6.0)
     full_voice = work_dir / "voice_full.mp3"
-    if voice_parts:
+    if user_narration and user_narration.exists() and user_narration.stat().st_size > 1000:
+        full_voice = user_narration
+        total_dur = max(4.0, _probe_duration(full_voice, default=total_dur))
+        per_sc = total_dur / max(1, len(scene_timings))
+        scene_timings = [(sc, i * per_sc, (i + 1) * per_sc) for i, (sc, _, _) in enumerate(scene_timings)]
+    elif voice_parts:
         v_list = work_dir / "voice_list.txt"
         v_list.write_text("\n".join(f"file '{p.resolve().as_posix()}'" for p in voice_parts), encoding="utf-8")
         subprocess.run(
@@ -1021,11 +1064,99 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
             capture_output=True, text=True, timeout=20,
         )
 
-    # 2. Cut + overlay EACH scene individually (~65MB peak RAM on Render Free) then concat with -c copy
+    # 2. Render dynamic multi-frame scenes via OpenCV + FFmpeg Cinematic Motion Engine
     import os as _os
     is_cloud_free = bool(_os.getenv("RENDER"))
     target_w, target_h = (540, 960) if is_cloud_free else (1080, 1920)
+    fps_val = 24 if is_cloud_free else 30
     used_clips: set[Path] = set()
+
+    if caps.get("cv2") and caps.get("numpy"):
+        from src.agents.motion_engine import concat_with_xfade, ensure_genre_audio_assets, render_kinetic_scene_mp4
+
+        fade_dur = 0.25 if len(scene_timings) > 1 else 0.0
+        kin_segments: list[Path] = []
+        kin_durs: list[float] = []
+        scene_plans = blueprint.get("scene_plans") or []
+
+        for idx, (scene, t0, t1) in enumerate(scene_timings):
+            base_dur = max(1.0, t1 - t0)
+            render_dur = base_dur + (fade_dur if idx < len(scene_timings) - 1 else 0.0)
+            plan = scene_plans[idx] if idx < len(scene_plans) else {
+                "composition": "full_bleed_broll_kinetic",
+                "camera_motion": "push_in",
+                "transition": "slideleft",
+                "sfx_cue": "whoosh",
+                "text_position": "bottom_cinematic",
+            }
+            user_vid = Path(str(scene.get("video_path") or "")) if scene.get("video_path") else None
+            clip_src = user_vid if (user_vid and user_vid.exists()) else _pick_broll_clip(
+                scene.get("broll_query") or scene.get("visual", ""), idx, reel_id, used_clips
+            )
+            src_dur = _probe_duration(clip_src, default=12.0) if clip_src else 12.0
+            max_off = max(0.0, src_dur - render_dur - 0.5)
+            offset_sec = ((reel_id * 2.1 + idx * 3.4) % max_off) if max_off > 1.0 else 0.0
+
+            seg_out = work_dir / f"kin_{idx:02d}.mp4"
+            rendered = render_kinetic_scene_mp4(
+                ffmpeg=ffmpeg,
+                clip_src=clip_src,
+                scene=scene,
+                plan=plan,
+                blueprint=blueprint,
+                out_mp4=seg_out,
+                seg_dur=render_dur,
+                target_w=target_w,
+                target_h=target_h,
+                fps=fps_val,
+                scene_idx=idx,
+                total_scenes=len(scene_timings),
+                offset_sec=offset_sec,
+            )
+            if rendered:
+                kin_segments.append(rendered)
+                kin_durs.append(render_dur)
+
+        if kin_segments:
+            transitions = [p.get("transition", "slideleft") for p in scene_plans[1:]] or ["slideleft"]
+            joined_vid, cut_times = concat_with_xfade(
+                ffmpeg, kin_segments, kin_durs, transitions, work_dir / "joined_xfade.mp4", fade_dur=fade_dur
+            )
+            if joined_vid and joined_vid.exists():
+                audio_assets = ensure_genre_audio_assets(ffmpeg, blueprint.get("music_mood", "tech_synth"))
+                cmd_mix = [ffmpeg, "-y", "-i", str(joined_vid)]
+                if full_voice.exists() and full_voice.stat().st_size > 500:
+                    cmd_mix.extend(["-i", str(full_voice)])
+                    a_filters = [
+                        "[1:a]acompressor=threshold=-16dB:ratio=4:attack=4:release=45,equalizer=f=110:width_type=h:width=80:g=4,equalizer=f=4200:width_type=h:width=1200:g=3,loudnorm=I=-14:TP=-1.5:LRA=7[voice]"
+                    ]
+                    mix_labels = ["[voice]"]
+                    next_in = 2
+                    bg_wav = audio_assets.get("bg")
+                    if bg_wav:
+                        cmd_mix.extend(["-stream_loop", "-1", "-i", str(bg_wav)])
+                        a_filters.append(f"[{next_in}:a]volume=0.16[bg]")
+                        mix_labels.append("[bg]")
+                        next_in += 1
+                    for s_i, t_cut in enumerate(cut_times[1:], start=1):
+                        cue = (scene_plans[s_i].get("sfx_cue") if s_i < len(scene_plans) else "whoosh") or "whoosh"
+                        sfx_path = audio_assets.get(cue) or audio_assets.get("whoosh")
+                        if sfx_path:
+                            cmd_mix.extend(["-i", str(sfx_path)])
+                            ms = max(0, int(t_cut * 1000))
+                            a_filters.append(f"[{next_in}:a]adelay={ms}|{ms},volume=0.45[sfx{s_i}]")
+                            mix_labels.append(f"[sfx{s_i}]")
+                            next_in += 1
+                    a_filters.append(f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:normalize=0[aout]")
+                    cmd_mix.extend(["-filter_complex", ";".join(a_filters), "-map", "0:v", "-map", "[aout]"])
+                else:
+                    cmd_mix.extend(["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100", "-map", "0:v", "-map", "1:a"])
+
+                cmd_mix.extend(["-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-shortest", str(out_mp4)])
+                proc_mix = subprocess.run(cmd_mix, capture_output=True, text=True, timeout=45)
+                if proc_mix.returncode == 0 and out_mp4.exists():
+                    return out_mp4
+
     final_segments: list[Path] = []
 
     is_studio_stage = bool(theme.get("studio_stage"))

@@ -138,6 +138,7 @@ KLING VISUAL PROMPT RULE: In `visual`, specify Subject & Environment, Character 
 Return JSON with keys:
 - "title": string
 - "story_format": "{chosen_format}"
+- "editing_genre": one of ["cinematic_documentary", "thriller", "emotional_storytelling", "technology_explainer", "futuristic_storytelling", "fast_paced_educational"] (pick the genre that best fits the story — DO NOT use the same genre repeatedly)
 - "cover_text": string (3-5 bold words for Reel cover)
 - "duration_seconds": 10
 - "music_style": string

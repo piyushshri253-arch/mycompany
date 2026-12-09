@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from src.config import FORCE_DEMO_MODE, GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL
+from src.cost_logger import log_api_call
 
 FALLBACK_MODELS = ("gemini-4-argon", "gemini-3.8-flash")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "").strip()
@@ -75,6 +76,7 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
                     )
                     last_resp = resp
                     if resp.is_success:
+                        log_api_call("groq", "chat_completions", model=gm, cost_usd=0.0, status="ok")
                         return (resp.json()["choices"][0]["message"]["content"] or "").strip()
                     if resp.status_code == 429:
                         try:
@@ -108,6 +110,7 @@ def _call_gemini(prompt: str, system_role: str = "") -> str:
             resp = client.models.generate_content(model=model_name, contents=full_input)
             txt = (getattr(resp, "text", None) or "").strip()
             if txt:
+                log_api_call("gemini", "generate_content", model=model_name, cost_usd=0.0, status="ok")
                 return txt
         except Exception as exc:
             last_err = exc
