@@ -117,8 +117,13 @@ def _pick_non_repeating_direction(preferred_theme: str = "", seed: int = 0) -> d
             recent = json.loads(RECENT_STYLES_FILE.read_text(encoding="utf-8"))[-3:]
         except Exception:
             recent = []
-    fresh = [d for d in CREATIVE_DIRECTIONS if d["theme"] not in recent]
-    pool = fresh or CREATIVE_DIRECTIONS
+    from src.config import FAL_KEY
+
+    fresh = [
+        d for d in CREATIVE_DIRECTIONS
+        if d["theme"] not in recent and (FAL_KEY or d["theme"] != "ai_character_story")
+    ]
+    pool = fresh or [d for d in CREATIVE_DIRECTIONS if FAL_KEY or d["theme"] != "ai_character_story"] or CREATIVE_DIRECTIONS
     for d in pool:
         if d["theme"] == preferred_theme:
             return d
