@@ -238,6 +238,25 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "Media not found"}, status=404)
             return
 
+        if self.path == "/api/flow-clips":
+            flow_dir = OUTPUT_DIR / "flow_clips"
+            flow_dir.mkdir(parents=True, exist_ok=True)
+            clips = [
+                {"name": p.name, "size_mb": round(p.stat().st_size / (1024 * 1024), 2)}
+                for p in sorted(flow_dir.glob("*.mp4"))
+                if not p.name.startswith("_")
+            ]
+            used_dir = flow_dir / "used"
+            used_count = len(list(used_dir.glob("*.mp4"))) if used_dir.exists() else 0
+            prompt_files = sorted(
+                list(PENDING_DIR.glob("*.flow_prompts.txt")) + list(APPROVED_DIR.glob("*.flow_prompts.txt")),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            latest_prompts = prompt_files[0].read_text(encoding="utf-8", errors="ignore") if prompt_files else ""
+            self._send_json({"ok": True, "clips": clips, "used_count": used_count, "latest_prompts": latest_prompts})
+            return
+
         if self.path == "/api/council":
             from src.agents.growth_council import COUNCIL_LOG_FILE, EXPERIMENTS_FILE, _load_json_list, load_auth_policy
 
@@ -381,6 +400,41 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, **res})
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
+        if self.path == "/api/flow-clips":
+            import base64
+            import re as _re
+
+            flow_dir = OUTPUT_DIR / "flow_clips"
+            flow_dir.mkdir(parents=True, exist_ok=True)
+            raw_name = Path(str(body.get("filename") or "scene_1.mp4")).name
+            safe_name = _re.sub(r"[^a-zA-Z0-9._-]+", "_", raw_name)
+            if not safe_name.lower().endswith(".mp4"):
+                safe_name += ".mp4"
+            b64_data = str(body.get("data_b64") or "")
+            if "," in b64_data and b64_data.startswith("data:"):
+                b64_data = b64_data.split(",", 1)[1]
+            try:
+                vid_bytes = base64.b64decode(b64_data)
+                if len(vid_bytes) < 10_000:
+                    self._send_json({"ok": False, "error": "Video file too small or empty."}, status=400)
+                    return
+                dest = flow_dir / safe_name
+                dest.write_bytes(vid_bytes)
+                self._send_json({"ok": True, "filename": safe_name, "bytes": len(vid_bytes)})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
+        if self.path == "/api/flow-clips/delete":
+            target_name = Path(str(body.get("filename") or "")).name
+            target_path = OUTPUT_DIR / "flow_clips" / target_name
+            if target_name and target_path.exists() and target_path.is_file():
+                target_path.unlink(missing_ok=True)
+                self._send_json({"ok": True})
+            else:
+                self._send_json({"ok": False, "error": "Clip not found"}, status=404)
             return
 
         if self.path == "/api/council":

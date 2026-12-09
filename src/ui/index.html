@@ -200,6 +200,7 @@
     <button class="dock-btn" onclick="window.triggerLunch()" style="color:#fbbf24;">🍽️ Lunch</button>
     <span class="dock-sep"></span>
     <button class="dock-btn" onclick="openDrawer('reels')">Reels</button>
+    <button class="dock-btn" onclick="openDrawer('flow')" style="color:#38bdf8;">🎬 Flow Clips</button>
     <button class="dock-btn" onclick="openDrawer('agenda')">📅 Agenda</button>
     <button class="dock-btn" onclick="openDrawer('sales')">💼 Sales</button>
     <button class="dock-btn" onclick="openDrawer('meeting')" style="color:#f0abfc;">🎙️ Meeting</button>
@@ -992,6 +993,30 @@
             <pre id="styleOut" class="out" style="margin-top:10px;">Style DNA saved to knowledge/editing_style.json</pre>
           </div>
           <div class="card"><strong>Word-by-Word Captions + Rapid-Cut MP4</strong><br><button class="btn" style="margin-top:10px;" onclick="runPipeline(true, false)">🚀 Post Reel Now</button></div>`;
+      } else if (mode === 'flow') {
+        title.textContent = '🎬 Google Flow Clips (Phone / Cloud Upload)';
+        const fd = await (await fetch('/api/flow-clips')).json();
+        const listHtml = (fd.clips || []).map(c => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#08061a;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;">
+            <span>🎥 <strong>${c.name}</strong> <span style="color:var(--lavender);font-size:11px;">(${c.size_mb} MB)</span></span>
+            <button class="btn ghost" style="padding:4px 10px;font-size:11px;" onclick="deleteFlowClip('${c.name}')">🗑️ Delete</button>
+          </div>
+        `).join('') || '<div style="color:var(--lavender);font-size:12px;">Abhi koi Flow clip queued nahi hai — neeche se upload karein (ya system free B-roll + motion use karega).</div>';
+        body.innerHTML = `
+          <div class="card">
+            <strong>1. Phone / PC se Google Flow MP4 Upload Karein</strong>
+            <p style="font-size:12px;color:var(--lavender);margin:6px 0 10px;">1 se 3 MP4 clips select karein (automatically <code>scene_1.mp4</code>, <code>scene_2.mp4</code>, <code>scene_3.mp4</code> ban ke save hongi aur use hone ke baad archive ho jayengi).</p>
+            <input id="flowFiles" type="file" accept="video/mp4,video/*" multiple class="field" />
+            <button id="flowUpBtn" class="btn" onclick="uploadFlowClips()">⬆️ Upload Flow Clips</button>
+          </div>
+          <div class="card">
+            <strong>2. Queued Clips (${(fd.clips || []).length} ready • ${fd.used_count || 0} used)</strong>
+            <div style="margin-top:8px;">${listHtml}</div>
+          </div>
+          <div class="card">
+            <strong>3. Latest Google Flow Prompts</strong>
+            <pre class="out" style="margin-top:8px;max-height:240px;overflow:auto;">${(fd.latest_prompts || 'Abhi koi prompt file nahi bani.').replace(/</g, '&lt;')}</pre>
+          </div>`;
       } else if (mode === 'access') {
         title.textContent = '🔑 @piyushshri253 Connection';
         body.innerHTML = `<div class="card"><strong>Live Status</strong><p style="color:var(--lavender);margin-top:6px;">• Instagram API: <strong>${cachedStatus.ig_configured ? 'Connected ✅ (17841426559435418)' : 'Token Needed'}</strong><br>• Cloudinary: <strong>doirgvizk / agentcloud ✅</strong></p></div>`;
@@ -1163,6 +1188,44 @@
     async function runDeepRes() { const query = document.getElementById('drQ').value.trim(); document.getElementById('drOut').textContent = 'Researching IG/Web, HN, Reddit, Dev.to & Rivals...'; const d = await (await fetch('/api/deep-research', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ query }) })).json(); document.getElementById('drOut').textContent = d.report; }
     async function runDeconstruct() { const text = document.getElementById('drQ').value.trim() || 'Replacing Excel & WhatsApp with Custom Web Apps'; document.getElementById('drOut').textContent = 'Deconstructing viral structure into 5-card storyboard...'; const d = await (await fetch('/api/deconstruct', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ text }) })).json(); document.getElementById('drOut').textContent = `HOOK: ${d.extracted_hook}\nWHY IT WORKS: ${d.why_it_works}\n\n` + (d.storyboard || []).map(c => `[${c.card}] ${c.text}\n   Visual: ${c.visual}`).join('\n'); }
     async function refreshAlgo() { await fetch('/api/algo-plan', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' }); openDrawer('agenda'); }
+    async function uploadFlowClips() {
+      const inp = document.getElementById('flowFiles');
+      const btn = document.getElementById('flowUpBtn');
+      const files = Array.from((inp && inp.files) || []);
+      if (!files.length) { showToast('Pehle kam se kam 1 MP4 file select karein.'); return; }
+      btn.disabled = true;
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          btn.textContent = `⬆️ Uploading ${i + 1}/${files.length}...`;
+          const b64 = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = rej;
+            r.readAsDataURL(f);
+          });
+          const targetName = files.length <= 3 ? `scene_${i + 1}.mp4` : f.name;
+          const resp = await fetch('/api/flow-clips', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: targetName, data_b64: b64 })
+          });
+          const d = await resp.json();
+          if (!d.ok) throw new Error(d.error || 'Upload failed');
+        }
+        showToast(`✅ ${files.length} Flow clip(s) uploaded! Next Reel mein automatically use hongi.`);
+        openDrawer('flow');
+      } catch (e) {
+        showToast('Upload error: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = '⬆️ Upload Flow Clips';
+      }
+    }
+    async function deleteFlowClip(name) {
+      await fetch('/api/flow-clips/delete', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ filename: name }) });
+      showToast('Deleted ' + name);
+      openDrawer('flow');
+    }
     async function saveSlot() { const time = document.getElementById('slotTime').value; const type = document.getElementById('slotType').value; await fetch('/api/set-slot', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ time, type }) }); showToast(`Scheduled ${type} at ${time}!`); openDrawer('agenda'); }
     async function cloneStyle() { const url = document.getElementById('styleUrl').value.trim(); document.getElementById('styleOut').textContent = 'Downloading & cloning style via yt-dlp...'; const d = await (await fetch('/api/clone-style', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ url }) })).json(); document.getElementById('styleOut').textContent = `Style: ${d.style_name}\nWords/Caption: ${d.words_per_caption}\nNotes: ${d.notes}`; }
     async function genPitch() { const target = document.getElementById('pTarget').value.trim() || 'Dental Clinic'; document.getElementById('pOut').textContent = 'Generating...'; const r = await fetch('/api/sales-pitch', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ target }) }); document.getElementById('pOut').textContent = (await r.json()).reply; }

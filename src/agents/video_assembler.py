@@ -1153,6 +1153,7 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         fade_dur = 0.25 if len(scene_timings) > 1 else 0.0
         kin_segments: list[Path] = []
         kin_durs: list[float] = []
+        used_flow_clips: list[Path] = []
         scene_plans = blueprint.get("scene_plans") or []
         _export_flow_prompts(script, blueprint, out_mp4)
 
@@ -1167,9 +1168,12 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
                 "text_position": "bottom_cinematic",
             }
             user_vid = Path(str(scene.get("video_path") or "")) if scene.get("video_path") else None
+            flow_vid = None if (user_vid and user_vid.exists()) else _pick_flow_clip(idx, reel_id, used_clips)
+            if flow_vid:
+                used_flow_clips.append(flow_vid)
             clip_src = (
                 user_vid if (user_vid and user_vid.exists()) else None
-            ) or _pick_flow_clip(idx, reel_id, used_clips) or _pick_broll_clip(
+            ) or flow_vid or _pick_broll_clip(
                 scene.get("broll_query") or scene.get("visual", ""), idx, reel_id, used_clips
             )
             src_dur = _probe_duration(clip_src, default=12.0) if clip_src else 12.0
@@ -1234,6 +1238,15 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
                 cmd_mix.extend(["-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-shortest", str(out_mp4)])
                 proc_mix = subprocess.run(cmd_mix, capture_output=True, text=True, timeout=45)
                 if proc_mix.returncode == 0 and out_mp4.exists():
+                    if used_flow_clips:
+                        used_dir = OUTPUT_DIR / "flow_clips" / "used"
+                        used_dir.mkdir(parents=True, exist_ok=True)
+                        for fc in used_flow_clips:
+                            try:
+                                if fc.exists():
+                                    shutil.move(str(fc), str(used_dir / f"reel_{reel_id}_{fc.name}"))
+                            except Exception:
+                                pass
                     return out_mp4
 
     final_segments: list[Path] = []
