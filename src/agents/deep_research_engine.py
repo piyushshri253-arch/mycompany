@@ -167,6 +167,35 @@ def _fetch_reddit_discussions(query: str, limit: int = 5) -> list[dict[str, Any]
                     })
     except Exception as exc:
         _log_research("reddit_error", query, str(exc))
+    if not items:
+        log_api_call("reddit_public", "search", cost_usd=0.0, status="blocked_or_empty", details=query)
+    _cache_set(cache_key, items)
+    return items
+
+
+def _fetch_devto_articles(query: str, limit: int = 4) -> list[dict[str, Any]]:
+    cache_key = f"devto:{query}:{limit}"
+    cached = _cache_get(cache_key, max_age_hours=6)
+    if cached is not None:
+        return cached
+    items: list[dict[str, Any]] = []
+    kw = re.sub(r"[^a-z0-9]+", "", (query.split()[0] if query else "python").lower()) or "ai"
+    try:
+        with httpx.Client(timeout=10.0) as client:
+            resp = client.get(f"https://dev.to/api/articles?tag={kw}&per_page={limit}")
+            if resp.is_success:
+                log_api_call("devto_api", "articles", cost_usd=0.0, status="ok", details=kw)
+                for a in resp.json()[:limit]:
+                    items.append({
+                        "source": "Dev.to",
+                        "title": a.get("title", ""),
+                        "url": a.get("url", ""),
+                        "score": a.get("positive_reactions_count", 0),
+                        "comments": a.get("comments_count", 0),
+                        "published_at": (a.get("published_at") or "")[:10],
+                    })
+    except Exception as exc:
+        _log_research("devto_error", query, str(exc))
     _cache_set(cache_key, items)
     return items
 
@@ -310,7 +339,8 @@ def conduct_deep_factual_research(topic: str) -> dict[str, Any]:
     news = _fetch_google_news_rss(topic, limit=5)
     reddit = _fetch_reddit_discussions(topic, limit=4)
     hn = _fetch_hn_discussions(topic, limit=4)
-    all_sources = news + reddit + hn
+    devto = _fetch_devto_articles(topic, limit=3)
+    all_sources = news + reddit + hn + devto
     _log_research("deep_factual_research", topic, f"sources={len(all_sources)}")
 
     dossier: dict[str, Any] = {
