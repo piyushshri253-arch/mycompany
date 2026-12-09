@@ -283,7 +283,31 @@ def _export_flow_prompts(script: dict[str, Any], blueprint: dict[str, Any], out_
             lines.append("")
         prompt_file = out_mp4.with_suffix(".flow_prompts.txt")
         prompt_file.parent.mkdir(parents=True, exist_ok=True)
-        prompt_file.write_text("\n".join(lines), encoding="utf-8")
+        body_txt = "\n".join(lines)
+        prompt_file.write_text(body_txt, encoding="utf-8")
+
+        from src.config import SMTP_APP_PASSWORD, SMTP_EMAIL
+        if SMTP_EMAIL and SMTP_APP_PASSWORD:
+            try:
+                from email.message import EmailMessage
+                import smtplib
+                import ssl
+
+                msg = EmailMessage()
+                msg["Subject"] = f"[Reel Prompts Ready] {script.get('title', 'New Reel')} ({genre})"
+                msg["From"] = SMTP_EMAIL
+                msg["To"] = SMTP_EMAIL
+                spoken_summary = "\n".join(
+                    f"Scene {i}: {sc.get('spoken', '')}" for i, sc in enumerate(scenes, start=1)
+                )
+                msg.set_content(f"SPOKEN SCRIPT:\n{spoken_summary}\n\n{body_txt}")
+                ctx = ssl.create_default_context()
+                with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx, timeout=15) as srv:
+                    srv.login(SMTP_EMAIL, SMTP_APP_PASSWORD)
+                    srv.send_message(msg)
+                log_api_call("gmail_smtp", "send_flow_prompts", model="smtp.gmail.com", cost_usd=0.0, status="ok", details=SMTP_EMAIL)
+            except Exception as exc:
+                log_api_call("gmail_smtp", "send_flow_prompts", model="smtp.gmail.com", cost_usd=0.0, status="error", details=str(exc))
         return prompt_file
     except Exception:
         return None
