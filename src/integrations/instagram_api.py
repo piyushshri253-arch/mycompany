@@ -163,7 +163,7 @@ def discover_instagram_accounts(access_token: str | None = None) -> list[dict[st
         return []
 
 
-def publish_reel(video_public_url: str, caption: str) -> dict[str, Any]:
+def publish_reel(video_public_url: str, caption: str, cover_url: str = "") -> dict[str, Any]:
     """Publish a Reel via Instagram Graph API (requires public HTTPS video URL)."""
     if not is_instagram_configured():
         raise RuntimeError(
@@ -171,15 +171,18 @@ def publish_reel(video_public_url: str, caption: str) -> dict[str, Any]:
         )
 
     base = _get_graph_base(IG_ACCESS_TOKEN)
+    payload: dict[str, str] = {
+        "media_type": "REELS",
+        "video_url": video_public_url,
+        "caption": caption,
+        "access_token": IG_ACCESS_TOKEN,
+    }
+    if cover_url:
+        payload["cover_url"] = cover_url
     with httpx.Client(timeout=30.0) as client:
         create_resp = client.post(
             f"{base}/{IG_USER_ID}/media",
-            data={
-                "media_type": "REELS",
-                "video_url": video_public_url,
-                "caption": caption,
-                "access_token": IG_ACCESS_TOKEN,
-            },
+            data=payload,
         )
         create_resp.raise_for_status()
         creation_id = create_resp.json()["id"]

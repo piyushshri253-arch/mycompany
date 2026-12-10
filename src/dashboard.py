@@ -175,6 +175,10 @@ def _handle_tick() -> dict[str, Any]:
                     diff_min = (ist_now.hour * 60 + ist_now.minute) - (hh * 60 + mm)
                     if 0 <= diff_min <= 240:
                         is_gfx = slot.get("type") == "graphic"
+                        # Render Free (512MB) handles Graphics + Replies; Reels run via HyperFrames on GitHub Actions/PC
+                        import os as _os_tick
+                        if _os_tick.getenv("RENDER") and not is_gfx:
+                            continue
                         slot["attempt_date"] = today
                         slot["attempt_ts"] = now_ts
                         changed = True
