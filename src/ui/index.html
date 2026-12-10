@@ -227,6 +227,7 @@
         <option value="hindi">Hindi</option>
         <option value="english">English</option>
       </select>
+      <button id="genReelBtn" class="btn ghost" onclick="runPipeline(false, false)">🎬 Generate Reel</button>
       <button id="autoBtn" class="btn" onclick="runPipeline(true, false)">🚀 Post Reel Now</button>
       <button id="gfxBtn" class="btn ghost" onclick="runPipeline(true, true)">🎨 Post Graphic Now</button>
       <button id="callMeetBtn" class="btn ghost" onclick="window.callMeetingRoom()">🔔 Call Meeting</button>
@@ -834,11 +835,18 @@
     }
 
     async function runPipeline(autoMode, isGraphic = false, taskId = null, emailTo = null) {
-      const btn = isGraphic ? document.getElementById('gfxBtn') : document.getElementById('autoBtn');
-      btn.disabled = true; btn.textContent = '⏳ Creating & Publishing...';
+      const btn = isGraphic
+        ? document.getElementById('gfxBtn')
+        : (autoMode ? document.getElementById('autoBtn') : document.getElementById('genReelBtn'));
+      const origLabel = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = autoMode ? '⏳ Creating & Publishing...' : '⏳ Generating Reel...';
+      }
       try {
         const topic = document.getElementById('customTopic').value.trim();
         const language = document.getElementById('langSel').value;
+        const prevTotal = ((cachedStatus.pending || []).length + (cachedStatus.approved || []).length);
         const res = await fetch('/api/run', {
           method: 'POST', headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({
@@ -854,12 +862,18 @@
         });
         const data = await res.json();
         if (data.queued) {
-          showToast('🚀 Fast render + IG live publish background mein start ho gaya!');
+          showToast(autoMode ? '🚀 Fast render + IG live publish background mein start ho gaya!' : '🎬 Fresh Reel generation background mein start ho gayi! (1-2 min)');
           const poller = setInterval(async () => {
             await loadStatus();
             if (typeof refreshMeetTasks === 'function') await refreshMeetTasks();
+            const newTotal = ((cachedStatus.pending || []).length + (cachedStatus.approved || []).length);
+            if (newTotal > prevTotal) {
+              clearInterval(poller);
+              showToast(autoMode ? '✅ New Reel created & published!' : '🎬 Fresh Reel ready! 📂 Reels mein dekhein.');
+              openDrawer('reels');
+            }
           }, 5000);
-          setTimeout(() => clearInterval(poller), 120000);
+          setTimeout(() => clearInterval(poller), 180000);
           return;
         }
         const r = (data.reels || [])[0] || {};
@@ -868,13 +882,15 @@
         } else if (r.publish_error) {
           showToast(`Created, but IG publish error: ${r.publish_error}`);
         } else {
-          showToast('Created & Auto-Approved!');
+          showToast(autoMode ? 'Created & Auto-Approved!' : '🎬 Fresh Reel generated in Pending!');
         }
         await loadStatus();
         openDrawer('reels');
       } finally {
-        btn.disabled = false;
-        btn.textContent = isGraphic ? '🎨 Post Graphic Now' : '🚀 Post Reel Now';
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = origLabel;
+        }
       }
     }
 
