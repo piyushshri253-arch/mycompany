@@ -59,6 +59,34 @@ def _load_reels_safe(folder: Path) -> list[dict[str, Any]]:
     return items
 
 
+def _trigger_github_hyperframes_workflow() -> tuple[bool, str]:
+    """Dispatch the 24x7 Cloud HyperFrames Reels workflow on GitHub Actions."""
+    import os
+    import urllib.request
+
+    token = os.getenv("GITHUB_TOKEN", "").strip()
+    repo = os.getenv("GITHUB_REPO", "piyushshri253-arch/mycompany").strip()
+    if not token:
+        return False, "GITHUB_TOKEN not set"
+    url = f"https://api.github.com/repos/{repo}/actions/workflows/hyperframes_daily_reels.yml/dispatches"
+    req = urllib.request.Request(
+        url,
+        data=json.dumps({"ref": "main"}).encode("utf-8"),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "social-media-agent-force",
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return resp.status in (200, 201, 204), f"HTTP {resp.status}"
+    except Exception as exc:
+        return False, str(exc)
+
+
 def _run_slot_and_mark(slot_time: str, today: str, is_gfx: bool) -> None:
     """Run scheduled pipeline and mark posted_date ONLY when published_ig_id is actually confirmed."""
     log_path = OUTPUT_DIR / "last_run_log.txt"
@@ -175,9 +203,19 @@ def _handle_tick() -> dict[str, Any]:
                     diff_min = (ist_now.hour * 60 + ist_now.minute) - (hh * 60 + mm)
                     if 0 <= diff_min <= 240:
                         is_gfx = slot.get("type") == "graphic"
-                        # Render Free (512MB) handles Graphics + Replies; Reels run via HyperFrames on GitHub Actions/PC
+                        # Render Free (512MB) handles Graphics + Replies; Reels dispatch to GitHub Actions HyperFrames
                         import os as _os_tick
                         if _os_tick.getenv("RENDER") and not is_gfx:
+                            ok_gh, msg_gh = _trigger_github_hyperframes_workflow()
+                            if ok_gh:
+                                slot["attempt_date"] = today
+                                slot["attempt_ts"] = now_ts
+                                slot["posted_date"] = today
+                                changed = True
+                                res["triggered_slot"] = slot
+                                res["triggered_github_workflow"] = True
+                                break
+                            res["github_dispatch_skipped"] = msg_gh
                             continue
                         slot["attempt_date"] = today
                         slot["attempt_ts"] = now_ts
