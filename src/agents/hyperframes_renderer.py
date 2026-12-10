@@ -114,15 +114,26 @@ def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id:
 HYPERFRAMES_CLI_JS = Path(r"C:\Users\MORENA\.gemini\config\skills\hyperframes\scripts\plugin-cli.mjs")
 
 
+def _find_hyperframes_cmd() -> list[str] | None:
+    """Resolve HyperFrames CLI across Windows local skill and Linux/GitHub Actions."""
+    hf_bin = shutil.which("hyperframes")
+    if hf_bin:
+        return [hf_bin]
+    node = shutil.which("node")
+    if node and HYPERFRAMES_CLI_JS.exists():
+        return [node, str(HYPERFRAMES_CLI_JS)]
+    return None
+
+
 def is_hyperframes_available() -> bool:
-    """Return True if Node.js, HyperFrames CLI, and FFmpeg are available."""
-    return bool(shutil.which("node") and shutil.which("ffmpeg") and HYPERFRAMES_CLI_JS.exists())
+    """Return True if HyperFrames CLI and FFmpeg are available."""
+    return bool(_find_hyperframes_cmd() and shutil.which("ffmpeg"))
 
 
-def _run_hf(args: list[str], cwd: Path, timeout: int = 180) -> subprocess.CompletedProcess[str]:
-    node = shutil.which("node") or "node"
+def _run_hf(args: list[str], cwd: Path, timeout: int = 240) -> subprocess.CompletedProcess[str]:
+    base = _find_hyperframes_cmd() or ["hyperframes"]
     return subprocess.run(
-        [node, str(HYPERFRAMES_CLI_JS), *args],
+        [*base, *args],
         cwd=str(cwd),
         capture_output=True,
         text=True,
