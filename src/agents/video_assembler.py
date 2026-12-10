@@ -16,9 +16,9 @@ from src.config import ELEVENLABS_API_KEY, FAL_KEY, OUTPUT_DIR
 from src.cost_logger import check_local_capabilities, log_api_call
 
 ELEVENLABS_VOICES = {
-    "energetic_creator": "nM1EZ8Mv8CpDqWxj9KSm",  # Aarav (Authentic Indian Creator, natural Hinglish + English)
-    "deep_authority": "B1Q50blmHN9QImQwn6Gv",     # Akar (Indian Story Narration authority)
-    "fast_explainer": "jddRvB2lObBnvmuqeazJ",     # Pravin (Warm, Friendly Indian tech cadence)
+    "energetic_creator": "N09NFwYJJG9VSSgdLQbT",  # Ishan - Bold, Upbeat & Excited Indian Creator
+    "deep_authority": "dtb2DcRUiZX01F9bvBi0",     # Rian - Energetic Indian Explainer
+    "fast_explainer": "SdbwEn9cz9936hKGPYna",     # Reyansh - Bright & Agile Social Media
 }
 
 VOICE_BY_LANG = {
@@ -179,7 +179,7 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
                 json={
                     "text": tts_text,
                     "model_id": "eleven_multilingual_v2",
-                    "voice_settings": {"stability": 0.35, "similarity_boost": 0.82, "style": 0.55, "use_speaker_boost": True},
+                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.80, "style": 0.75, "use_speaker_boost": True, "speed": 1.12},
                 },
             )
             if resp.is_success and len(resp.content) > 1000:
