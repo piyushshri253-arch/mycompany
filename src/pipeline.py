@@ -363,10 +363,26 @@ def publish_existing_reel(reel_id: int) -> dict[str, Any]:
             script = data.get("script", {})
             caption = f"{script.get('caption', '')}\n\n{' '.join(script.get('hashtags', []))}".strip()
             if data.get("mp4_video") and Path(data["mp4_video"]).exists():
-                url = upload_media_public(data["mp4_video"])
-                res = publish_reel(url, caption)
-                data["published_ig_id"] = res.get("id")
-                data["public_video_url"] = url
+                if not data.get("published_ig_id"):
+                    url = upload_media_public(data["mp4_video"])
+                    res = publish_reel(url, caption)
+                    data["published_ig_id"] = res.get("id")
+                    data["public_video_url"] = url
+                if not data.get("published_yt_id"):
+                    try:
+                        from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
+                        if is_youtube_configured():
+                            yt_title = (script.get("title") or "AI & Full-Stack Automation")[:95]
+                            yt_res = upload_youtube_video(
+                                Path(data["mp4_video"]),
+                                title=yt_title,
+                                description=caption,
+                                tags=[h.lstrip("#") for h in (script.get("hashtags") or [])],
+                            )
+                            data["published_yt_id"] = yt_res.get("id")
+                            data["published_yt_url"] = yt_res.get("url")
+                    except Exception as yt_exc:
+                        data["yt_error"] = str(yt_exc)
             elif data.get("carousel_images") and len(data["carousel_images"]) >= 2:
                 urls = [upload_media_public(p) for p in data["carousel_images"] if Path(p).exists()]
                 res = publish_carousel(urls, caption)
@@ -388,5 +404,5 @@ def publish_existing_reel(reel_id: int) -> dict[str, Any]:
                 if mp.exists():
                     (APPROVED_DIR / mp.name).write_text(mp.read_text(encoding="utf-8"), encoding="utf-8")
                     mp.unlink(missing_ok=True)
-            return {"ok": True, "published_ig_id": data.get("published_ig_id"), "reel": data}
+            return {"ok": True, "published_ig_id": data.get("published_ig_id"), "published_yt_id": data.get("published_yt_id"), "published_yt_url": data.get("published_yt_url"), "reel": data}
     return {"ok": False, "error": f"Reel #{reel_id:03d} not found."}
