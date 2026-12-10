@@ -92,8 +92,31 @@ def upload_youtube_video(
         up_resp.raise_for_status()
         res = up_resp.json()
         vid_id = res.get("id", "")
+        thumb_set = False
+        default_cover = Path(__file__).resolve().parent.parent.parent / "assets" / "default_reel_cover.png"
+        if vid_id and default_cover.exists():
+            try:
+                t_bytes = default_cover.read_bytes()
+                if len(t_bytes) > 1_900_000:
+                    from PIL import Image
+                    import io
+                    buf = io.BytesIO()
+                    Image.open(default_cover).convert("RGB").save(buf, format="JPEG", quality=90)
+                    t_bytes = buf.getvalue()
+                    t_mime = "image/jpeg"
+                else:
+                    t_mime = "image/png"
+                t_resp = client.post(
+                    f"https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId={vid_id}&uploadType=media",
+                    headers={"Authorization": f"Bearer {token}", "Content-Type": t_mime},
+                    content=t_bytes,
+                )
+                thumb_set = t_resp.is_success
+            except Exception:
+                thumb_set = False
         return {
             "ok": True,
             "youtube_id": vid_id,
+            "thumbnail_set": thumb_set,
             "url": f"https://youtube.com/shorts/{vid_id}" if is_short else f"https://youtu.be/{vid_id}",
         }
