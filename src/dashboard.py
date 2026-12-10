@@ -173,7 +173,7 @@ def _handle_tick() -> dict[str, Any]:
                     elif ampm == "AM" and hh == 12:
                         hh = 0
                     diff_min = (ist_now.hour * 60 + ist_now.minute) - (hh * 60 + mm)
-                    if 0 <= diff_min <= 45:
+                    if 0 <= diff_min <= 240:
                         is_gfx = slot.get("type") == "graphic"
                         slot["attempt_date"] = today
                         slot["attempt_ts"] = now_ts
