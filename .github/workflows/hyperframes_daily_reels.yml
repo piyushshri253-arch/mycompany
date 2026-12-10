@@ -49,4 +49,4 @@ jobs:
           SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: |
-          python -m src.cli run --count 1 --mp4 --auto-approve
+          python -m src.cli run --count 1 --with-mp4 --auto
