@@ -561,6 +561,7 @@ def render_hyperframes_nick_style(reel_data: dict[str, Any], out_mp4: Path, proj
         return None
 
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    out_mp4.unlink(missing_ok=True)
     ren = _run_hf(["render", "--quality", quality, "-o", str(out_mp4)], cwd=proj_dir, timeout=240)
     if ren.returncode == 0 and out_mp4.exists() and out_mp4.stat().st_size > 10_000:
         return out_mp4
