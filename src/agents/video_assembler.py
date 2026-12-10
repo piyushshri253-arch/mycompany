@@ -1065,6 +1065,20 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     from src.agents.creative_director import build_editing_blueprint
     blueprint = build_editing_blueprint(script, seed=reel_id)
 
+    # Auto-use HyperFrames (@nick_saraev blueprint) when available locally and no custom Flow clips are queued
+    import os as _os_env
+    flow_dir = OUTPUT_DIR / "flow_clips"
+    has_flow_clips = flow_dir.exists() and any(p for p in flow_dir.glob("*.mp4") if not p.name.startswith("_") and p.stat().st_size > 50_000)
+    if not has_flow_clips and not _os_env.getenv("RENDER"):
+        try:
+            from src.agents.hyperframes_renderer import is_hyperframes_available, render_hyperframes_nick_style
+            if is_hyperframes_available():
+                hf_out = render_hyperframes_nick_style(reel_data, out_mp4)
+                if hf_out and hf_out.exists():
+                    return hf_out
+        except Exception:
+            pass
+
     theme_names = list(DESIGN_THEMES.keys())
     requested_theme = script.get("visual_theme", "")
     theme_key = requested_theme if requested_theme in DESIGN_THEMES else theme_names[reel_id % len(theme_names)]
