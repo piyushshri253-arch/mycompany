@@ -184,14 +184,16 @@ def publish_reel(video_public_url: str, caption: str) -> dict[str, Any]:
         create_resp.raise_for_status()
         creation_id = create_resp.json()["id"]
 
-        for _ in range(24):
-            status_resp = client.get(
-                f"{base}/{creation_id}",
-                params={"fields": "status_code", "access_token": IG_ACCESS_TOKEN},
-            )
-            status_resp.raise_for_status()
-            if status_resp.json().get("status_code") == "FINISHED":
-                break
+        for _ in range(28):
+            try:
+                status_resp = client.get(
+                    f"{base}/{creation_id}",
+                    params={"fields": "status_code", "access_token": IG_ACCESS_TOKEN},
+                )
+                if status_resp.is_success and status_resp.json().get("status_code") == "FINISHED":
+                    break
+            except httpx.HTTPError:
+                pass
             time.sleep(2.5)
 
         pub_resp = client.post(
