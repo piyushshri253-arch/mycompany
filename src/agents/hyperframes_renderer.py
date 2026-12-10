@@ -57,8 +57,10 @@ def _make_sfx(audio_dir: Path, ffmpeg: str) -> None:
         )
 
 
-async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voice: str = "en-US-AndrewNeural", rate: str = "+12%") -> dict[str, Any]:
+async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voice: str = "en-IN-PrabhatNeural", rate: str = "+4%") -> dict[str, Any]:
     import edge_tts
+    from src.agents.video_assembler import _generate_elevenlabs_tts
+    from src.config import ELEVENLABS_API_KEY
 
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     ffprobe = shutil.which("ffprobe") or "ffprobe"
@@ -71,25 +73,34 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
         bid = f"beat{idx}"
         out_mp3 = audio_dir / f"{bid}.mp3"
         words: list[dict[str, Any]] = []
-        try:
-            comm = edge_tts.Communicate(txt, voice, rate=rate)
-            with out_mp3.open("wb") as f:
-                async for chunk in comm.stream():
-                    if chunk["type"] == "audio":
-                        f.write(chunk["data"])
-                    elif chunk["type"] == "WordBoundary":
-                        st = chunk["offset"] / 10_000_000.0
-                        du = chunk["duration"] / 10_000_000.0
-                        words.append({"text": chunk["text"], "start": round(st, 3), "end": round(st + du, 3)})
-            log_api_call("edge_tts", "hyperframes_vo", model=voice, cost_usd=0.0, status="ok")
-        except Exception:
-            pass
+        dur = 0.0
 
-        dur = 4.0
-        if out_mp3.exists() and out_mp3.stat().st_size > 500:
-            pr = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out_mp3)], capture_output=True, text=True, timeout=10)
-            if pr.returncode == 0 and pr.stdout.strip():
-                dur = max(1.5, float(pr.stdout.strip()))
+        # 1. Prefer ElevenLabs multilingual_v2 (natural human Hinglish creator voice)
+        if ELEVENLABS_API_KEY and txt:
+            dur = _generate_elevenlabs_tts(txt, out_mp3, voice_effect="energetic_creator")
+
+        # 2. Fallback to Indian Neural edge-tts at natural +4% cadence (also gives WordBoundary)
+        if dur <= 0.0:
+            try:
+                comm = edge_tts.Communicate(txt, voice, rate=rate)
+                with out_mp3.open("wb") as f:
+                    async for chunk in comm.stream():
+                        if chunk["type"] == "audio":
+                            f.write(chunk["data"])
+                        elif chunk["type"] == "WordBoundary":
+                            st = chunk["offset"] / 10_000_000.0
+                            du = chunk["duration"] / 10_000_000.0
+                            words.append({"text": chunk["text"], "start": round(st, 3), "end": round(st + du, 3)})
+                log_api_call("edge_tts", "hyperframes_vo", model=voice, cost_usd=0.0, status="ok")
+            except Exception:
+                pass
+
+        if dur <= 0.0:
+            dur = 4.0
+            if out_mp3.exists() and out_mp3.stat().st_size > 500:
+                pr = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out_mp3)], capture_output=True, text=True, timeout=10)
+                if pr.returncode == 0 and pr.stdout.strip():
+                    dur = max(1.5, float(pr.stdout.strip()))
 
         if not words:
             toks = txt.split() or ["Build"]

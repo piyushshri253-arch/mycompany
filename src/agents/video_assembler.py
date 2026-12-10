@@ -155,9 +155,9 @@ def _probe_duration(media_path: Path, default: float = 4.0) -> float:
 
 
 VOICE_EFFECT_PRESETS: dict[str, tuple[str, str]] = {
-    "energetic_creator": ("+14%", "+4Hz"),
-    "deep_authority": ("+6%", "-2Hz"),
-    "fast_explainer": ("+18%", "+5Hz"),
+    "energetic_creator": ("+5%", "+2Hz"),
+    "deep_authority": ("+2%", "-1Hz"),
+    "fast_explainer": ("+7%", "+2Hz"),
 }
 
 
@@ -177,7 +177,7 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
                 json={
                     "text": text.strip(),
                     "model_id": "eleven_multilingual_v2",
-                    "voice_settings": {"stability": 0.42, "similarity_boost": 0.80, "style": 0.45, "use_speaker_boost": True},
+                    "voice_settings": {"stability": 0.35, "similarity_boost": 0.82, "style": 0.55, "use_speaker_boost": True},
                 },
             )
             if resp.is_success and len(resp.content) > 1000:
