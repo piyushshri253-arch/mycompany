@@ -3,15 +3,113 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import html
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 from typing import Any
 
-from src.config import OUTPUT_DIR
+from src.config import ELEVENLABS_API_KEY, OUTPUT_DIR
 from src.cost_logger import log_api_call
+
+_ONES = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+         "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+_TENS = ("", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+
+
+def _num_to_words(n: int) -> str:
+    if n < 0:
+        return "minus " + _num_to_words(-n)
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + ("" if n % 10 == 0 else " " + _ONES[n % 10])
+    if n < 1000:
+        return _ONES[n // 100] + " hundred" + ("" if n % 100 == 0 else " " + _num_to_words(n % 100))
+    if n < 1_000_000:
+        return _num_to_words(n // 1000) + " thousand" + ("" if n % 1000 == 0 else " " + _num_to_words(n % 1000))
+    return str(n)
+
+
+def _normalize_tts_hinglish(text: str) -> str:
+    """Convert raw digits, %, $, and tech acronyms into clean spoken words for natural Hinglish TTS."""
+    t = (text or "").strip()
+    t = re.sub(r"\$(\d[\d,]*)", lambda m: _num_to_words(int(m.group(1).replace(",", ""))) + " dollars", t)
+    t = re.sub(r"(\d+)%", lambda m: _num_to_words(int(m.group(1))) + " percent", t)
+    t = re.sub(r"\b20(\d{2})\b", lambda m: "twenty " + _num_to_words(int(m.group(1))), t)
+    t = re.sub(r"\b(\d+)\.(\d+)\s*s\b", lambda m: f"{_num_to_words(int(m.group(1)))} point {_num_to_words(int(m.group(2)))} seconds", t)
+    t = re.sub(r"\b(\d[\d,]*)\b", lambda m: _num_to_words(int(m.group(1).replace(",", ""))) if len(m.group(1).replace(",", "")) <= 6 else m.group(1), t)
+    for acr, spoken in (
+        (r"\bAPI\b", "A P I"), (r"\bAPIs\b", "A P Is"), (r"\bSQL\b", "S Q L"),
+        (r"\bDB\b", "database"), (r"\bUI\b", "U I"), (r"\bPDF\b", "P D F"),
+        (r"\bSaaS\b", "Sass"), (r"\bSMEs\b", "small businesses"), (r"\bSME\b", "small business"),
+        (r"\bAP\b", "accounts payable"), (r"\bROI\b", "R O I"),
+    ):
+        t = re.sub(acr, spoken, t)
+    return t
+
+
+def _words_from_elevenlabs_alignment(alignment: dict[str, Any]) -> list[dict[str, Any]]:
+    """Group ElevenLabs character-level timestamps into exact word start/end timings."""
+    chars = alignment.get("characters") or []
+    starts = alignment.get("character_start_times_seconds") or []
+    ends = alignment.get("character_end_times_seconds") or []
+    words: list[dict[str, Any]] = []
+    cur_chars: list[str] = []
+    w_start: float | None = None
+    w_end: float = 0.0
+    for ch, st, en in zip(chars, starts, ends):
+        if ch.isspace():
+            if cur_chars and w_start is not None:
+                words.append({"text": "".join(cur_chars), "start": round(w_start, 3), "end": round(w_end, 3)})
+                cur_chars = []
+                w_start = None
+        else:
+            if w_start is None:
+                w_start = float(st)
+            cur_chars.append(ch)
+            w_end = float(en)
+    if cur_chars and w_start is not None:
+        words.append({"text": "".join(cur_chars), "start": round(w_start, 3), "end": round(w_end, 3)})
+    return words
+
+
+def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id: str = "TX3LPaxmHKxFdv7VOQHJ") -> tuple[float, list[dict[str, Any]]]:
+    """Generate ElevenLabs multilingual audio + exact word-level timestamps."""
+    if not ELEVENLABS_API_KEY or not tts_text.strip():
+        return 0.0, []
+    import httpx
+
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps"
+    try:
+        with httpx.Client(timeout=25.0) as client:
+            resp = client.post(
+                url,
+                headers={"xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json"},
+                json={
+                    "text": tts_text.strip(),
+                    "model_id": "eleven_multilingual_v2",
+                    "voice_settings": {"stability": 0.36, "similarity_boost": 0.82, "style": 0.52, "use_speaker_boost": True},
+                },
+            )
+            if resp.is_success:
+                data = resp.json()
+                raw_audio = base64.b64decode(data.get("audio_base64") or "")
+                if len(raw_audio) > 1000:
+                    out_mp3.parent.mkdir(parents=True, exist_ok=True)
+                    out_mp3.write_bytes(raw_audio)
+                    log_api_call("elevenlabs", "tts_with_timestamps", model="eleven_multilingual_v2", cost_usd=0.0, status="ok", details=f"chars={len(tts_text)}")
+                    words = _words_from_elevenlabs_alignment(data.get("alignment") or {})
+                    ffprobe = shutil.which("ffprobe") or "ffprobe"
+                    pr = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out_mp3)], capture_output=True, text=True, timeout=10)
+                    dur = float(pr.stdout.strip()) if (pr.returncode == 0 and pr.stdout.strip()) else (words[-1]["end"] if words else 4.0)
+                    return max(1.2, dur), words
+    except Exception as exc:
+        log_api_call("elevenlabs", "tts_with_timestamps", model="eleven_multilingual_v2", cost_usd=0.0, status="error", details=str(exc))
+    return 0.0, []
 
 HYPERFRAMES_CLI_JS = Path(r"C:\Users\MORENA\.gemini\config\skills\hyperframes\scripts\plugin-cli.mjs")
 
@@ -59,8 +157,6 @@ def _make_sfx(audio_dir: Path, ffmpeg: str) -> None:
 
 async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voice: str = "en-IN-PrabhatNeural", rate: str = "+4%") -> dict[str, Any]:
     import edge_tts
-    from src.agents.video_assembler import _generate_elevenlabs_tts
-    from src.config import ELEVENLABS_API_KEY
 
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     ffprobe = shutil.which("ffprobe") or "ffprobe"
@@ -69,20 +165,21 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
     results: list[dict[str, Any]] = []
     cursor = 0.25
     for idx, sc in enumerate(scenes):
-        txt = (sc.get("spoken") or sc.get("narration") or sc.get("on_screen_text") or "AI Automation").strip()
+        raw_txt = (sc.get("spoken") or sc.get("narration") or sc.get("on_screen_text") or "AI Automation").strip()
+        tts_txt = _normalize_tts_hinglish(raw_txt)
         bid = f"beat{idx}"
         out_mp3 = audio_dir / f"{bid}.mp3"
         words: list[dict[str, Any]] = []
         dur = 0.0
 
-        # 1. Prefer ElevenLabs multilingual_v2 (natural human Hinglish creator voice)
-        if ELEVENLABS_API_KEY and txt:
-            dur = _generate_elevenlabs_tts(txt, out_mp3, voice_effect="energetic_creator")
+        # 1. Prefer ElevenLabs multilingual_v2 WITH EXACT TIMESTAMPS
+        if ELEVENLABS_API_KEY and tts_txt:
+            dur, words = _generate_elevenlabs_with_timestamps(tts_txt, out_mp3)
 
-        # 2. Fallback to Indian Neural edge-tts at natural +4% cadence (also gives WordBoundary)
+        # 2. Fallback to Indian Neural edge-tts at natural +4% cadence
         if dur <= 0.0:
             try:
-                comm = edge_tts.Communicate(txt, voice, rate=rate)
+                comm = edge_tts.Communicate(tts_txt, voice, rate=rate)
                 with out_mp3.open("wb") as f:
                     async for chunk in comm.stream():
                         if chunk["type"] == "audio":
@@ -103,10 +200,14 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
                     dur = max(1.5, float(pr.stdout.strip()))
 
         if not words:
-            toks = txt.split() or ["Build"]
-            step = dur / len(toks)
-            for wi, tk in enumerate(toks):
-                words.append({"text": tk, "start": round(wi * step, 3), "end": round((wi + 1) * step, 3)})
+            toks = tts_txt.split() or ["Build"]
+            weights = [max(2, len(t)) + 1.5 for t in toks]
+            total_w = sum(weights)
+            t_cur = 0.0
+            for tk, wt in zip(toks, weights):
+                w_dur = dur * (wt / total_w)
+                words.append({"text": tk, "start": round(t_cur, 3), "end": round(t_cur + w_dur, 3)})
+                t_cur += w_dur
 
         abs_start = round(cursor, 3)
         abs_end = round(cursor + dur, 3)

@@ -166,7 +166,9 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
     if not ELEVENLABS_API_KEY or not text.strip():
         return 0.0
     import httpx
+    from src.agents.hyperframes_renderer import _normalize_tts_hinglish
 
+    tts_text = _normalize_tts_hinglish(text)
     voice_id = ELEVENLABS_VOICES.get(voice_effect, "TX3LPaxmHKxFdv7VOQHJ")
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
     try:
@@ -175,7 +177,7 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
                 url,
                 headers={"xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"},
                 json={
-                    "text": text.strip(),
+                    "text": tts_text,
                     "model_id": "eleven_multilingual_v2",
                     "voice_settings": {"stability": 0.35, "similarity_boost": 0.82, "style": 0.55, "use_speaker_boost": True},
                 },
