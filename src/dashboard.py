@@ -228,16 +228,56 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if self.path.startswith("/media/"):
-            rel = self.path.removeprefix("/media/").lstrip("/")
+            from urllib.parse import unquote
+            rel = unquote(self.path.split("?", 1)[0]).removeprefix("/media/").lstrip("/")
             target = (OUTPUT_DIR / rel).resolve()
             if OUTPUT_DIR.resolve() in target.parents and target.exists() and target.is_file():
-                data = target.read_bytes()
-                ctype = "video/mp4" if target.suffix.lower() == ".mp4" else "image/png"
+                size = target.stat().st_size
+                ext = target.suffix.lower()
+                ctype = (
+                    "video/mp4" if ext == ".mp4"
+                    else "image/jpeg" if ext in (".jpg", ".jpeg")
+                    else "image/png"
+                )
+                range_hdr = self.headers.get("Range")
+                if range_hdr and range_hdr.startswith("bytes="):
+                    try:
+                        spec = range_hdr.removeprefix("bytes=").split(",")[0].strip()
+                        s_str, e_str = spec.split("-", 1)
+                        start = int(s_str) if s_str else 0
+                        end = int(e_str) if e_str else size - 1
+                        end = min(end, size - 1)
+                        if start <= end and start < size:
+                            length = end - start + 1
+                            self.send_response(206)
+                            self.send_header("Content-Type", ctype)
+                            self.send_header("Accept-Ranges", "bytes")
+                            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                            self.send_header("Content-Length", str(length))
+                            self.end_headers()
+                            with target.open("rb") as fh:
+                                fh.seek(start)
+                                rem = length
+                                while rem > 0:
+                                    chunk = fh.read(min(65536, rem))
+                                    if not chunk:
+                                        break
+                                    self.wfile.write(chunk)
+                                    rem -= len(chunk)
+                            return
+                    except Exception:
+                        pass
                 self.send_response(200)
                 self.send_header("Content-Type", ctype)
-                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(size))
                 self.end_headers()
-                self.wfile.write(data)
+                with target.open("rb") as fh:
+                    while True:
+                        chunk = fh.read(65536)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
                 return
             self._send_json({"error": "Media not found"}, status=404)
             return

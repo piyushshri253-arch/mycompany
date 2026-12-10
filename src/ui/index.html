@@ -915,7 +915,7 @@
               ${pubTag}
             </div>
             <div style="font-size:11px;color:var(--lavender);margin-top:4px;">📅 ${r.created_at || ''} • Score ${r.review.score}/10 ${r.mp4_video ? '• 🎬 MP4 Ready' : ''} ${slides.length > 1 ? `• 🖼️ ${slides.length}-Slide Carousel` : ''}</div>
-            ${mp4Rel ? `<video controls style="width:100%;max-height:320px;border-radius:10px;margin:10px 0;background:#000;" src="/media${mp4Rel}"></video>` : ''}
+            ${(r.public_video_url || mp4Rel) ? `<video controls playsinline preload="metadata" style="width:100%;max-height:320px;border-radius:10px;margin:10px 0;background:#000;" src="${r.public_video_url || ('/media' + mp4Rel)}"></video>` : ''}
             ${slides.length > 1 ? `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0;">${slides.map(s => `<img style="width:100%;border-radius:8px;" src="/media${s}" />`).join('')}</div>` : (imgRel ? `<img style="width:100%;border-radius:10px;margin:10px 0;" src="/media${imgRel}" />` : '')}
             <div class="hook-box"><strong>Hook:</strong> ${r.script.hook}</div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
