@@ -242,13 +242,47 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
     return payload
 
 
-def _build_scene_card_html(idx: int, sc: dict[str, Any], is_dark: bool, is_last: bool) -> str:
-    """Build @nick_saraev style Figma-boxed UI card HTML mapped dynamically to scene content."""
+def _select_scene_ui_component(idx: int, sc: dict[str, Any], is_last: bool, prev_comp: str) -> str:
+    """Intelligent Creative Director: map sentence narration & hints to a distinct realistic UI component."""
+    if is_last:
+        return "cta_card"
+    blob = " ".join(
+        str(sc.get(k) or "") for k in ("spoken", "narration", "on_screen_text", "visual_concept", "layout_type")
+    ).lower()
+
+    if sc.get("code_lines") or any(k in blob for k in ("code", "python", "sql", "script", "terminal", "langgraph", "bug", "patch", "function")):
+        cand = "code_editor"
+    elif any(k in blob for k in ("mobile", "phone", "app screen", "notification", "whatsapp", "alert")):
+        cand = "mobile_ui"
+    elif any(k in blob for k in ("website", "browser", "next.js", "nextjs", "page", "url", "landing", "web app")):
+        cand = "browser_mockup"
+    elif any(k in blob for k in ("ai ", "agent", "llm", "prompt", "claude", "chatgpt", "model", "neural")):
+        cand = "ai_chat"
+    elif sc.get("before_text") or any(k in blob for k in ("before", "manual", "mistake", "vs", "hours", "slow")):
+        cand = "split_compare"
+    elif any(k in blob for k in ("percent", "%", "$", "rupee", "revenue", "growth", "metric", "dashboard", "roi", "save")):
+        cand = "saas_dashboard"
+    else:
+        cand = "process_diagram"
+
+    if cand == prev_comp:
+        rotation = ("saas_dashboard", "ai_chat", "browser_mockup", "code_editor", "process_diagram", "mobile_ui", "split_compare")
+        for alt in rotation:
+            if alt != prev_comp:
+                return alt
+    return cand
+
+
+def _build_scene_card_html(idx: int, sc: dict[str, Any], ui_comp: str, is_dark: bool) -> str:
+    """Automatic UI Design Engine: render realistic HTML/CSS/SVG UI components (100% faceless)."""
+    from src.agents.asset_manager import get_svg_icon
+
     dark_cls = " dark" if is_dark else ""
     badge = html.escape((sc.get("card_badge") or sc.get("stage") or f"STEP {idx + 1}").upper()[:22])
     headline = html.escape((sc.get("on_screen_text") or sc.get("card_title") or "LIVE SYSTEM")[:46])
     metric = html.escape((sc.get("card_metric") or "100% Automated")[:28])
-    layout = (sc.get("layout_type") or "").lower()
+    narration = html.escape((sc.get("spoken") or sc.get("narration") or headline)[:95])
+    icon_svg = get_svg_icon(f"{badge} {headline} {narration}")
 
     handles = (
         '<span class="handle h-tl"></span><span class="handle h-tc"></span><span class="handle h-tr"></span>'
@@ -256,21 +290,15 @@ def _build_scene_card_html(idx: int, sc: dict[str, Any], is_dark: bool, is_last:
         '<span class="handle h-bl"></span><span class="handle h-bc"></span><span class="handle h-br"></span>'
     )
 
-    if idx == 0:
-        inner = f"""
-        <div class="tag-pill">{badge}</div>
-        <div class="hook-headline">{headline}</div>
-        <div class="hook-subline">{metric}</div>
-        <div class="bar-chart">
-          <div id="bar-0-1" class="bar" style="height:32%;"></div>
-          <div id="bar-0-2" class="bar" style="height:48%;"></div>
-          <div id="bar-0-3" class="bar" style="height:66%;"></div>
-          <div id="bar-0-4" class="bar active" style="height:96%;"></div>
-        </div>"""
-    elif layout == "terminal_code" or sc.get("code_lines"):
-        lines = sc.get("code_lines") or ["data = ai.parse(input_bytes)", "validated = Schema(**data)", "db.insert('records', validated)", "STATUS: 200 OK"]
+    if ui_comp == "code_editor":
+        lines = sc.get("code_lines") or [
+            "def auto_patch(pr_diff):",
+            "    issues = scanner.audit(pr_diff)",
+            "    fix = ai_agent.refactor(issues)",
+            "    return git.push_verified(fix)",
+        ]
         lines_html = "".join(
-            f'<div id="tl-{idx}-{li}" class="term-line">$ {html.escape(str(ln)[:54])}</div>'
+            f'<div id="tl-{idx}-{li}" class="term-line"><span class="ln">{li + 1}</span> {html.escape(str(ln)[:50])}</div>'
             for li, ln in enumerate(lines[:4])
         )
         inner = f"""
@@ -278,16 +306,54 @@ def _build_scene_card_html(idx: int, sc: dict[str, Any], is_dark: bool, is_last:
           <span class="mac-dot" style="background:#ef4444;"></span>
           <span class="mac-dot" style="background:#f59e0b;"></span>
           <span class="mac-dot" style="background:#10b981;"></span>
-          <span style="margin-left:10px;font-family:var(--font-mono);font-size:20px;color:#94a3b8;">pipeline.py • {badge}</span>
+          <span style="margin-left:10px;font-family:var(--font-mono);font-size:20px;color:#94a3b8;">agent.py • {badge}</span>
         </div>
-        <div style="font-size:34px;font-weight:900;margin-bottom:18px;">{headline}</div>
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
         <div class="term-box">{lines_html}</div>
         <div class="status-pill"><span class="pulse-dot"></span>{metric}</div>"""
-    elif layout == "before_after" or sc.get("before_text"):
-        b_txt = html.escape((sc.get("before_text") or "Manual Copy-Paste")[:32])
-        a_txt = html.escape((sc.get("after_text") or metric or "Automated Pipeline")[:32])
+
+    elif ui_comp == "browser_mockup":
+        slug = re.sub(r"[^a-z0-9]+", "-", headline.lower()).strip("-")[:24] or "live-build"
         inner = f"""
-        <div style="font-size:36px;font-weight:900;margin-bottom:26px;">{headline}</div>
+        <div class="mac-header">
+          <span class="mac-dot" style="background:#ef4444;"></span>
+          <span class="mac-dot" style="background:#f59e0b;"></span>
+          <span class="mac-dot" style="background:#10b981;"></span>
+          <div class="url-bar">https://app.codewithpiyush.ai/{slug}</div>
+        </div>
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div id="br-hero-{idx}" class="browser-hero">
+          <div style="font-size:22px;font-weight:800;color:#60a5fa;margin-bottom:8px;">LIVE PRODUCTION INTERFACE</div>
+          <div style="font-size:26px;font-weight:700;line-height:1.35;">{narration}</div>
+          <div id="br-btn-{idx}" class="mini-btn">⚡ Execute Workflow</div>
+        </div>"""
+
+    elif ui_comp == "mobile_ui":
+        inner = f"""
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div id="mob-toast-{idx}" class="mob-toast">
+            <span style="color:#10b981;font-weight:900;">● LIVE ALERT</span><br/>
+            <span>{metric}</span>
+          </div>
+          <div class="mob-card">{narration}</div>
+        </div>"""
+
+    elif ui_comp == "ai_chat":
+        inner = f"""
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div id="chat-u-{idx}" class="chat-bubble chat-user">User: Automate {headline.lower()} cleanly</div>
+        <div id="chat-a-{idx}" class="chat-bubble chat-ai">
+          <strong style="color:#60a5fa;">AI Engine:</strong> {narration}
+        </div>
+        <div class="status-pill" style="margin-top:16px;"><span class="pulse-dot"></span>{metric}</div>"""
+
+    elif ui_comp == "split_compare":
+        b_txt = html.escape((sc.get("before_text") or "Manual 2 Hours")[:32])
+        a_txt = html.escape((sc.get("after_text") or metric or "Automated in Seconds")[:32])
+        inner = f"""
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
         <div class="cmp-grid">
           <div id="cmp-b-{idx}" class="cmp-card cmp-bad">
             <div class="cmp-tag">BEFORE</div>
@@ -299,26 +365,40 @@ def _build_scene_card_html(idx: int, sc: dict[str, Any], is_dark: bool, is_last:
           </div>
         </div>
         <div class="status-pill" style="margin-top:24px;">{metric}</div>"""
-    elif is_last or layout == "cta_card":
+
+    elif ui_comp == "cta_card":
         inner = f"""
         <div class="tag-pill" style="background:var(--blue);">{badge}</div>
         <div style="font-size:44px;font-weight:900;line-height:1.12;margin-bottom:28px;">{headline}</div>
-        <div id="cta-pill" class="cta-pill">💬 {metric}</div>
-        <div style="margin-top:26px;font-size:24px;color:#64748b;font-weight:700;">Full architecture &amp; code sent directly</div>"""
-    else:
+        <div id="cta-pill" class="cta-pill">{metric}</div>
+        <div style="margin-top:26px;font-size:24px;color:#64748b;font-weight:700;">Save &amp; comment below for full architecture</div>"""
+
+    elif ui_comp == "saas_dashboard":
         inner = f"""
-        <div style="font-size:36px;font-weight:900;margin-bottom:28px;">{headline}</div>
+        <div class="tag-pill">{badge}</div>
+        <div class="hook-headline">{headline}</div>
+        <div class="hook-subline">{metric}</div>
+        <div class="bar-chart">
+          <div id="bar-{idx}-1" class="bar" style="height:30%;"></div>
+          <div id="bar-{idx}-2" class="bar" style="height:48%;"></div>
+          <div id="bar-{idx}-3" class="bar" style="height:68%;"></div>
+          <div id="bar-{idx}-4" class="bar active" style="height:96%;"></div>
+        </div>"""
+
+    else:  # process_diagram
+        inner = f"""
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
         <div class="node-row">
           <div id="nd-{idx}-1" class="node-chip">1. INPUT</div>
           <svg width="70" height="24"><line id="ln-{idx}-1" x1="0" y1="12" x2="70" y2="12" stroke="#007BFF" stroke-width="4" stroke-dasharray="10 8"/></svg>
-          <div id="nd-{idx}-2" class="node-chip node-active">2. AI ENGINE</div>
+          <div id="nd-{idx}-2" class="node-chip node-active">2. AI AGENT</div>
           <svg width="70" height="24"><line id="ln-{idx}-2" x1="0" y1="12" x2="70" y2="12" stroke="#007BFF" stroke-width="4" stroke-dasharray="10 8"/></svg>
-          <div id="nd-{idx}-3" class="node-chip">3. LIVE DB</div>
+          <div id="nd-{idx}-3" class="node-chip">3. VERIFIED</div>
         </div>
         <div class="check-list">
-          <div id="ck-{idx}-1" class="check-item">✅ Verified Architecture</div>
-          <div id="ck-{idx}-2" class="check-item">✅ Zero Manual Work</div>
-          <div id="ck-{idx}-3" class="check-item">✅ {metric}</div>
+          <div id="ck-{idx}-1" class="check-item">Real-Time Execution</div>
+          <div id="ck-{idx}-2" class="check-item">Zero Manual Steps</div>
+          <div id="ck-{idx}-3" class="check-item">{metric}</div>
         </div>"""
 
     return f"""
@@ -334,10 +414,15 @@ def _build_scene_card_html(idx: int, sc: dict[str, Any], is_dark: bool, is_last:
 
 
 def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_html: Path) -> None:
-    """Generate a self-contained 1080x1920 HyperFrames index.html following PRODUCTION_RULES.md."""
+    """Generate a self-contained 1080x1920 faceless HyperFrames composition with contextual UI, SFX & BGM."""
+    from src.agents.sound_designer import ensure_sound_library, plan_scene_sfx
+
     beats = vo_data["beats"]
     total_dur = vo_data["totalDuration"]
     scenes = script.get("scenes") or []
+    proj_audio_dir = out_html.parent / "assets" / "audio"
+    proj_audio_dir.mkdir(parents=True, exist_ok=True)
+    sfx_catalog = ensure_sound_library()
 
     beat_cards_html: list[str] = []
     audio_tags: list[str] = []
@@ -346,38 +431,85 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
     micro_tweens: list[str] = []
     cap_divs: list[str] = []
     cap_arr: list[str] = []
+    storyboard: list[dict[str, Any]] = []
+
+    # Add ducked ambient background music track if synthesized
+    if "tech_ambient_35s" in sfx_catalog:
+        bgm_src, bgm_dur = sfx_catalog["tech_ambient_35s"]
+        bgm_dest = proj_audio_dir / bgm_src.name
+        if not bgm_dest.exists():
+            shutil.copyfile(bgm_src, bgm_dest)
+        # Tile cleanly so music covers 30s-120s videos without overrun
+        t_bgm = 0.0
+        b_i = 0
+        while t_bgm < total_dur - 0.5:
+            seg_d = min(bgm_dur, total_dur - t_bgm)
+            audio_tags.append(f'<audio id="bgm-{b_i}" class="clip" src="assets/audio/{bgm_src.name}" data-start="{t_bgm:.2f}" data-duration="{seg_d:.2f}"></audio>')
+            t_bgm += bgm_dur
+            b_i += 1
 
     cap_id = 0
+    prev_comp = ""
+    cameras = ("zoom_in", "pan_right", "zoom_out", "pan_left", "whip_up")
     for idx, b in enumerate(beats):
         sc = scenes[idx] if idx < len(scenes) else {}
         start = b["absStart"]
         end = beats[idx + 1]["absStart"] if idx + 1 < len(beats) else total_dur
+        dur = max(1.0, end - start)
         is_dark = (idx % 2 == 1)
         is_last = (idx == len(beats) - 1)
+        ui_comp = _select_scene_ui_component(idx, sc, is_last, prev_comp)
+        prev_comp = ui_comp
+        cam_move = cameras[idx % len(cameras)]
 
-        beat_cards_html.append(_build_scene_card_html(idx, sc, is_dark, is_last))
+        beat_cards_html.append(_build_scene_card_html(idx, sc, ui_comp, is_dark))
         audio_tags.append(f'<audio id="vo-{idx}" class="clip" src="{b["file"]}" data-start="{start:.3f}" data-duration="{b["duration"]:.3f}"></audio>')
-        if idx > 0:
-            sfx = "assets/audio/sfx_whoosh.wav" if idx % 2 == 1 else "assets/audio/sfx_click.wav"
-            sfx_dur = "0.18" if idx % 2 == 1 else "0.045"
-            audio_tags.append(f'<audio id="sfx-{idx}" class="clip" src="{sfx}" data-start="{max(0.0, start - 0.05):.3f}" data-duration="{sfx_dur}"></audio>')
+
+        sfx_events = plan_scene_sfx(ui_comp, start, dur)
+        for s_i, sev in enumerate(sfx_events):
+            sname = sev["sfx"]
+            if sname in sfx_catalog:
+                s_src, s_dur = sfx_catalog[sname]
+                s_dest = proj_audio_dir / s_src.name
+                if not s_dest.exists():
+                    shutil.copyfile(s_src, s_dest)
+                audio_tags.append(
+                    f'<audio id="sfx-{idx}-{s_i}" class="clip" src="assets/audio/{s_src.name}" data-start="{sev["at"]:.3f}" data-duration="{min(s_dur, dur - 0.1):.3f}"></audio>'
+                )
+
+        storyboard.append({
+            "scene_id": idx + 1,
+            "narration": sc.get("spoken") or sc.get("narration") or "",
+            "start": start,
+            "end": end,
+            "ui_component": ui_comp,
+            "camera_movement": cam_move,
+            "sfx_events": sfx_events,
+        })
 
         if idx > 0:
             bg_tweens.append(f'tl.to("#bg-navy", {{ opacity: {1 if is_dark else 0}, duration: 0.25 }}, {start:.2f});')
 
-        beat_tweens.append(f'{{ sel: "#beat-{idx} .beat-inner", start: {start:.2f}, end: {end:.2f}, holdStart: {"true" if idx == 0 else "false"}, holdEnd: {"true" if is_last else "false"} }}')
+        beat_tweens.append(f'{{ sel: "#beat-{idx} .beat-inner", cam: "{cam_move}", start: {start:.2f}, end: {end:.2f}, holdStart: {"true" if idx == 0 else "false"}, holdEnd: {"true" if is_last else "false"} }}')
 
-        layout = (sc.get("layout_type") or "").lower()
-        if idx == 0:
+        if ui_comp == "saas_dashboard":
             for bi in range(1, 5):
-                micro_tweens.append(f'tl.fromTo("#bar-0-{bi}", {{ scaleY: 0.15 }}, {{ scaleY: 1, duration: 0.45, ease: "power2.out" }}, {start + bi * 0.35:.2f});')
-        elif layout == "terminal_code" or sc.get("code_lines"):
+                micro_tweens.append(f'tl.fromTo("#bar-{idx}-{bi}", {{ scaleY: 0.15 }}, {{ scaleY: 1, duration: 0.45, ease: "power2.out" }}, {start + bi * 0.32:.2f});')
+        elif ui_comp == "code_editor":
             for li in range(4):
-                micro_tweens.append(f'tl.fromTo("#tl-{idx}-{li}", {{ opacity: 0, x: -16 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {start + 0.35 + li * 0.75:.2f});')
-        elif layout == "before_after" or sc.get("before_text"):
+                micro_tweens.append(f'tl.fromTo("#tl-{idx}-{li}", {{ opacity: 0, x: -16 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {start + 0.30 + li * 0.65:.2f});')
+        elif ui_comp == "browser_mockup":
+            micro_tweens.append(f'tl.fromTo("#br-hero-{idx}", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {start + 0.25:.2f});')
+            micro_tweens.append(f'tl.to("#br-btn-{idx}", {{ scale: 0.94, duration: 0.12, yoyo: true, repeat: 1 }}, {start + 0.85:.2f});')
+        elif ui_comp == "mobile_ui":
+            micro_tweens.append(f'tl.fromTo("#mob-toast-{idx}", {{ opacity: 0, y: -22 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "back.out(1.6)" }}, {start + 0.50:.2f});')
+        elif ui_comp == "ai_chat":
+            micro_tweens.append(f'tl.fromTo("#chat-u-{idx}", {{ opacity: 0, x: 20 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {start + 0.25:.2f});')
+            micro_tweens.append(f'tl.fromTo("#chat-a-{idx}", {{ opacity: 0, y: 16 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {start + 0.85:.2f});')
+        elif ui_comp == "split_compare":
             micro_tweens.append(f'tl.fromTo("#cmp-b-{idx}", {{ opacity: 0, x: -24 }}, {{ opacity: 1, x: 0, duration: 0.30 }}, {start + 0.25:.2f});')
-            micro_tweens.append(f'tl.fromTo("#cmp-a-{idx}", {{ opacity: 0, x: 24 }}, {{ opacity: 1, x: 0, duration: 0.35, ease: "back.out(1.4)" }}, {start + 0.90:.2f});')
-        elif is_last or layout == "cta_card":
+            micro_tweens.append(f'tl.fromTo("#cmp-a-{idx}", {{ opacity: 0, x: 24 }}, {{ opacity: 1, x: 0, duration: 0.35, ease: "back.out(1.4)" }}, {start + 0.85:.2f});')
+        elif ui_comp == "cta_card":
             micro_tweens.append(f'tl.set("#cursor", {{ opacity: 1, x: 760, y: 950 }}, {start + 0.4:.2f});')
             micro_tweens.append(f'tl.to("#cursor", {{ x: 540, y: 760, duration: 0.65, ease: "power2.inOut" }}, {start + 0.45:.2f});')
             micro_tweens.append(f'tl.to("#cta-pill", {{ scale: 0.94, duration: 0.1 }}, {start + 1.15:.2f});')
@@ -387,9 +519,8 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
             micro_tweens.append(f'tl.to("#ln-{idx}-1", {{ strokeDashoffset: -36, duration: 1.4, ease: "none" }}, {start + 0.4:.2f});')
             micro_tweens.append(f'tl.to("#ln-{idx}-2", {{ strokeDashoffset: -36, duration: 1.4, ease: "none" }}, {start + 0.8:.2f});')
             for ci in range(1, 4):
-                micro_tweens.append(f'tl.fromTo("#ck-{idx}-{ci}", {{ opacity: 0, x: -20 }}, {{ opacity: 1, x: 0, duration: 0.26 }}, {start + 0.5 + ci * 0.65:.2f});')
+                micro_tweens.append(f'tl.fromTo("#ck-{idx}-{ci}", {{ opacity: 0, x: -20 }}, {{ opacity: 1, x: 0, duration: 0.26 }}, {start + 0.45 + ci * 0.55:.2f});')
 
-        # Build 2-3 word kinetic caption chunks with #007BFF blue pill on last word
         words = b.get("words") or []
         for wi in range(0, len(words), 3):
             chunk = words[wi : wi + 3]
@@ -407,6 +538,8 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
             cap_divs.append(f'<div id="cg-{cap_id}" class="cap-group">{" ".join(spans)}</div>')
             cap_arr.append(f'["#cg-{cap_id}", {c_start:.3f}, {c_end:.3f}]')
             cap_id += 1
+
+    (out_html.parent / "storyboard.json").write_text(json.dumps(storyboard, indent=2, ensure_ascii=False), encoding="utf-8")
 
     html_doc = f"""<!doctype html>
 <html lang="en">
@@ -476,6 +609,21 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .node-active {{ background: var(--blue); color: #ffffff; border-color: var(--blue); }}
       .check-list {{ display: flex; flex-direction: column; gap: 14px; font-size: 28px; font-weight: 800; }}
       .cta-pill {{ display: inline-block; background: var(--blue); color: #ffffff; font-size: 42px; font-weight: 900; padding: 18px 34px; border-radius: 16px; }}
+      .ui-title-row {{ display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 900; margin-bottom: 20px; }}
+      .ui-icon {{ display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: rgba(0,123,255,0.14); color: var(--blue); flex-shrink: 0; }}
+      .ui-icon svg {{ width: 28px; height: 28px; }}
+      .ln {{ color: #475569; margin-right: 12px; user-select: none; }}
+      .url-bar {{ margin-left: 12px; flex: 1; background: rgba(148,163,184,0.14); border-radius: 8px; padding: 8px 14px; font-family: var(--font-mono); font-size: 18px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+      .browser-hero {{ background: rgba(15,23,42,0.06); border: 2px solid rgba(148,163,184,0.28); border-radius: 14px; padding: 26px; }}
+      .figma-box.dark .browser-hero {{ background: rgba(255,255,255,0.04); }}
+      .mini-btn {{ display: inline-block; margin-top: 18px; background: var(--blue); color: #ffffff; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 10px; }}
+      .phone-frame {{ margin: 0 auto; width: 380px; background: #0b1220; color: #f8fafc; border: 4px solid #334155; border-radius: 36px; padding: 20px 22px 28px; box-shadow: 0 18px 38px rgba(0,0,0,0.3); }}
+      .phone-notch {{ width: 120px; height: 14px; background: #1e293b; border-radius: 999px; margin: 0 auto 20px; }}
+      .mob-toast {{ background: rgba(16,185,129,0.16); border: 1.5px solid #10b981; border-radius: 14px; padding: 14px 16px; font-size: 20px; margin-bottom: 16px; }}
+      .mob-card {{ background: rgba(255,255,255,0.06); border-radius: 14px; padding: 18px; font-size: 22px; line-height: 1.4; }}
+      .chat-bubble {{ padding: 18px 22px; border-radius: 16px; font-size: 24px; line-height: 1.4; margin-bottom: 14px; }}
+      .chat-user {{ background: rgba(0,123,255,0.16); border: 1.5px solid rgba(0,123,255,0.4); font-weight: 700; }}
+      .chat-ai {{ background: rgba(148,163,184,0.12); border: 1.5px solid rgba(148,163,184,0.28); }}
       #cursor {{ position: absolute; z-index: 30; opacity: 0; pointer-events: none; }}
       #captions-layer {{ position: absolute; left: 90px; right: 90px; top: 1220px; height: 220px; display: flex; align-items: center; justify-content: center; z-index: 25; }}
       .cap-group {{ position: absolute; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; font-size: 52px; font-weight: 900; text-align: center; visibility: hidden; opacity: 0; color: #ffffff; background: rgba(15, 23, 42, 0.90); padding: 12px 26px; border-radius: 18px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25); }}
@@ -511,8 +659,18 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       {chr(10).join(bg_tweens)}
       const beats = [{", ".join(beat_tweens)}];
       beats.forEach((b) => {{
+        const dur = Math.max(1.0, b.end - b.start);
         if (!b.holdStart) {{
-          tl.fromTo(b.sel, {{ opacity: 0, y: 34, scale: 0.96 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.25, ease: "power3.out" }}, b.start);
+          const enterVars = b.cam === "pan_right" ? {{ opacity: 0, x: -46, scale: 0.98 }}
+            : b.cam === "pan_left" ? {{ opacity: 0, x: 46, scale: 0.98 }}
+            : b.cam === "zoom_out" ? {{ opacity: 0, scale: 1.07 }}
+            : {{ opacity: 0, y: 36, scale: 0.94 }};
+          tl.fromTo(b.sel, enterVars, {{ opacity: 1, x: 0, y: 0, scale: 1, duration: 0.28, ease: "power3.out" }}, b.start);
+        }}
+        if (b.cam === "zoom_in") {{
+          tl.to(b.sel, {{ scale: 1.03, duration: dur - 0.3, ease: "none" }}, b.start + 0.2);
+        }} else if (b.cam === "zoom_out") {{
+          tl.to(b.sel, {{ scale: 0.97, duration: dur - 0.3, ease: "none" }}, b.start + 0.2);
         }}
         if (!b.holdEnd) {{
           tl.to(b.sel, {{ opacity: 0, y: -20, duration: 0.16, ease: "power2.in" }}, b.end - 0.16);
