@@ -77,7 +77,7 @@ def _words_from_elevenlabs_alignment(alignment: dict[str, Any]) -> list[dict[str
     return words
 
 
-def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id: str = "TX3LPaxmHKxFdv7VOQHJ") -> tuple[float, list[dict[str, Any]]]:
+def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id: str = "nM1EZ8Mv8CpDqWxj9KSm") -> tuple[float, list[dict[str, Any]]]:
     """Generate ElevenLabs multilingual audio + exact word-level timestamps."""
     if not ELEVENLABS_API_KEY or not tts_text.strip():
         return 0.0, []

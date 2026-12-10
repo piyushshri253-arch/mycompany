@@ -16,9 +16,9 @@ from src.config import ELEVENLABS_API_KEY, FAL_KEY, OUTPUT_DIR
 from src.cost_logger import check_local_capabilities, log_api_call
 
 ELEVENLABS_VOICES = {
-    "energetic_creator": "TX3LPaxmHKxFdv7VOQHJ",  # Liam (natural Social Media Creator, zero AI robot tone)
-    "deep_authority": "CwhRBWXzGAHq8TQ4Fs17",    # Roger (casual, warm human podcast authority)
-    "fast_explainer": "bIHbv24MWmeRgasZH58o",    # Will (relaxed conversational human cadence)
+    "energetic_creator": "nM1EZ8Mv8CpDqWxj9KSm",  # Aarav (Authentic Indian Creator, natural Hinglish + English)
+    "deep_authority": "B1Q50blmHN9QImQwn6Gv",     # Akar (Indian Story Narration authority)
+    "fast_explainer": "jddRvB2lObBnvmuqeazJ",     # Pravin (Warm, Friendly Indian tech cadence)
 }
 
 VOICE_BY_LANG = {
