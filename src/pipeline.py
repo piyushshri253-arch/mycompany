@@ -146,34 +146,44 @@ def run_pipeline(
             )
             from src.agents.guardrail_reviewer import critique_and_revise_script
 
-            research = run_researcher(selected_signals, knowledge, topic_override=topic_override, deep_report=deep_report, avoid_topics=batch_avoid)
-            _t.sleep(1.5)
-            log(f"Phase 2/3 (Deep Research & 5-Video Analyzer): Researching '{research['selected_topic'][:48]}'...")
-            video_analysis = analyze_topic_reference_videos(research["selected_topic"], limit=5)
-            factual_dossier = conduct_deep_factual_research(research["selected_topic"])
-            perf_feedback = get_performance_feedback()
-            log("Phase 4 (Content Strategist): Scoring 5 distinct content angles across 9 criteria...")
-            strategy = select_best_content_angle(research["selected_topic"], factual_dossier, video_analysis, perf_feedback)
-            research["video_analysis"] = video_analysis
-            research["factual_dossier"] = factual_dossier
-            research["strategy"] = strategy
-            research["perf_feedback"] = perf_feedback
+            max_topic_tries = 2 if not topic_override else 1
+            for topic_try in range(max_topic_tries):
+                attempt_signals = signals[i + topic_try :] if (i + topic_try) < len(signals) else signals
+                research = run_researcher(attempt_signals, knowledge, topic_override=topic_override, deep_report=deep_report, avoid_topics=batch_avoid)
+                _t.sleep(1.5)
+                log(f"Phase 2/3 (Deep Research & 5-Video Analyzer): Researching '{research['selected_topic'][:48]}'...")
+                video_analysis = analyze_topic_reference_videos(research["selected_topic"], limit=5)
+                factual_dossier = conduct_deep_factual_research(research["selected_topic"])
+                perf_feedback = get_performance_feedback()
+                log("Phase 4 (Content Strategist): Scoring 5 distinct content angles across 9 criteria...")
+                strategy = select_best_content_angle(research["selected_topic"], factual_dossier, video_analysis, perf_feedback)
+                research["video_analysis"] = video_analysis
+                research["factual_dossier"] = factual_dossier
+                research["strategy"] = strategy
+                research["perf_feedback"] = perf_feedback
 
-            _t.sleep(1.5)
-            log("Agent 2/5 (Competitor Analyst): Picking winning Reel format, angle & language...")
-            analysis = run_competitor_analyst(research, knowledge, language=language)
-            _t.sleep(1.5)
-            log("Agent 3/5 (Hook Writer): Crafting curiosity-driven opening hooks...")
-            hooks = run_hook_writer(research, analysis, knowledge)
-            _t.sleep(1.5)
-            log("Phase 5/8 (Script Writer & Storyboard): Writing 1-3 min Reel script & storyboard...")
-            script = run_script_writer(research, analysis, hooks, knowledge)
-            _t.sleep(1.5)
-            log("Phase 6 (Script Quality Critic): Evaluating & revising (up to 3 cycles)...")
-            script, review, script_versions = critique_and_revise_script(research, script, knowledge, max_cycles=3)
-            if not factual_dossier.get("sufficient_for_reel", True):
-                review["passed"] = False
-                review.setdefault("flags", []).append("Insufficient factual research — flagged for review.")
+                _t.sleep(1.5)
+                log("Agent 2/5 (Competitor Analyst): Picking winning Reel format, angle & language...")
+                analysis = run_competitor_analyst(research, knowledge, language=language)
+                _t.sleep(1.5)
+                log("Agent 3/5 (Hook Writer): Crafting curiosity-driven opening hooks...")
+                hooks = run_hook_writer(research, analysis, knowledge)
+                _t.sleep(1.5)
+                log("Phase 5/8 (Script Writer & Storyboard): Writing 1-3 min Reel script & storyboard...")
+                script = run_script_writer(research, analysis, hooks, knowledge)
+                _t.sleep(1.5)
+                log("Phase 6 (Script Quality Critic): Evaluating & revising (up to 3 cycles)...")
+                script, review, script_versions = critique_and_revise_script(research, script, knowledge, max_cycles=3)
+                if not factual_dossier.get("sufficient_for_reel", True):
+                    review["passed"] = False
+                    review.setdefault("flags", []).append("Insufficient factual research — flagged for review.")
+                if review.get("passed", False) or topic_try == max_topic_tries - 1:
+                    break
+                failed_t = research.get("selected_topic", "")
+                if failed_t:
+                    batch_avoid.append(failed_t)
+                log(f"🔄 Topic '{failed_t[:40]}' failed Critic/Research after 3 cycles — auto-retrying with fresh trending topic...")
+
             record_content_history({
                 "topic": research.get("selected_topic", ""),
                 "hook": script.get("hook", ""),
