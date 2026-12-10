@@ -66,7 +66,7 @@ def ensure_sound_library(ffmpeg: str | None = None) -> dict[str, tuple[Path, flo
             "-f", "lavfi", "-i", "sine=frequency=110:duration=35",
             "-f", "lavfi", "-i", "sine=frequency=165:duration=35",
             "-f", "lavfi", "-i", "sine=frequency=220:duration=35",
-            "-filter_complex", "[0:a][1:a][2:a]amix=inputs=3:duration=shortest,lowpass=f=420,tremolo=f=2.0:d=0.32,afade=t=in:d=1.0,afade=t=out:st=33.5:d=1.5,volume=0.09[out]",
+            "-filter_complex", "[0:a][1:a][2:a]amix=inputs=3:duration=shortest,lowpass=f=380,tremolo=f=2.0:d=0.30,afade=t=in:d=1.0,afade=t=out:st=33.5:d=1.5,volume=0.06[out]",
             "-map", "[out]",
         ]),
     ]

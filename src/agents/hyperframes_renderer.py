@@ -166,6 +166,41 @@ def _make_sfx(audio_dir: Path, ffmpeg: str) -> None:
         )
 
 
+def _align_display_words(raw_txt: str, tts_words: list[dict[str, Any]], total_dur: float) -> list[dict[str, Any]]:
+    """Map TTS spoken timestamps back onto original written words (e.g. 'S Q L' -> 'SQL')."""
+    raw_tokens = [t for t in raw_txt.split() if t.strip()]
+    if not raw_tokens:
+        return tts_words
+    if not tts_words:
+        weights = [max(2, len(t)) + 1.5 for t in raw_tokens]
+        tot = sum(weights)
+        cur = 0.0
+        out: list[dict[str, Any]] = []
+        for tk, wt in zip(raw_tokens, weights):
+            wd = total_dur * (wt / tot)
+            out.append({"text": tk, "start": round(cur, 3), "end": round(cur + wd, 3)})
+            cur += wd
+        return out
+
+    # Expand each raw token via _normalize_tts_hinglish to know how many TTS words it produced
+    mapped: list[dict[str, Any]] = []
+    t_idx = 0
+    for r_tok in raw_tokens:
+        spoken_count = max(1, len(_normalize_tts_hinglish(r_tok).split()))
+        if t_idx >= len(tts_words):
+            prev_end = mapped[-1]["end"] if mapped else 0.0
+            mapped.append({"text": r_tok, "start": prev_end, "end": min(total_dur, prev_end + 0.25)})
+            continue
+        end_idx = min(len(tts_words) - 1, t_idx + spoken_count - 1)
+        mapped.append({
+            "text": r_tok,
+            "start": tts_words[t_idx]["start"],
+            "end": tts_words[end_idx]["end"],
+        })
+        t_idx = end_idx + 1
+    return mapped
+
+
 async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voice: str = "en-IN-PrabhatNeural", rate: str = "+4%") -> dict[str, Any]:
     import edge_tts
 
@@ -180,12 +215,12 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
         tts_txt = _normalize_tts_hinglish(raw_txt)
         bid = f"beat{idx}"
         out_mp3 = audio_dir / f"{bid}.mp3"
-        words: list[dict[str, Any]] = []
+        tts_words: list[dict[str, Any]] = []
         dur = 0.0
 
         # 1. Prefer ElevenLabs multilingual_v2 WITH EXACT TIMESTAMPS
         if ELEVENLABS_API_KEY and tts_txt:
-            dur, words = _generate_elevenlabs_with_timestamps(tts_txt, out_mp3)
+            dur, tts_words = _generate_elevenlabs_with_timestamps(tts_txt, out_mp3)
 
         # 2. Fallback to Indian Neural edge-tts at natural +4% cadence
         if dur <= 0.0:
@@ -198,7 +233,7 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
                         elif chunk["type"] == "WordBoundary":
                             st = chunk["offset"] / 10_000_000.0
                             du = chunk["duration"] / 10_000_000.0
-                            words.append({"text": chunk["text"], "start": round(st, 3), "end": round(st + du, 3)})
+                            tts_words.append({"text": chunk["text"], "start": round(st, 3), "end": round(st + du, 3)})
                 log_api_call("edge_tts", "hyperframes_vo", model=voice, cost_usd=0.0, status="ok")
             except Exception:
                 pass
@@ -210,15 +245,7 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
                 if pr.returncode == 0 and pr.stdout.strip():
                     dur = max(1.5, float(pr.stdout.strip()))
 
-        if not words:
-            toks = tts_txt.split() or ["Build"]
-            weights = [max(2, len(t)) + 1.5 for t in toks]
-            total_w = sum(weights)
-            t_cur = 0.0
-            for tk, wt in zip(toks, weights):
-                w_dur = dur * (wt / total_w)
-                words.append({"text": tk, "start": round(t_cur, 3), "end": round(t_cur + w_dur, 3)})
-                t_cur += w_dur
+        words = _align_display_words(raw_txt, tts_words, dur)
 
         abs_start = round(cursor, 3)
         abs_end = round(cursor + dur, 3)
@@ -250,18 +277,20 @@ def _select_scene_ui_component(idx: int, sc: dict[str, Any], is_last: bool, prev
         str(sc.get(k) or "") for k in ("spoken", "narration", "on_screen_text", "visual_concept", "layout_type")
     ).lower()
 
-    if sc.get("code_lines") or any(k in blob for k in ("code", "python", "sql", "script", "terminal", "langgraph", "bug", "patch", "function")):
+    if sc.get("code_lines"):
         cand = "code_editor"
+    elif sc.get("before_text") or any(k in blob for k in ("before", "manual", "mistake", "vs", "slips", "vulnerable")):
+        cand = "split_compare"
     elif any(k in blob for k in ("mobile", "phone", "app screen", "notification", "whatsapp", "alert")):
         cand = "mobile_ui"
+    elif any(k in blob for k in ("percent", "%", "$", "rupee", "revenue", "growth", "metric", "dashboard", "roi", "save", "drop")):
+        cand = "saas_dashboard"
+    elif any(k in blob for k in ("code", "python", "sql", "script", "terminal", "langgraph", "bug", "patch", "function")):
+        cand = "code_editor"
     elif any(k in blob for k in ("website", "browser", "next.js", "nextjs", "page", "url", "landing", "web app")):
         cand = "browser_mockup"
     elif any(k in blob for k in ("ai ", "agent", "llm", "prompt", "claude", "chatgpt", "model", "neural")):
         cand = "ai_chat"
-    elif sc.get("before_text") or any(k in blob for k in ("before", "manual", "mistake", "vs", "hours", "slow")):
-        cand = "split_compare"
-    elif any(k in blob for k in ("percent", "%", "$", "rupee", "revenue", "growth", "metric", "dashboard", "roi", "save")):
-        cand = "saas_dashboard"
     else:
         cand = "process_diagram"
 
@@ -364,18 +393,16 @@ def _build_scene_card_html(idx: int, sc: dict[str, Any], ui_comp: str, is_dark: 
             <div class="cmp-val">{a_txt}</div>
           </div>
         </div>
-        <div class="status-pill" style="margin-top:24px;">{metric}</div>"""
+        <div class="status-pill" style="margin-top:24px;">{html.escape((sc.get("card_metric") or "Automated Verification")[:28]) if (sc.get("card_metric") or "") != (sc.get("after_text") or "") else "Verified Improvement"}</div>"""
 
     elif ui_comp == "cta_card":
         inner = f"""
-        <div class="tag-pill" style="background:var(--blue);">{badge}</div>
-        <div style="font-size:44px;font-weight:900;line-height:1.12;margin-bottom:28px;">{headline}</div>
+        <div style="font-size:48px;font-weight:900;line-height:1.14;margin-bottom:30px;">{headline}</div>
         <div id="cta-pill" class="cta-pill">{metric}</div>
-        <div style="margin-top:26px;font-size:24px;color:#64748b;font-weight:700;">Save &amp; comment below for full architecture</div>"""
+        <div style="margin-top:28px;font-size:25px;color:#64748b;font-weight:700;">Save this Reel &amp; comment below for full setup</div>"""
 
     elif ui_comp == "saas_dashboard":
         inner = f"""
-        <div class="tag-pill">{badge}</div>
         <div class="hook-headline">{headline}</div>
         <div class="hook-subline">{metric}</div>
         <div class="bar-chart">
@@ -723,5 +750,17 @@ def render_hyperframes_nick_style(reel_data: dict[str, Any], out_mp4: Path, proj
     out_mp4.unlink(missing_ok=True)
     ren = _run_hf(["render", "--quality", quality, "-o", str(out_mp4)], cwd=proj_dir, timeout=240)
     if ren.returncode == 0 and out_mp4.exists() and out_mp4.stat().st_size > 10_000:
+        # Master final audio to social broadcast loudness (-14 LUFS) while keeping video stream untouched
+        ffmpeg = shutil.which("ffmpeg")
+        if ffmpeg:
+            mastered = out_mp4.with_suffix(".master.mp4")
+            m_proc = subprocess.run(
+                [ffmpeg, "-y", "-i", str(out_mp4), "-c:v", "copy",
+                 "-af", "acompressor=threshold=-16dB:ratio=3:attack=5:release=50,loudnorm=I=-14:TP=-1.5:LRA=7",
+                 "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(mastered)],
+                capture_output=True, text=True, timeout=45,
+            )
+            if m_proc.returncode == 0 and mastered.exists() and mastered.stat().st_size > 10_000:
+                mastered.replace(out_mp4)
         return out_mp4
     return None
