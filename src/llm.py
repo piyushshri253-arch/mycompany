@@ -31,12 +31,18 @@ def is_demo_mode() -> bool:
 
 
 def _extract_json(text: str) -> Any:
-    """Extract JSON object or array from model output, stripping markdown fences."""
-    cleaned = text.strip()
+    """Extract JSON object or array from model output, stripping markdown fences or surrounding prose."""
+    cleaned = (text or "").strip()
     fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned)
     if fence_match:
         cleaned = fence_match.group(1).strip()
-    return json.loads(cleaned)
+    try:
+        return json.loads(cleaned)
+    except Exception:
+        obj_match = re.search(r"(\{[\s\S]*\}|\[[\s\S]*\])", cleaned)
+        if obj_match:
+            return json.loads(obj_match.group(1))
+        raise
 
 
 def _call_groq(prompt: str, system_role: str = "") -> str:
@@ -80,8 +86,11 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
                     )
                     last_resp = resp
                     if resp.is_success:
-                        log_api_call("groq", "chat_completions", model=gm, cost_usd=0.0, status="ok")
-                        return (resp.json()["choices"][0]["message"]["content"] or "").strip()
+                        txt = (resp.json()["choices"][0]["message"]["content"] or "").strip()
+                        if txt:
+                            log_api_call("groq", "chat_completions", model=gm, cost_usd=0.0, status="ok")
+                            return txt
+                        continue
                     if resp.status_code == 429:
                         try:
                             ra = min(20.0, float(resp.headers.get("retry-after", "6") or "6"))
@@ -161,9 +170,20 @@ def call_llm(prompt: str, system_role: str = "") -> str:
 
 
 def call_llm_json(prompt: str, system_role: str = "") -> Any:
-    """Call Gemini and parse the response as JSON."""
-    raw = call_llm(
-        prompt=f"{prompt}\n\nReturn ONLY valid JSON without extra commentary.",
-        system_role=system_role,
-    )
-    return _extract_json(raw)
+    """Call LLM and parse the response as JSON, retrying once if output is empty/malformed."""
+    last_err: Exception | None = None
+    for attempt in range(2):
+        suffix = (
+            "Return ONLY valid JSON without extra commentary."
+            if attempt == 0
+            else "CRITICAL: Return ONLY a raw valid JSON object starting with { and ending with }. No markdown, no prose."
+        )
+        raw = call_llm(
+            prompt=f"{prompt}\n\n{suffix}",
+            system_role=system_role,
+        )
+        try:
+            return _extract_json(raw)
+        except Exception as exc:
+            last_err = exc
+    raise last_err if last_err else RuntimeError("call_llm_json returned invalid JSON")
