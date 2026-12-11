@@ -35,20 +35,29 @@ def _num_to_words(n: int) -> str:
 
 
 def _normalize_tts_hinglish(text: str) -> str:
-    """Convert raw digits, %, $, and tech acronyms into clean spoken words for natural Hinglish TTS."""
+    """Convert raw digits, %, $, tech tokens, and Hinglish spellings into clean spoken phonetics."""
     t = (text or "").strip()
+    t = re.sub(r"\b24/7\b", "twenty four seven", t)
+    t = re.sub(r"\b(\d+)x\b", lambda m: _num_to_words(int(m.group(1))) + " X", t, flags=re.IGNORECASE)
+    t = re.sub(r"\b(\d+)k\b", lambda m: _num_to_words(int(m.group(1))) + " thousand", t, flags=re.IGNORECASE)
     t = re.sub(r"\$(\d[\d,]*)", lambda m: _num_to_words(int(m.group(1).replace(",", ""))) + " dollars", t)
     t = re.sub(r"(\d+)%", lambda m: _num_to_words(int(m.group(1))) + " percent", t)
     t = re.sub(r"\b20(\d{2})\b", lambda m: "twenty " + _num_to_words(int(m.group(1))), t)
     t = re.sub(r"\b(\d+)\.(\d+)\s*s\b", lambda m: f"{_num_to_words(int(m.group(1)))} point {_num_to_words(int(m.group(2)))} seconds", t)
     t = re.sub(r"\b(\d[\d,]*)\b", lambda m: _num_to_words(int(m.group(1).replace(",", ""))) if len(m.group(1).replace(",", "")) <= 6 else m.group(1), t)
+    t = re.sub(r"\bNext\.?js\b", "Next J S", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bNode\.?js\b", "Node J S", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bReact\.?js\b", "React J S", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bvs\.?\b", "versus", t, flags=re.IGNORECASE)
     for acr, spoken in (
+        (r"\bAI\b", "A I"), (r"\bML\b", "M L"), (r"\bPR\b", "P R"),
         (r"\bAPI\b", "A P I"), (r"\bAPIs\b", "A P Is"), (r"\bSQL\b", "S Q L"),
         (r"\bDB\b", "database"), (r"\bUI\b", "U I"), (r"\bPDF\b", "P D F"),
         (r"\bSaaS\b", "Sass"), (r"\bSMEs\b", "small businesses"), (r"\bSME\b", "small business"),
-        (r"\bAP\b", "accounts payable"), (r"\bROI\b", "R O I"),
+        (r"\bAP\b", "accounts payable"), (r"\bROI\b", "R O I"), (r"\bCAC\b", "C A C"), (r"\bROAS\b", "R O A S"),
+        (r"\bkyuki\b", "kyunki"), (r"\byeh\b", "ye"), (r"\bvrna\b", "warna"),
     ):
-        t = re.sub(acr, spoken, t)
+        t = re.sub(acr, spoken, t, flags=re.IGNORECASE if acr.startswith(r"\bky") or acr.startswith(r"\byeh") or acr.startswith(r"\bvr") else 0)
     return t
 
 
@@ -92,7 +101,7 @@ def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id:
                 json={
                     "text": tts_text.strip(),
                     "model_id": "eleven_multilingual_v2",
-                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.80, "style": 0.75, "use_speaker_boost": True, "speed": 1.12},
+                    "voice_settings": {"stability": 0.45, "similarity_boost": 0.82, "style": 0.50, "use_speaker_boost": True, "speed": 1.04},
                 },
             )
             if resp.is_success:
