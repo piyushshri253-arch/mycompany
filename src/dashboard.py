@@ -182,20 +182,20 @@ def _handle_tick() -> dict[str, Any]:
             mins_since = _minutes_since_last_ig_post()
             if mins_since is not None:
                 res["minutes_since_last_ig_post"] = round(mins_since, 1)
-            # One-time 10:00 PM IST test trigger for 2026-12-11 (bypasses 4h cooldown)
+            # One-time 11:00 PM IST test trigger for 2026-12-11 (bypasses 4h cooldown)
             if (
                 ist_now.strftime("%Y-%m-%d") == "2026-12-11"
-                and 22 * 60 <= (ist_now.hour * 60 + ist_now.minute) <= 22 * 60 + 15
+                and 23 * 60 <= (ist_now.hour * 60 + ist_now.minute) <= 23 * 60 + 15
                 and plan is not None
-                and not plan.get("test_10pm_2026_12_11")
+                and not plan.get("test_11pm_2026_12_11")
             ):
                 import os as _os_test
                 if _os_test.getenv("RENDER"):
                     ok_gh, msg_gh = _trigger_github_hyperframes_workflow()
                     if ok_gh:
-                        plan["test_10pm_2026_12_11"] = True
+                        plan["test_11pm_2026_12_11"] = True
                         PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
-                        res["triggered_10pm_test"] = True
+                        res["triggered_11pm_test"] = True
             if auth_policy.get("auto_publish_reels", True) and plan and (mins_since is None or mins_since >= 240.0):
                 today = ist_now.strftime("%Y-%m-%d")
                 now_ts = _time.time()

@@ -2,10 +2,10 @@ name: 24x7 Cloud HyperFrames Reels (PC Off Mode)
 
 on:
   schedule:
-    # 01:50 PM IST (08:20 UTC) and 08:00 PM IST (14:30 UTC) daily + 10:00 PM IST Dec 11 test
+    # 01:50 PM IST (08:20 UTC) and 08:00 PM IST (14:30 UTC) daily + 11:00 PM IST Dec 11 test
     - cron: "20 8 * * *"
     - cron: "30 14 * * *"
-    - cron: "30 16 11 12 *"
+    - cron: "30 17 11 12 *"
   workflow_dispatch:
 
 jobs:
