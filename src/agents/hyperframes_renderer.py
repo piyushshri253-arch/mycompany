@@ -302,9 +302,16 @@ def _select_scene_ui_component(idx: int, sc: dict[str, Any], is_last: bool, prev
     return cand
 
 
-def _build_scene_card_html(idx: int, sc: dict[str, Any], ui_comp: str, is_dark: bool) -> str:
+def _build_scene_card_html(
+    idx: int,
+    sc: dict[str, Any],
+    ui_comp: str,
+    is_dark: bool,
+    sem: dict[str, Any] | None = None,
+) -> str:
     """Automatic UI Design Engine: render realistic HTML/CSS/SVG UI components (100% faceless)."""
     from src.agents.asset_manager import get_svg_icon
+    from src.agents.semantic_visual_engine import build_semantic_visual_html
 
     dark_cls = " dark" if is_dark else ""
     badge = html.escape((sc.get("card_badge") or sc.get("stage") or f"STEP {idx + 1}").upper()[:22])
@@ -319,7 +326,10 @@ def _build_scene_card_html(idx: int, sc: dict[str, Any], ui_comp: str, is_dark: 
         '<span class="handle h-bl"></span><span class="handle h-bc"></span><span class="handle h-br"></span>'
     )
 
-    if ui_comp == "code_editor":
+    sem_html = build_semantic_visual_html(idx, sem, sc, icon_svg) if sem else None
+    if sem_html is not None:
+        inner = sem_html
+    elif ui_comp == "code_editor":
         lines = sc.get("code_lines") or [
             "def auto_patch(pr_diff):",
             "    issues = scanner.audit(pr_diff)",
@@ -442,6 +452,11 @@ def _build_scene_card_html(idx: int, sc: dict[str, Any], ui_comp: str, is_dark: 
 
 def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_html: Path) -> None:
     """Generate a self-contained 1080x1920 faceless HyperFrames composition with contextual UI, SFX & BGM."""
+    from src.agents.semantic_visual_engine import (
+        analyze_sentence_semantics,
+        build_semantic_tweens,
+        review_semantic_visuals,
+    )
     from src.agents.sound_designer import ensure_sound_library, plan_scene_sfx
 
     beats = vo_data["beats"]
@@ -485,11 +500,12 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         dur = max(1.0, end - start)
         is_dark = (idx % 2 == 1)
         is_last = (idx == len(beats) - 1)
-        ui_comp = _select_scene_ui_component(idx, sc, is_last, prev_comp)
+        sem = analyze_sentence_semantics(idx, sc, b.get("words") or [], start, end, is_last, prev_comp)
+        ui_comp = sem["ui_component"]
         prev_comp = ui_comp
         cam_move = cameras[idx % len(cameras)]
 
-        beat_cards_html.append(_build_scene_card_html(idx, sc, ui_comp, is_dark))
+        beat_cards_html.append(_build_scene_card_html(idx, sc, ui_comp, is_dark, sem=sem))
         audio_tags.append(f'<audio id="vo-{idx}" class="clip" src="{b["file"]}" data-start="{start:.3f}" data-duration="{b["duration"]:.3f}"></audio>')
 
         sfx_events = plan_scene_sfx(ui_comp, start, dur)
@@ -506,9 +522,13 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
 
         storyboard.append({
             "scene_id": idx + 1,
-            "narration": sc.get("spoken") or sc.get("narration") or "",
+            "narration": sem["narration"],
             "start": start,
             "end": end,
+            "concept_type": sem["concept_type"],
+            "objects": sem["objects"],
+            "actions": sem["actions"],
+            "sync_cues": sem["sync_cues"],
             "ui_component": ui_comp,
             "camera_movement": cam_move,
             "sfx_events": sfx_events,
@@ -519,34 +539,39 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
 
         beat_tweens.append(f'{{ sel: "#beat-{idx} .beat-inner", cam: "{cam_move}", start: {start:.2f}, end: {end:.2f}, holdStart: {"true" if idx == 0 else "false"}, holdEnd: {"true" if is_last else "false"} }}')
 
-        if ui_comp == "saas_dashboard":
+        cues = sem["sync_cues"]
+        t1, t2, t3 = cues["primary_at"], cues["action_at"], cues["outcome_at"]
+        sem_tweens = build_semantic_tweens(idx, sem, start, end)
+        if sem_tweens:
+            micro_tweens.extend(sem_tweens)
+        elif ui_comp == "saas_dashboard":
             for bi in range(1, 5):
-                micro_tweens.append(f'tl.fromTo("#bar-{idx}-{bi}", {{ scaleY: 0.15 }}, {{ scaleY: 1, duration: 0.45, ease: "power2.out" }}, {start + bi * 0.32:.2f});')
+                micro_tweens.append(f'tl.fromTo("#bar-{idx}-{bi}", {{ scaleY: 0.15 }}, {{ scaleY: 1, duration: 0.45, ease: "power2.out" }}, {t1 + (bi - 1) * 0.30:.2f});')
         elif ui_comp == "code_editor":
             for li in range(4):
-                micro_tweens.append(f'tl.fromTo("#tl-{idx}-{li}", {{ opacity: 0, x: -16 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {start + 0.30 + li * 0.65:.2f});')
+                micro_tweens.append(f'tl.fromTo("#tl-{idx}-{li}", {{ opacity: 0, x: -16 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {t1 + li * 0.55:.2f});')
         elif ui_comp == "browser_mockup":
-            micro_tweens.append(f'tl.fromTo("#br-hero-{idx}", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {start + 0.25:.2f});')
-            micro_tweens.append(f'tl.to("#br-btn-{idx}", {{ scale: 0.94, duration: 0.12, yoyo: true, repeat: 1 }}, {start + 0.85:.2f});')
+            micro_tweens.append(f'tl.fromTo("#br-hero-{idx}", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {t1:.2f});')
+            micro_tweens.append(f'tl.to("#br-btn-{idx}", {{ scale: 0.94, duration: 0.12, yoyo: true, repeat: 1 }}, {t2:.2f});')
         elif ui_comp == "mobile_ui":
-            micro_tweens.append(f'tl.fromTo("#mob-toast-{idx}", {{ opacity: 0, y: -22 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "back.out(1.6)" }}, {start + 0.50:.2f});')
+            micro_tweens.append(f'tl.fromTo("#mob-toast-{idx}", {{ opacity: 0, y: -22 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "back.out(1.6)" }}, {t2:.2f});')
         elif ui_comp == "ai_chat":
-            micro_tweens.append(f'tl.fromTo("#chat-u-{idx}", {{ opacity: 0, x: 20 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {start + 0.25:.2f});')
-            micro_tweens.append(f'tl.fromTo("#chat-a-{idx}", {{ opacity: 0, y: 16 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {start + 0.85:.2f});')
+            micro_tweens.append(f'tl.fromTo("#chat-u-{idx}", {{ opacity: 0, x: 20 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {t1:.2f});')
+            micro_tweens.append(f'tl.fromTo("#chat-a-{idx}", {{ opacity: 0, y: 16 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {t2:.2f});')
         elif ui_comp == "split_compare":
-            micro_tweens.append(f'tl.fromTo("#cmp-b-{idx}", {{ opacity: 0, x: -24 }}, {{ opacity: 1, x: 0, duration: 0.30 }}, {start + 0.25:.2f});')
-            micro_tweens.append(f'tl.fromTo("#cmp-a-{idx}", {{ opacity: 0, x: 24 }}, {{ opacity: 1, x: 0, duration: 0.35, ease: "back.out(1.4)" }}, {start + 0.85:.2f});')
+            micro_tweens.append(f'tl.fromTo("#cmp-b-{idx}", {{ opacity: 0, x: -24 }}, {{ opacity: 1, x: 0, duration: 0.30 }}, {t1:.2f});')
+            micro_tweens.append(f'tl.fromTo("#cmp-a-{idx}", {{ opacity: 0, x: 24 }}, {{ opacity: 1, x: 0, duration: 0.35, ease: "back.out(1.4)" }}, {t3:.2f});')
         elif ui_comp == "cta_card":
-            micro_tweens.append(f'tl.set("#cursor", {{ opacity: 1, x: 760, y: 950 }}, {start + 0.4:.2f});')
-            micro_tweens.append(f'tl.to("#cursor", {{ x: 540, y: 760, duration: 0.65, ease: "power2.inOut" }}, {start + 0.45:.2f});')
-            micro_tweens.append(f'tl.to("#cta-pill", {{ scale: 0.94, duration: 0.1 }}, {start + 1.15:.2f});')
-            micro_tweens.append(f'tl.to("#cta-pill", {{ scale: 1.06, duration: 0.25, ease: "back.out(1.8)" }}, {start + 1.25:.2f});')
-            micro_tweens.append(f'tl.to("#cursor", {{ opacity: 0, duration: 0.25 }}, {start + 2.2:.2f});')
+            micro_tweens.append(f'tl.set("#cursor", {{ opacity: 1, x: 760, y: 950 }}, {t1:.2f});')
+            micro_tweens.append(f'tl.to("#cursor", {{ x: 540, y: 760, duration: 0.65, ease: "power2.inOut" }}, {t1 + 0.05:.2f});')
+            micro_tweens.append(f'tl.to("#cta-pill", {{ scale: 0.94, duration: 0.1 }}, {t2:.2f});')
+            micro_tweens.append(f'tl.to("#cta-pill", {{ scale: 1.06, duration: 0.25, ease: "back.out(1.8)" }}, {t2 + 0.10:.2f});')
+            micro_tweens.append(f'tl.to("#cursor", {{ opacity: 0, duration: 0.25 }}, {t3:.2f});')
         else:
-            micro_tweens.append(f'tl.to("#ln-{idx}-1", {{ strokeDashoffset: -36, duration: 1.4, ease: "none" }}, {start + 0.4:.2f});')
-            micro_tweens.append(f'tl.to("#ln-{idx}-2", {{ strokeDashoffset: -36, duration: 1.4, ease: "none" }}, {start + 0.8:.2f});')
+            micro_tweens.append(f'tl.to("#ln-{idx}-1", {{ strokeDashoffset: -36, duration: 1.4, ease: "none" }}, {t1:.2f});')
+            micro_tweens.append(f'tl.to("#ln-{idx}-2", {{ strokeDashoffset: -36, duration: 1.4, ease: "none" }}, {t2:.2f});')
             for ci in range(1, 4):
-                micro_tweens.append(f'tl.fromTo("#ck-{idx}-{ci}", {{ opacity: 0, x: -20 }}, {{ opacity: 1, x: 0, duration: 0.26 }}, {start + 0.45 + ci * 0.55:.2f});')
+                micro_tweens.append(f'tl.fromTo("#ck-{idx}-{ci}", {{ opacity: 0, x: -20 }}, {{ opacity: 1, x: 0, duration: 0.26 }}, {t1 + ci * 0.45:.2f});')
 
         words = b.get("words") or []
         for wi in range(0, len(words), 3):
@@ -567,6 +592,8 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
             cap_id += 1
 
     (out_html.parent / "storyboard.json").write_text(json.dumps(storyboard, indent=2, ensure_ascii=False), encoding="utf-8")
+    visual_audit = review_semantic_visuals(storyboard, beats)
+    (out_html.parent / "visual_audit.json").write_text(json.dumps(visual_audit, indent=2, ensure_ascii=False), encoding="utf-8")
 
     html_doc = f"""<!doctype html>
 <html lang="en">
@@ -651,6 +678,13 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .chat-bubble {{ padding: 18px 22px; border-radius: 16px; font-size: 24px; line-height: 1.4; margin-bottom: 14px; }}
       .chat-user {{ background: rgba(0,123,255,0.16); border: 1.5px solid rgba(0,123,255,0.4); font-weight: 700; }}
       .chat-ai {{ background: rgba(148,163,184,0.12); border: 1.5px solid rgba(148,163,184,0.28); }}
+      .sem-stage {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 8px; }}
+      .sem-node {{ flex: 1; background: rgba(15,23,42,0.05); border: 2.5px solid rgba(0,123,255,0.45); border-radius: 16px; padding: 20px 14px; text-align: center; }}
+      .figma-box.dark .sem-node {{ background: rgba(255,255,255,0.05); }}
+      .sem-tag {{ font-size: 15px; font-weight: 900; letter-spacing: 0.08em; color: var(--blue); margin-bottom: 6px; }}
+      .sem-title {{ font-size: 26px; font-weight: 900; line-height: 1.15; margin-bottom: 6px; }}
+      .sem-sub {{ font-size: 17px; font-weight: 700; color: #64748b; }}
+      .sem-bridge {{ flex-shrink: 0; display: flex; align-items: center; justify-content: center; }}
       #cursor {{ position: absolute; z-index: 30; opacity: 0; pointer-events: none; }}
       #captions-layer {{ position: absolute; left: 90px; right: 90px; top: 1220px; height: 220px; display: flex; align-items: center; justify-content: center; z-index: 25; }}
       .cap-group {{ position: absolute; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; font-size: 52px; font-weight: 900; text-align: center; visibility: hidden; opacity: 0; color: #ffffff; background: rgba(15, 23, 42, 0.90); padding: 12px 26px; border-radius: 18px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25); }}
