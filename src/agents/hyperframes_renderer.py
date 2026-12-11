@@ -389,8 +389,8 @@ def _build_scene_card_html(
         <div class="status-pill" style="margin-top:16px;"><span class="pulse-dot"></span>{metric}</div>"""
 
     elif ui_comp == "split_compare":
-        b_txt = html.escape((sc.get("before_text") or "Manual 2 Hours")[:32])
-        a_txt = html.escape((sc.get("after_text") or metric or "Automated in Seconds")[:32])
+        b_txt = html.escape((sc.get("before_text") or "Conventional Approach")[:32])
+        a_txt = html.escape((sc.get("after_text") or metric or "Precision Mechanism")[:32])
         inner = f"""
         <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
         <div class="cmp-grid">
@@ -403,13 +403,14 @@ def _build_scene_card_html(
             <div class="cmp-val">{a_txt}</div>
           </div>
         </div>
-        <div class="status-pill" style="margin-top:24px;">{html.escape((sc.get("card_metric") or "Automated Verification")[:28]) if (sc.get("card_metric") or "") != (sc.get("after_text") or "") else "Verified Improvement"}</div>"""
+        <div class="status-pill" style="margin-top:24px;">{html.escape((sc.get("card_metric") or "Verified Result")[:28]) if (sc.get("card_metric") or "") != (sc.get("after_text") or "") else "Verified Improvement"}</div>"""
 
     elif ui_comp == "cta_card":
+        cta_sub = html.escape((sc.get("cta_subtext") or "Save this Reel & follow for more breakdowns")[:54])
         inner = f"""
         <div style="font-size:48px;font-weight:900;line-height:1.14;margin-bottom:30px;">{headline}</div>
         <div id="cta-pill" class="cta-pill">{metric}</div>
-        <div style="margin-top:28px;font-size:25px;color:#64748b;font-weight:700;">Save this Reel &amp; comment below for full setup</div>"""
+        <div style="margin-top:28px;font-size:25px;color:#64748b;font-weight:700;">{cta_sub}</div>"""
 
     elif ui_comp == "saas_dashboard":
         inner = f"""
@@ -506,7 +507,10 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         cam_move = cameras[idx % len(cameras)]
 
         beat_cards_html.append(_build_scene_card_html(idx, sc, ui_comp, is_dark, sem=sem))
-        audio_tags.append(f'<audio id="vo-{idx}" class="clip" src="{b["file"]}" data-start="{start:.3f}" data-duration="{b["duration"]:.3f}"></audio>')
+        if not vo_data.get("singleAudioFile") or idx == 0:
+            vo_start = 0.0 if vo_data.get("singleAudioFile") else start
+            vo_dur = (total_dur - 0.1) if vo_data.get("singleAudioFile") else b["duration"]
+            audio_tags.append(f'<audio id="vo-{idx}" class="clip" src="{b["file"]}" data-start="{vo_start:.3f}" data-duration="{vo_dur:.3f}"></audio>')
 
         sfx_events = plan_scene_sfx(ui_comp, start, dur)
         for s_i, sev in enumerate(sfx_events):
@@ -601,6 +605,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
     <style>
       :root {{
         --cream: #f8f7f3;
@@ -685,6 +690,23 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .sem-title {{ font-size: 26px; font-weight: 900; line-height: 1.15; margin-bottom: 6px; }}
       .sem-sub {{ font-size: 17px; font-weight: 700; color: #64748b; }}
       .sem-bridge {{ flex-shrink: 0; display: flex; align-items: center; justify-content: center; }}
+      .three-wrap {{ position: relative; width: 100%; height: 360px; border-radius: 16px; overflow: hidden; background: linear-gradient(135deg, #0b1628 0%, #102a4c 100%); border: 2px solid rgba(0,123,255,0.45); }}
+      .three-canvas {{ width: 100%; height: 100%; display: block; }}
+      .three-hud {{ position: absolute; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; pointer-events: none; }}
+      .three-badge {{ background: rgba(15,23,42,0.82); color: #93c5fd; border: 1px solid rgba(0,123,255,0.45); font-family: var(--font-mono); font-size: 16px; font-weight: 800; padding: 6px 12px; border-radius: 8px; }}
+      .sim-stage {{ display: grid; grid-template-columns: 1fr 110px 1fr; gap: 16px; align-items: center; margin: 14px 0 6px; }}
+      .sim-panel {{ background: rgba(15,23,42,0.06); border: 2px solid rgba(0,123,255,0.35); border-radius: 14px; padding: 14px; text-align: center; }}
+      .figma-box.dark .sim-panel {{ background: rgba(255,255,255,0.04); }}
+      .sim-grid {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }}
+      .sim-cell {{ height: 38px; border-radius: 6px; background: rgba(148,163,184,0.22); border: 1px solid rgba(148,163,184,0.35); }}
+      .sim-meter-col {{ display: flex; flex-direction: column; align-items: center; gap: 8px; }}
+      .sim-meter-track {{ width: 32px; height: 185px; border-radius: 12px; background: rgba(148,163,184,0.18); border: 2px solid #007bff; position: relative; overflow: hidden; display: flex; align-items: flex-end; }}
+      .sim-meter-fill {{ width: 100%; height: 12%; background: linear-gradient(to top, #007bff, #10b981); border-radius: 8px; }}
+      .sim-thresh {{ font-size: 13px; font-weight: 900; color: #10b981; letter-spacing: 0.06em; }}
+      .sim-preview {{ position: relative; height: 176px; margin-top: 10px; border-radius: 10px; background: linear-gradient(180deg, #091326 0%, #1e3a5f 78%, #0f172a 100%); overflow: hidden; }}
+      .sim-star {{ position: absolute; color: #ffffff; font-size: 20px; text-shadow: 0 0 10px #60a5fa; }}
+      .sim-star.s1 {{ top: 24px; left: 32px; }} .sim-star.s2 {{ top: 54px; right: 42px; font-size: 16px; }} .sim-star.s3 {{ top: 34px; left: 55%; font-size: 24px; }}
+      .sim-horizon {{ position: absolute; bottom: 0; left: 0; right: 0; height: 34px; background: #0b1220; border-top: 2px solid #38bdf8; }}
       #cursor {{ position: absolute; z-index: 30; opacity: 0; pointer-events: none; }}
       #captions-layer {{ position: absolute; left: 90px; right: 90px; top: 1220px; height: 220px; display: flex; align-items: center; justify-content: center; z-index: 25; }}
       .cap-group {{ position: absolute; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; font-size: 52px; font-weight: 900; text-align: center; visibility: hidden; opacity: 0; color: #ffffff; background: rgba(15, 23, 42, 0.90); padding: 12px 26px; border-radius: 18px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25); }}
@@ -746,6 +768,57 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         tl.set(sel, {{ opacity: 0, visibility: "hidden" }}, e);
       }});
       window.__timelines["main"] = tl;
+      const _threePool = {{}};
+      window.__render3D = function(idx, p) {{
+        const cv = document.getElementById("three-cv-" + idx);
+        if (!cv) return;
+        const degEl = document.getElementById("three-deg-" + idx);
+        if (degEl) degEl.textContent = Math.round(p * 360) + "°";
+        if (window.THREE) {{
+          try {{
+            if (!_threePool[idx]) {{
+              const r = new THREE.WebGLRenderer({{ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }});
+              r.setSize(cv.width, cv.height, false);
+              const sc = new THREE.Scene();
+              const cam = new THREE.PerspectiveCamera(45, cv.width / cv.height, 0.1, 100);
+              cam.position.z = 4.2;
+              const grp = new THREE.Group();
+              const kind = cv.dataset.kind || "cube";
+              const matWire = new THREE.MeshBasicMaterial({{ color: 0x38bdf8, wireframe: true }});
+              const matSolid = new THREE.MeshNormalMaterial();
+              if (kind === "atom") {{
+                grp.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 1), matSolid));
+                for (let k = 0; k < 2; k++) {{
+                  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.05, 12, 48), matWire);
+                  ring.rotation.x = k === 0 ? 1.1 : -0.9;
+                  ring.rotation.y = k === 0 ? 0.4 : -0.5;
+                  grp.add(ring);
+                }}
+              }} else {{
+                grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 1.45), matSolid));
+                grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.85, 1.85), matWire));
+              }}
+              sc.add(grp);
+              _threePool[idx] = {{ r, sc, cam, grp }};
+            }}
+            const st = _threePool[idx];
+            st.grp.rotation.y = p * Math.PI * 2;
+            st.grp.rotation.x = Math.sin(p * Math.PI * 2) * 0.45;
+            st.r.render(st.sc, st.cam);
+            return;
+          }} catch (e) {{}}
+        }}
+        const ctx = cv.getContext("2d");
+        if (!ctx) return;
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        const cx = cv.width / 2, cy = cv.height / 2, ang = p * Math.PI * 2;
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(cx, cy, 130, 52, ang * 0.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, cy, 130, 52, -ang * 0.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#007bff"; ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#10b981"; ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * 115, cy + Math.sin(ang) * 45, 12, 0, Math.PI * 2); ctx.fill();
+      }};
+      if (window.__render3D) {{ document.querySelectorAll(".three-canvas").forEach((el) => {{ const i = el.id.replace("three-cv-", ""); window.__render3D(Number(i), 0.12); }}); }}
       tl.seek(0);
     </script>
   </body>
@@ -772,7 +845,16 @@ def render_hyperframes_nick_style(reel_data: dict[str, Any], out_mp4: Path, proj
     if not hf_json.exists():
         hf_json.write_text(json.dumps({"paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"}, "media": {"autoProxy": True}, "authoringSkill": "hyperframes"}, indent=2), encoding="utf-8")
 
-    vo_data = asyncio.run(_synth_beats_audio(scenes, audio_dir))
+    nar_path = reel_data.get("narration_path") or script.get("narration_path")
+    if nar_path and Path(str(nar_path)).exists():
+        from src.agents.audio_aligner import align_raw_audio_to_scenes
+
+        vo_data, scenes = align_raw_audio_to_scenes(str(nar_path), scenes, audio_dir)
+        script = {**script, "scenes": scenes}
+    else:
+        vo_data = asyncio.run(_synth_beats_audio(scenes, audio_dir))
+
+    (proj_dir / "script_snapshot.json").write_text(json.dumps(script, indent=2, ensure_ascii=False), encoding="utf-8")
     build_hyperframes_html(script, vo_data, proj_dir / "index.html")
 
     chk = _run_hf(["check", "--json"], cwd=proj_dir, timeout=90)
@@ -784,7 +866,6 @@ def render_hyperframes_nick_style(reel_data: dict[str, Any], out_mp4: Path, proj
     out_mp4.unlink(missing_ok=True)
     ren = _run_hf(["render", "--quality", quality, "-o", str(out_mp4)], cwd=proj_dir, timeout=240)
     if ren.returncode == 0 and out_mp4.exists() and out_mp4.stat().st_size > 10_000:
-        # Master final audio to social broadcast loudness (-14 LUFS) while keeping video stream untouched
         ffmpeg = shutil.which("ffmpeg")
         if ffmpeg:
             mastered = out_mp4.with_suffix(".master.mp4")
@@ -798,3 +879,36 @@ def render_hyperframes_nick_style(reel_data: dict[str, Any], out_mp4: Path, proj
                 mastered.replace(out_mp4)
         return out_mp4
     return None
+
+
+def regenerate_scene_in_project(
+    proj_dir: Path,
+    scene_index: int,
+    out_mp4: Path,
+    visual_mode: str | None = None,
+    on_screen_text: str | None = None,
+    quality: str = "draft",
+) -> Path | None:
+    """Regenerate a single scene's visual component/text in-place without re-synthesizing other scenes."""
+    snap_file = proj_dir / "script_snapshot.json"
+    vo_file = proj_dir / "assets" / "audio" / "vo_timings.json"
+    if not snap_file.exists() or not vo_file.exists():
+        return None
+    script = json.loads(snap_file.read_text(encoding="utf-8"))
+    vo_data = json.loads(vo_file.read_text(encoding="utf-8"))
+    scenes = script.get("scenes") or []
+    if not (0 <= scene_index < len(scenes)):
+        return None
+    if visual_mode:
+        scenes[scene_index]["visual_mode"] = visual_mode
+    if on_screen_text:
+        scenes[scene_index]["on_screen_text"] = on_screen_text
+    snap_file.write_text(json.dumps(script, indent=2, ensure_ascii=False), encoding="utf-8")
+    build_hyperframes_html(script, vo_data, proj_dir / "index.html")
+    chk = _run_hf(["check", "--json"], cwd=proj_dir, timeout=90)
+    if chk.returncode != 0:
+        return None
+    out_mp4 = out_mp4.resolve()
+    out_mp4.unlink(missing_ok=True)
+    ren = _run_hf(["render", "--quality", quality, "-o", str(out_mp4)], cwd=proj_dir, timeout=240)
+    return out_mp4 if (ren.returncode == 0 and out_mp4.exists()) else None

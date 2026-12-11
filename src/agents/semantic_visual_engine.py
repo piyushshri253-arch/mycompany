@@ -11,6 +11,16 @@ def _clean_word(token: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", (token or "").lower())
 
 
+def _has_word(text: str, *keywords: str) -> bool:
+    """Match whole words/phrases using boundaries so 'reacting' never false-matches 'react'."""
+    low = (text or "").lower()
+    for kw in keywords:
+        pat = r"\b" + re.escape(kw.lower()) + r"\b"
+        if re.search(pat, low):
+            return True
+    return False
+
+
 def _find_cue_time(
     words: list[dict[str, Any]],
     keywords: tuple[str, ...],
@@ -24,34 +34,35 @@ def _find_cue_time(
         if not cw:
             continue
         for kw in keywords:
-            if kw in cw or cw == kw:
+            if cw == kw or (len(kw) >= 4 and cw.startswith(kw)):
                 t = float(w.get("absStart", fallback_t))
                 return round(max(abs_start + 0.08, min(abs_end - 0.25, t)), 3)
     return round(max(abs_start + 0.08, min(abs_end - 0.25, fallback_t)), 3)
 
 
 def _extract_entities_and_actions(text: str) -> tuple[list[str], list[str], str]:
-    """Extract key objects, actions, and concept type directly from an approved narration sentence."""
-    low = (text or "").lower()
+    """Extract key objects, actions, and concept type using word-boundary matching."""
     entity_map = (
-        (("database", "postgres", "sql", "storage", "db", "warehouse"), "Database"),
-        (("application", "app", "client", "user", "browser"), "Application"),
-        (("frontend", "react", "next.js", "nextjs", "ui"), "Frontend"),
-        (("api", "endpoint", "gateway", "webhook", "rest", "graphql"), "API"),
+        (("database", "postgres", "sql", "warehouse", "db"), "Database"),
+        (("application", "applications", "app", "client", "user", "users"), "Application"),
+        (("frontend", "react", "next.js", "nextjs", "browser"), "Frontend"),
+        (("api", "apis", "endpoint", "gateway", "webhook", "rest", "graphql"), "API"),
         (("backend", "server", "microservice", "node", "python"), "Backend"),
         (("historical data", "dataset", "records", "training data", "data"), "Historical Data"),
         (("machine learning", "ml", "ai model", "neural", "model", "ai agent", "agent"), "ML / AI Model"),
-        (("pattern", "patterns", "anomaly", "signal"), "Patterns"),
-        (("prediction", "insight", "output", "result", "decision"), "Prediction"),
-        (("pull request", "pr ", "diff", "code", "script", "patch"), "Code / PR"),
+        (("pattern", "patterns", "anomaly", "signal", "signals"), "Patterns"),
+        (("prediction", "insight", "output", "result"), "Prediction"),
+        (("camera", "sensor", "lens", "shutter", "photons", "light", "eye"), "Sensor / Optics"),
+        (("magnet", "magnetic", "proton", "protons", "atom", "atoms", "mri", "radio"), "Physics / Particle"),
+        (("blood", "iron", "hemoglobin", "cell", "cells", "body", "brain"), "Anatomy / Biology"),
+        (("pull request", "pr", "diff", "code", "script", "patch"), "Code / PR"),
         (("dashboard", "analytics", "metrics", "chart"), "Dashboard"),
         (("alert", "notification", "mobile", "phone"), "Mobile Alert"),
         (("cache", "redis", "memory"), "Cache"),
-        (("queue", "worker", "pipeline", "workflow"), "Pipeline"),
     )
     objects: list[str] = []
     for kws, label in entity_map:
-        if any(k in low for k in kws) and label not in objects:
+        if _has_word(text, *kws) and label not in objects:
             objects.append(label)
 
     action_map = (
@@ -62,27 +73,28 @@ def _extract_entities_and_actions(text: str) -> tuple[list[str], list[str], str]
         (("return", "returns", "respond", "responds", "response"), "returns"),
         (("identify", "identifies", "detect", "detects", "learn", "learns", "predict"), "identifies"),
         (("process", "processes", "transform", "transforms", "analyze", "analyzes"), "processes"),
+        (("capture", "captures", "absorb", "absorbs", "collect", "collects", "accumulate"), "captures"),
+        (("align", "aligns", "spin", "spins", "emit", "emits", "pulse", "pulses"), "resonates"),
         (("patch", "patches", "fix", "fixes", "secure", "secures"), "patches"),
-        (("update", "updates", "sync", "syncs"), "updates"),
         (("compare", "vs", "before", "after", "replace"), "compares"),
     )
     actions: list[str] = []
     for kws, verb in action_map:
-        if any(k in low for k in kws) and verb not in actions:
+        if _has_word(text, *kws) and verb not in actions:
             actions.append(verb)
 
-    if any(k in low for k in ("before", "after", "vs", "instead of", "difference", "slips", "manual")):
+    if _has_word(text, "before", "after", "vs", "instead", "difference", "slips", "manual"):
         ctype = "comparison"
-    elif any(k in low for k in ("because", "so that", "therefore", "leads to", "drop", "save hours")):
+    elif _has_word(text, "because", "therefore", "drop", "save"):
         ctype = "cause_effect"
-    elif any(k in low for k in ("communicates", "through an api", "between", "exchange", "request", "response")):
+    elif _has_word(text, "communicates", "exchange", "request", "response"):
         ctype = "object_interaction"
-    elif any(k in low for k in ("process", "pipeline", "step", "workflow", "identify", "transform")):
+    elif _has_word(text, "process", "pipeline", "step", "workflow", "identify", "transform", "capture"):
         ctype = "process"
     else:
         ctype = "object_explanation"
 
-    return objects or ["System", "Output"], actions or ["processes"], ctype
+    return objects or ["Mechanism", "Result"], actions or ["processes"], ctype
 
 
 def analyze_sentence_semantics(
@@ -96,53 +108,58 @@ def analyze_sentence_semantics(
 ) -> dict[str, Any]:
     """Build a sentence-level semantic visual plan bound to actual voiceover timestamps."""
     narration = (sc.get("spoken") or sc.get("narration") or sc.get("on_screen_text") or "").strip()
-    low = narration.lower()
     blob = " ".join(
         str(sc.get(k) or "") for k in ("spoken", "narration", "on_screen_text", "visual_concept", "layout_type")
-    ).lower()
+    )
     dur = max(1.2, abs_end - abs_start)
     objects, actions, ctype = _extract_entities_and_actions(narration)
+    forced = (sc.get("visual_mode") or "").strip()
 
-    if is_last:
+    if forced:
+        ui_comp = forced
+    elif is_last:
         ui_comp = "cta_card"
     elif sc.get("code_lines"):
         ui_comp = "code_editor"
-    elif any(k in low for k in ("database", "postgres", "sql", "warehouse")) and any(
-        k in low for k in ("store", "stores", "retrieve", "retrieves", "query", "application", "read", "save")
+    elif _has_word(narration, "database", "postgres", "sql", "warehouse") and _has_word(
+        narration, "store", "stores", "retrieve", "retrieves", "query", "application", "applications", "read", "save"
     ):
         ui_comp = "database_flow"
     elif (
-        any(k in low for k in ("frontend", "client", "browser"))
-        and any(k in low for k in ("backend", "server", "api"))
-    ) or ("api" in low and any(k in low for k in ("communicat", "request", "response", "connect"))):
+        _has_word(narration, "frontend", "client", "browser")
+        and _has_word(narration, "backend", "server", "api")
+    ) or (_has_word(narration, "api") and _has_word(narration, "communicates", "request", "response", "connect")):
         ui_comp = "api_exchange"
-    elif any(k in low for k in ("machine learning", "ml ", "historical data", "training data", "patterns", "prediction")):
+    elif _has_word(narration, "machine learning", "ml", "historical data", "training data", "patterns", "prediction"):
         ui_comp = "ml_pipeline"
-    elif sc.get("before_text") or any(k in blob for k in ("before", "manual", "mistake", "vs", "slips", "vulnerable")):
+    elif _has_word(narration, "3d", "orbit", "sphere", "cube", "magnetic", "magnet", "proton", "protons", "atom", "atoms", "neural", "mesh"):
+        ui_comp = "threejs_3d"
+    elif _has_word(narration, "camera", "sensor", "shutter", "photon", "photons", "light", "exposure", "signal", "signals", "pulse", "pulses", "eye"):
+        ui_comp = "mechanism_sim"
+    elif sc.get("before_text") or _has_word(blob, "before", "manual", "mistake", "vs", "slips", "vulnerable"):
         ui_comp = "split_compare"
-    elif any(k in blob for k in ("mobile", "phone", "app screen", "notification", "whatsapp", "alert")):
+    elif _has_word(blob, "mobile", "phone", "notification", "whatsapp", "alert"):
         ui_comp = "mobile_ui"
-    elif any(k in blob for k in ("percent", "%", "$", "rupee", "revenue", "growth", "metric", "dashboard", "roi", "save", "drop")):
+    elif _has_word(blob, "percent", "revenue", "growth", "metric", "dashboard", "roi", "drop") or "%" in blob or "$" in blob:
         ui_comp = "saas_dashboard"
-    elif any(k in blob for k in ("code", "python", "sql", "script", "terminal", "langgraph", "bug", "patch", "function")):
+    elif _has_word(blob, "code", "python", "sql", "script", "terminal", "langgraph", "bug", "patch", "function"):
         ui_comp = "code_editor"
-    elif any(k in blob for k in ("website", "browser", "next.js", "nextjs", "page", "url", "landing", "web app")):
+    elif _has_word(blob, "website", "browser", "next.js", "nextjs", "page", "url", "landing"):
         ui_comp = "browser_mockup"
-    elif any(k in blob for k in ("ai ", "agent", "llm", "prompt", "claude", "chatgpt", "model", "neural")):
+    elif _has_word(blob, "ai", "agent", "llm", "prompt", "claude", "chatgpt"):
         ui_comp = "ai_chat"
     else:
         ui_comp = "system_flow"
 
-    if not is_last and ui_comp == prev_comp and ui_comp not in ("database_flow", "api_exchange", "ml_pipeline", "code_editor"):
-        for alt in ("system_flow", "saas_dashboard", "ai_chat", "browser_mockup", "mobile_ui", "split_compare"):
+    if not forced and not is_last and ui_comp == prev_comp and ui_comp not in ("database_flow", "api_exchange", "ml_pipeline", "threejs_3d", "mechanism_sim", "code_editor"):
+        for alt in ("threejs_3d", "mechanism_sim", "system_flow", "saas_dashboard", "ai_chat", "browser_mockup", "mobile_ui", "split_compare"):
             if alt != prev_comp:
                 ui_comp = alt
                 break
 
-    # Compute exact voiceover-synchronized cue timestamps for object appearances & interactions
-    t1 = _find_cue_time(words, ("database", "frontend", "historical", "data", "before", "every", "user", "client"), abs_start + 0.22, abs_start, abs_end)
-    t2 = _find_cue_time(words, ("store", "stores", "api", "model", "identify", "through", "process", "patch", "agent", "after"), abs_start + dur * 0.36, abs_start, abs_end)
-    t3 = _find_cue_time(words, ("retrieve", "retrieves", "backend", "server", "response", "return", "pattern", "patterns", "prediction", "alert", "result"), abs_start + dur * 0.64, abs_start, abs_end)
+    t1 = _find_cue_time(words, ("database", "frontend", "historical", "data", "camera", "eye", "magnet", "proton", "before", "every", "user", "client"), abs_start + 0.22, abs_start, abs_end)
+    t2 = _find_cue_time(words, ("store", "stores", "api", "model", "identify", "sensor", "shutter", "light", "magnetic", "pulse", "process", "patch", "agent", "after"), abs_start + dur * 0.36, abs_start, abs_end)
+    t3 = _find_cue_time(words, ("retrieve", "retrieves", "backend", "server", "response", "return", "pattern", "patterns", "prediction", "image", "signal", "alert", "result"), abs_start + dur * 0.64, abs_start, abs_end)
     if t2 <= t1:
         t2 = round(min(abs_end - 0.35, t1 + max(0.35, dur * 0.25)), 3)
     if t3 <= t2:
@@ -165,13 +182,61 @@ def build_semantic_visual_html(
     sc: dict[str, Any],
     icon_svg: str,
 ) -> str | None:
-    """Render animated object-interaction HTML/SVG inside the Morena Figma-Box design."""
+    """Render animated object-interaction, Three.js 3D, or mechanism simulation inside Morena Figma-Box."""
     ui_comp = sem["ui_component"]
-    if ui_comp not in ("database_flow", "api_exchange", "ml_pipeline", "system_flow"):
+    if ui_comp not in ("database_flow", "api_exchange", "ml_pipeline", "threejs_3d", "mechanism_sim", "system_flow"):
         return None
 
     headline = html.escape((sc.get("on_screen_text") or sc.get("card_title") or "SYSTEM ARCHITECTURE")[:46])
     metric = html.escape((sc.get("card_metric") or "Live Execution")[:28])
+    nar_low = (sem.get("narration") or "").lower()
+
+    if ui_comp == "threejs_3d":
+        objs = sem.get("objects") or ["3D Object"]
+        obj_label = html.escape((objs[0] if objs else "3D Mechanism").upper()[:22])
+        scene_kind = "atom" if any(k in nar_low for k in ("proton", "atom", "magnet", "mri")) else ("neural" if any(k in nar_low for k in ("neural", "ai", "model")) else "cube")
+        return f"""
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div class="three-wrap">
+          <canvas id="three-cv-{idx}" class="three-canvas" data-kind="{scene_kind}" width="760" height="360"></canvas>
+          <div class="three-hud">
+            <span class="three-badge">3D LIVE • {obj_label}</span>
+            <span id="three-deg-{idx}" class="three-badge">0°</span>
+          </div>
+        </div>
+        <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span>{metric}</div>"""
+
+    if ui_comp == "mechanism_sim":
+        is_cam = any(k in nar_low for k in ("camera", "shutter", "sensor", "photon", "light", "eye"))
+        left_lbl = "SENSOR GRID" if is_cam else "SIGNAL INPUT"
+        mid_lbl = "LIGHT / EXPOSURE" if is_cam else "ENERGY / PULSE"
+        right_lbl = "CAPTURED IMAGE" if is_cam else "OUTPUT STATE"
+        cells = "".join(f'<div id="sim-c-{idx}-{ci}" class="sim-cell"></div>' for ci in range(16))
+        return f"""
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div class="sim-stage">
+          <div class="sim-panel">
+            <div class="sem-tag">{left_lbl}</div>
+            <div class="sim-grid">{cells}</div>
+          </div>
+          <div class="sim-meter-col">
+            <div class="sem-tag">{mid_lbl}</div>
+            <div class="sim-meter-track">
+              <div id="sim-fill-{idx}" class="sim-meter-fill"></div>
+            </div>
+            <div class="sim-thresh">THRESHOLD</div>
+          </div>
+          <div class="sim-panel">
+            <div class="sem-tag">{right_lbl}</div>
+            <div id="sim-out-{idx}" class="sim-preview">
+              <div class="sim-star s1">✦</div>
+              <div class="sim-star s2">✦</div>
+              <div class="sim-star s3">✦</div>
+              <div class="sim-horizon"></div>
+            </div>
+          </div>
+        </div>
+        <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span>{metric}</div>"""
 
     if ui_comp == "database_flow":
         return f"""
@@ -260,7 +325,6 @@ def build_semantic_visual_html(
         </div>
         <div class="status-pill" style="margin-top:24px;"><span class="pulse-dot"></span>{metric}</div>"""
 
-    # system_flow: dynamically labeled from the sentence's actual objects & action verb
     objs = sem["objects"]
     acts = sem["actions"]
     src_lbl = html.escape((objs[0] if len(objs) >= 1 else "Source")[:18])
@@ -286,6 +350,19 @@ def build_semantic_tweens(idx: int, sem: dict[str, Any], start: float, end: floa
     t3 = cues["outcome_at"]
     ui_comp = sem["ui_component"]
     tweens: list[str] = []
+
+    if ui_comp == "threejs_3d":
+        dur = max(1.0, end - start)
+        tweens.append(f'tl.to({{ p: 0 }}, {{ p: 1, duration: {dur:.2f}, ease: "none", onUpdate: function() {{ if (window.__render3D) window.__render3D({idx}, this.targets()[0].p); }} }}, {start:.3f});')
+        return tweens
+
+    if ui_comp == "mechanism_sim":
+        for ci in range(16):
+            ct = round(t1 + (ci / 16.0) * max(0.8, t3 - t1), 3)
+            tweens.append(f'tl.to("#sim-c-{idx}-{ci}", {{ backgroundColor: "#007bff", scale: 1.08, duration: 0.16 }}, {ct:.3f});')
+        tweens.append(f'tl.fromTo("#sim-fill-{idx}", {{ height: "12%" }}, {{ height: "88%", duration: {max(0.6, t3 - t1):.2f}, ease: "power2.out" }}, {t1:.3f});')
+        tweens.append(f'tl.fromTo("#sim-out-{idx}", {{ opacity: 0.25, filter: "brightness(0.4)" }}, {{ opacity: 1, filter: "brightness(1.15)", duration: 0.45 }}, {t3:.3f});')
+        return tweens
 
     if ui_comp in ("database_flow", "api_exchange", "ml_pipeline"):
         tweens.append(f'tl.fromTo("#sem-n1-{idx}", {{ scale: 0.94, opacity: 0.5 }}, {{ scale: 1.03, opacity: 1, duration: 0.28, ease: "back.out(1.5)" }}, {t1:.3f});')
@@ -324,11 +401,11 @@ def review_semantic_visuals(storyboard: list[dict[str, Any]], beats: list[dict[s
         b_end = float(item.get("end", 0.0))
 
         reasons: list[str] = []
-        if "database" in nar and ("store" in nar or "retrieve" in nar) and comp != "database_flow":
+        if _has_word(nar, "database") and _has_word(nar, "store", "stores", "retrieve", "retrieves") and comp != "database_flow":
             reasons.append("Database store/retrieve narration should use database_flow")
-        if ("frontend" in nar and "backend" in nar and "api" in nar) and comp != "api_exchange":
+        if _has_word(nar, "frontend") and _has_word(nar, "backend") and _has_word(nar, "api") and comp != "api_exchange":
             reasons.append("Frontend-API-Backend narration should use api_exchange")
-        if ("machine learning" in nar or ("historical data" in nar and "pattern" in nar)) and comp != "ml_pipeline":
+        if (_has_word(nar, "machine learning") or (_has_word(nar, "historical data") and _has_word(nar, "pattern", "patterns"))) and comp != "ml_pipeline":
             reasons.append("ML pattern recognition narration should use ml_pipeline")
         if not item.get("objects"):
             reasons.append("No semantic objects extracted from narration")

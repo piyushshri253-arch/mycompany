@@ -438,6 +438,46 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json(load_latest_plan() or compute_algo_strategy())
             return
 
+        if self.path == "/api/studio/state":
+            from src.agents.reference_analyzer import load_reference_style_profile
+
+            proj_dirs = sorted(OUTPUT_DIR.glob("_hf_reel_*"), key=lambda p: p.stat().st_mtime, reverse=True)
+            latest_proj = proj_dirs[0] if proj_dirs else None
+            sb = []
+            va = {}
+            mp4_url = ""
+            if latest_proj:
+                sb_f = latest_proj / "storyboard.json"
+                va_f = latest_proj / "visual_audit.json"
+                if sb_f.exists():
+                    sb = json.loads(sb_f.read_text(encoding="utf-8"))
+                if va_f.exists():
+                    va = json.loads(va_f.read_text(encoding="utf-8"))
+                rid_str = latest_proj.name.replace("_hf_reel_", "")
+                for cand in (
+                    OUTPUT_DIR / "pending" / f"studio_reel_{rid_str}.mp4",
+                    OUTPUT_DIR / "pending" / f"reel_{rid_str}.mp4",
+                    OUTPUT_DIR / "approved" / f"reel_{rid_str}.mp4",
+                ):
+                    if cand.exists():
+                        mp4_url = "/media/" + cand.relative_to(OUTPUT_DIR).as_posix()
+                        break
+            if not mp4_url and (OUTPUT_DIR / "pending" / "studio_acceptance_35s.mp4").exists():
+                mp4_url = "/media/pending/studio_acceptance_35s.mp4"
+                if (OUTPUT_DIR / "_hf_reel_960" / "storyboard.json").exists():
+                    latest_proj = OUTPUT_DIR / "_hf_reel_960"
+                    sb = json.loads((latest_proj / "storyboard.json").read_text(encoding="utf-8"))
+                    va = json.loads((latest_proj / "visual_audit.json").read_text(encoding="utf-8")) if (latest_proj / "visual_audit.json").exists() else {}
+            self._send_json({
+                "ok": True,
+                "style_profile": load_reference_style_profile(),
+                "project_dir": str(latest_proj) if latest_proj else "",
+                "storyboard": sb,
+                "visual_audit": va,
+                "mp4_url": mp4_url,
+            })
+            return
+
         if self.path == "/api/tasks":
             sales_file = OUTPUT_DIR / "sales_log.json"
             sales_log = json.loads(sales_file.read_text(encoding="utf-8")) if sales_file.exists() else []
@@ -637,6 +677,92 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if self.path == "/api/clone-style":
             res = clone_creator_style(body.get("url") or "Fast-cut dark SaaS showcase with bold yellow 3-word captions")
             self._send_json(res)
+            return
+
+        if self.path == "/api/studio/upload-audio":
+            import base64 as _b64
+
+            up_dir = OUTPUT_DIR / "studio_uploads"
+            up_dir.mkdir(parents=True, exist_ok=True)
+            fname = Path(body.get("filename") or "voiceover.mp3").name
+            raw_b64 = (body.get("data_b64") or "").split(",", 1)[-1]
+            dest = up_dir / f"vo_{int(_time.time())}_{fname}"
+            dest.write_bytes(_b64.b64decode(raw_b64))
+            self._send_json({"ok": True, "audio_path": str(dest), "filename": dest.name})
+            return
+
+        if self.path == "/api/studio/analyze-reference":
+            import base64 as _b64
+            from src.agents.reference_analyzer import analyze_reference_reel
+
+            up_dir = OUTPUT_DIR / "studio_uploads"
+            up_dir.mkdir(parents=True, exist_ok=True)
+            fname = Path(body.get("filename") or "ref.mp4").name
+            raw_b64 = (body.get("data_b64") or "").split(",", 1)[-1]
+            dest = up_dir / f"ref_{int(_time.time())}_{fname}"
+            dest.write_bytes(_b64.b64decode(raw_b64))
+            prof = analyze_reference_reel(dest)
+            self._send_json({"ok": True, "profile": prof})
+            return
+
+        if self.path == "/api/studio/build":
+            from src.agents.hyperframes_renderer import render_hyperframes_nick_style
+
+            topic = (body.get("topic") or "AI Automation System").strip()
+            script_text = (body.get("script_text") or "").strip()
+            audio_path = (body.get("audio_path") or "").strip()
+            quality = "high" if body.get("quality") == "high" else "draft"
+            sid = int(_time.time()) % 9000 + 100
+            proj_dir = OUTPUT_DIR / f"_hf_reel_{sid}"
+            out_mp4 = OUTPUT_DIR / "pending" / f"studio_reel_{sid}.mp4"
+
+            if script_text:
+                import re as _re_sc
+                sents = [s.strip() for s in _re_sc.split(r"(?<=[.!?])\s+|\n+", script_text) if s.strip()]
+                scenes = [
+                    {
+                        "stage": f"SCENE {i + 1}",
+                        "on_screen_text": s[:44].upper(),
+                        "card_metric": "Morena Studio",
+                        "spoken": s,
+                    }
+                    for i, s in enumerate(sents[:10])
+                ]
+            else:
+                scenes = [
+                    {"stage": "HOOK", "on_screen_text": topic[:44].upper(), "card_metric": "Live Breakdown", "spoken": f"{topic} explained clearly in thirty seconds."},
+                    {"stage": "MECHANISM", "on_screen_text": "HOW IT WORKS", "card_metric": "Real-Time Flow", "spoken": "Data moves through the system, transforms into structured output, and updates live."},
+                    {"stage": "NEXT STEP", "on_screen_text": "MORE BREAKDOWNS", "card_metric": "Save & Follow", "spoken": "Save this breakdown and follow for more engineering explanations."},
+                ]
+
+            reel_payload = {"id": sid, "narration_path": audio_path or None, "script": {"title": topic, "scenes": scenes}}
+            res_mp4 = render_hyperframes_nick_style(reel_payload, out_mp4, project_dir=proj_dir, quality=quality)
+            sb = json.loads((proj_dir / "storyboard.json").read_text(encoding="utf-8")) if (proj_dir / "storyboard.json").exists() else []
+            self._send_json({
+                "ok": bool(res_mp4 and res_mp4.exists()),
+                "project_dir": str(proj_dir),
+                "mp4_url": f"/media/pending/{out_mp4.name}" if res_mp4 else "",
+                "storyboard": sb,
+            })
+            return
+
+        if self.path == "/api/studio/regen-scene":
+            from src.agents.hyperframes_renderer import regenerate_scene_in_project
+
+            proj_dir = Path(body.get("project_dir") or "")
+            scene_index = int(body.get("scene_index", 0))
+            visual_mode = (body.get("visual_mode") or "").strip() or None
+            on_screen = (body.get("on_screen_text") or "").strip() or None
+            quality = "high" if body.get("quality") == "high" else "draft"
+            mp4_rel = (body.get("mp4_url") or "/media/pending/studio_acceptance_35s.mp4").removeprefix("/media/").lstrip("/")
+            out_mp4 = OUTPUT_DIR / mp4_rel
+            res_mp4 = regenerate_scene_in_project(proj_dir, scene_index, out_mp4, visual_mode=visual_mode, on_screen_text=on_screen, quality=quality)
+            sb = json.loads((proj_dir / "storyboard.json").read_text(encoding="utf-8")) if (proj_dir / "storyboard.json").exists() else []
+            self._send_json({
+                "ok": bool(res_mp4 and res_mp4.exists()),
+                "mp4_url": f"/media/{mp4_rel}?t={int(_time.time())}",
+                "storyboard": sb,
+            })
             return
 
         if self.path == "/api/approve":

@@ -249,6 +249,7 @@
     <button class="dock-btn" onclick="window.triggerLunch()" style="color:#fbbf24;">🍽️ Lunch</button>
     <span class="dock-sep"></span>
     <button class="dock-btn" onclick="openDrawer('reels')">Reels</button>
+    <button class="dock-btn" onclick="openDrawer('studio')" style="color:#67e8f9;">🎛️ Reel Studio</button>
     <button class="dock-btn" onclick="openDrawer('research')" style="color:#a7f3d0;">🔬 Research Hub</button>
     <button class="dock-btn" onclick="openDrawer('competitors')" style="color:#fde68a;">🏆 Competitors</button>
     <button class="dock-btn" onclick="openDrawer('flow')" style="color:#38bdf8;">🎬 Flow Clips</button>
@@ -1134,12 +1135,118 @@
             <strong>3. Latest Google Flow Prompts</strong>
             <pre class="out" style="margin-top:8px;max-height:240px;overflow:auto;">${(fd.latest_prompts || 'Abhi koi prompt file nahi bani.').replace(/</g, '&lt;')}</pre>
           </div>`;
+      } else if (mode === 'studio') {
+        title.textContent = '🎛️ Morena AI Reel Studio — Script-First Engine';
+        const st = await (await fetch('/api/studio/state')).json();
+        window.__studioProjectDir = st.project_dir || '';
+        window.__studioMp4Url = st.mp4_url || '';
+        const prof = st.style_profile || {};
+        const modes = ['threejs_3d','mechanism_sim','database_flow','api_exchange','ml_pipeline','system_flow','code_editor','split_compare','saas_dashboard','mobile_ui','cta_card'];
+        const sbHtml = (st.storyboard || []).map((sc, i) => `
+          <div style="padding:10px;background:#08061a;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>Scene ${sc.scene_id} (${sc.start}s–${sc.end}s)</strong>
+              <span class="tag">${sc.ui_component}</span>
+            </div>
+            <div style="font-size:12px;color:var(--lavender);margin:6px 0;">${sc.narration || ''}</div>
+            <div style="font-size:11px;color:#93c5fd;margin-bottom:6px;">Objects: ${(sc.objects || []).join(', ')} • Cues: ${JSON.stringify(sc.sync_cues || {})}</div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <select id="st-mode-${i}" class="field" style="margin:0;flex:1;min-width:140px;padding:6px;">
+                ${modes.map(m => `<option value="${m}" ${m === sc.ui_component ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+              <button class="btn ghost" style="padding:6px 10px;font-size:11px;" onclick="regenStudioScene(${i}, this)">🔄 Regen Scene</button>
+            </div>
+          </div>`).join('') || '<div style="color:var(--lavender);font-size:12px;">Abhi koi storyboard loaded nahi hai — upar se build karein.</div>';
+        body.innerHTML = `
+          <div class="card">
+            <strong>1. Master Style Sheet: Morena Cream &amp; Navy (Preserved ✅)</strong>
+            <div style="font-size:11px;color:var(--lavender);margin-top:4px;">Reference Profile: ${prof.source_video ? `${prof.source_video} (${prof.duration_sec}s, ${prof.reusable_principles?.pacing || 'explainer'})` : 'Default Morena Script-First'}</div>
+          </div>
+          <div class="card">
+            <strong>2. Upload Reference Reel (.mp4) &amp; Raw Audio (.mp3/.wav)</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <input id="stRefFile" type="file" accept="video/mp4,video/*" class="field" style="flex:1;" />
+              <button class="btn ghost" onclick="uploadStudioRef(this)">🔬 Analyze Ref</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <input id="stAudFile" type="file" accept="audio/*" class="field" style="flex:1;" />
+              <button class="btn ghost" onclick="uploadStudioAudio(this)">🎙️ Upload Audio</button>
+            </div>
+            <div id="stAudStatus" style="font-size:11px;color:#4ade80;margin-top:4px;"></div>
+          </div>
+          <div class="card">
+            <strong>3. Topic &amp; Narration Script</strong>
+            <input id="stTopic" class="field" placeholder="Topic (e.g. How APIs Connect Frontend to Backend)" />
+            <textarea id="stScript" class="field" rows="4" placeholder="Paste full narration script (each sentence becomes a synced scene)..."></textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" onclick="buildStudioReel('draft', this)">🎬 Render Studio Preview</button>
+              <button class="btn ghost" onclick="buildStudioReel('high', this)">✨ Export HD (1080p)</button>
+            </div>
+          </div>
+          <div class="card">
+            <strong>4. Live Reel Preview &amp; HD Export</strong>
+            ${st.mp4_url ? `<video id="stVideo" controls playsinline preload="metadata" style="width:100%;max-height:320px;border-radius:10px;margin:10px 0;background:#000;" src="${st.mp4_url}"></video><a class="btn ghost" href="${st.mp4_url}" download>⬇️ Download MP4</a>` : '<div style="font-size:12px;color:var(--lavender);margin-top:6px;">Render preview yahan dikhega.</div>'}
+          </div>
+          <div class="card">
+            <strong>5. AI Visual Storyboard &amp; Per-Scene Regen (${(st.storyboard || []).length} scenes)</strong>
+            <div style="margin-top:8px;">${sbHtml}</div>
+          </div>`;
       } else if (mode === 'access') {
         title.textContent = '🔑 @piyushshri253 Connection';
         body.innerHTML = `<div class="card"><strong>Live Status</strong><p style="color:var(--lavender);margin-top:6px;">• Instagram API: <strong>${cachedStatus.ig_configured ? 'Connected ✅ (17841426559435418)' : 'Token Needed'}</strong><br>• Cloudinary: <strong>doirgvizk / agentcloud ✅</strong></p></div>`;
       }
     }
     function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+
+    function _readFileB64(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+    async function uploadStudioRef(btn) {
+      const f = document.getElementById('stRefFile')?.files?.[0];
+      if (!f) { alert('Reference MP4 select karein.'); return; }
+      btn.disabled = true; btn.textContent = '⏳ Analyzing...';
+      try {
+        const data_b64 = await _readFileB64(f);
+        const res = await (await fetch('/api/studio/analyze-reference', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ filename: f.name, data_b64 }) })).json();
+        showToast(res.ok ? `🔬 Reference analyzed: ${res.profile.source_video}` : 'Reference analysis failed');
+        openDrawer('studio');
+      } finally { btn.disabled = false; btn.textContent = '🔬 Analyze Ref'; }
+    }
+    async function uploadStudioAudio(btn) {
+      const f = document.getElementById('stAudFile')?.files?.[0];
+      if (!f) { alert('Audio file (.mp3/.wav) select karein.'); return; }
+      btn.disabled = true; btn.textContent = '⏳ Uploading...';
+      try {
+        const data_b64 = await _readFileB64(f);
+        const res = await (await fetch('/api/studio/upload-audio', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ filename: f.name, data_b64 }) })).json();
+        window.__studioAudioPath = res.audio_path || '';
+        document.getElementById('stAudStatus').textContent = res.ok ? `✅ Audio attached: ${res.filename}` : 'Upload failed';
+      } finally { btn.disabled = false; btn.textContent = '🎙️ Upload Audio'; }
+    }
+    async function buildStudioReel(quality, btn) {
+      const topic = document.getElementById('stTopic')?.value.trim() || 'AI Automation System';
+      const script_text = document.getElementById('stScript')?.value.trim() || '';
+      const orig = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Rendering...';
+      try {
+        const res = await (await fetch('/api/studio/build', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ topic, script_text, audio_path: window.__studioAudioPath || '', quality }) })).json();
+        showToast(res.ok ? '🎬 Studio Reel ready!' : 'Render failed');
+        openDrawer('studio');
+      } finally { btn.disabled = false; btn.textContent = orig; }
+    }
+    async function regenStudioScene(idx, btn) {
+      const visual_mode = document.getElementById(`st-mode-${idx}`)?.value;
+      btn.disabled = true; btn.textContent = '⏳...';
+      try {
+        const res = await (await fetch('/api/studio/regen-scene', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ project_dir: window.__studioProjectDir, scene_index: idx, visual_mode, mp4_url: window.__studioMp4Url }) })).json();
+        showToast(res.ok ? `✅ Scene ${idx + 1} regenerated (${visual_mode})` : 'Regen failed');
+        openDrawer('studio');
+      } finally { btn.disabled = false; btn.textContent = '🔄 Regen Scene'; }
+    }
 
     function startVoiceInput() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
