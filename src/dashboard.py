@@ -719,8 +719,8 @@ def _background_comment_poller() -> None:
             if is_instagram_configured():
                 auto_reply_to_leads(dry_run=False)
                 auto_reply_dms(dry_run=False)
-                # Keep at least 1 pre-rendered Reel ready in queue for 1-click Publish Now
-                if not list(PENDING_DIR.glob("reel_*.json")):
+                # Keep at least 1 pre-rendered Reel ready in queue for 1-click Publish Now (PC/HyperFrames only, never OpenCV on Render)
+                if not os.getenv("RENDER") and not list(PENDING_DIR.glob("reel_*.json")):
                     try:
                         run_pipeline(count=1, with_mp4=True, auto_approve=False)
                     except Exception:
@@ -748,6 +748,12 @@ def _background_comment_poller() -> None:
                         diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
                         if 0 <= diff_min <= 10:
                             is_gfx = slot.get("type") == "graphic"
+                            if os.getenv("RENDER") and not is_gfx:
+                                ok_gh, _ = _trigger_github_hyperframes_workflow()
+                                if ok_gh:
+                                    slot["posted_date"] = today
+                                    changed = True
+                                continue
                             run_pipeline(count=1, with_image=is_gfx, with_mp4=not is_gfx, auto_approve=True)
                             slot["posted_date"] = today
                             changed = True
