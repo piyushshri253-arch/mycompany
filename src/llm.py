@@ -71,7 +71,11 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
                         continue
                     resp = client.post(
                         "https://api.groq.com/openai/v1/chat/completions",
-                        headers={"Authorization": f"Bearer {key}"},
+                        headers={
+                            "Authorization": f"Bearer {key}",
+                            "User-Agent": "social-media-agent-force/1.0",
+                            "Accept": "application/json",
+                        },
                         json={"model": gm, "messages": messages, "temperature": 0.6},
                     )
                     last_resp = resp
@@ -135,20 +139,25 @@ def call_llm(prompt: str, system_role: str = "") -> str:
     if is_demo_mode():
         raise RuntimeError("LLM called in demo mode")
 
+    errors: list[str] = []
     last_err: Exception | None = None
     if GROQ_API_KEY:
         try:
             return _call_groq(prompt, system_role=system_role)
         except Exception as exc:
             last_err = exc
+            errors.append(f"Groq: {exc}")
+    else:
+        errors.append("Groq: GROQ_API_KEY not set")
 
     if GEMINI_API_KEY:
         try:
             return _call_gemini(prompt, system_role=system_role)
         except Exception as exc:
             last_err = exc
+            errors.append(f"Gemini: {exc}")
 
-    raise RuntimeError(f"All LLM providers failed: {last_err}") from last_err
+    raise RuntimeError(f"All LLM providers failed: {' | '.join(errors)}") from last_err
 
 
 def call_llm_json(prompt: str, system_role: str = "") -> Any:
