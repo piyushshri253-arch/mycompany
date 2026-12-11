@@ -59,6 +59,7 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
                 GROQ_MODEL,
                 "llama-3.3-70b-versatile",
                 "meta-llama/llama-4-scout-17b-16e-instruct",
+                "qwen/qwen3-32b",
                 "openai/gpt-oss-20b",
                 "openai/gpt-oss-120b",
             ) if m
@@ -67,8 +68,8 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
     keys = _groq_keys() or [GROQ_API_KEY]
     with httpx.Client(timeout=40.0) as client:
         last_resp = None
-        max_retry_wait = 4.0
-        for attempt in range(2):
+        max_retry_wait = 6.0
+        for attempt in range(3):
             now = time.time()
             ordered = sorted(models, key=lambda m: 1 if _GROQ_COOLDOWN.get(m, 0.0) > now else 0)
             for key in keys:
@@ -93,13 +94,13 @@ def _call_groq(prompt: str, system_role: str = "") -> str:
                         continue
                     if resp.status_code == 429:
                         try:
-                            ra = min(20.0, float(resp.headers.get("retry-after", "6") or "6"))
+                            ra = min(22.0, float(resp.headers.get("retry-after", "10") or "10"))
                         except Exception:
-                            ra = 6.0
+                            ra = 10.0
                         _GROQ_COOLDOWN[gm] = time.time() + ra
-                        max_retry_wait = max(max_retry_wait, min(6.0, ra))
+                        max_retry_wait = max(max_retry_wait, min(22.0, ra + 1.0))
                         continue
-            if attempt < 1:
+            if attempt < 2:
                 time.sleep(max_retry_wait)
         if last_resp is not None:
             last_resp.raise_for_status()

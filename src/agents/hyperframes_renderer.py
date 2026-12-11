@@ -406,7 +406,7 @@ def _build_scene_card_html(
         <div class="status-pill" style="margin-top:24px;">{html.escape((sc.get("card_metric") or "Verified Result")[:28]) if (sc.get("card_metric") or "") != (sc.get("after_text") or "") else "Verified Improvement"}</div>"""
 
     elif ui_comp == "cta_card":
-        cta_sub = html.escape((sc.get("cta_subtext") or "Save this Reel & follow for more breakdowns")[:54])
+        cta_sub = html.escape((sc.get("cta_subtext") or "Follow @codewithpiyush.ai & save this Reel")[:54])
         inner = f"""
         <div style="font-size:48px;font-weight:900;line-height:1.14;margin-bottom:30px;">{headline}</div>
         <div id="cta-pill" class="cta-pill">{metric}</div>
