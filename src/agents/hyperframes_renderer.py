@@ -349,6 +349,7 @@ def _build_scene_card_html(
     ui_comp: str,
     is_dark: bool,
     sem: dict[str, Any] | None = None,
+    custom_inner: str | None = None,
 ) -> str:
     """Automatic UI Design Engine: render realistic HTML/CSS/SVG UI components (100% faceless)."""
     from src.agents.asset_manager import get_svg_icon
@@ -367,8 +368,10 @@ def _build_scene_card_html(
         '<span class="handle h-bl"></span><span class="handle h-bc"></span><span class="handle h-br"></span>'
     )
 
-    sem_html = build_semantic_visual_html(idx, sem, sc, icon_svg, is_dark=is_dark) if sem else None
-    if sem_html is not None:
+    sem_html = build_semantic_visual_html(idx, sem, sc, icon_svg, is_dark=is_dark) if (sem and not custom_inner) else None
+    if custom_inner:
+        inner = custom_inner
+    elif sem_html is not None:
         inner = sem_html
     elif ui_comp == "code_editor":
         lines = sc.get("code_lines") or [
@@ -625,7 +628,27 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         sem["ui_component"] = ui_comp
         cam_move = sem.get("camera_movement") or "zoom_in"
 
-        beat_cards_html.append(_build_scene_card_html(idx, sc, ui_comp, is_dark, sem=sem))
+        custom_inner: str | None = None
+        if not is_last and ui_comp not in (
+            "code_editor",
+            "form_ui",
+            "mri_scanner_3d",
+            "magnetic_field_3d",
+            "database_3d",
+            "mechanical_gears_3d",
+            "heart_pump_3d",
+        ):
+            try:
+                from src.agents.custom_scene_composer import compose_custom_scene_objects
+
+                composed = compose_custom_scene_objects(idx, sc, sem, b.get("words") or [], start, end, is_dark=is_dark)
+                if composed:
+                    custom_inner, custom_tweens = composed
+                    micro_tweens.extend(custom_tweens)
+            except Exception:
+                custom_inner = None
+
+        beat_cards_html.append(_build_scene_card_html(idx, sc, ui_comp, is_dark, sem=sem, custom_inner=custom_inner))
         if not script.get("talking_boy"):
             bottom_scenes_html.append(build_bottom_scene_html(idx, sem, is_dark=is_dark))
             if idx == 0:
@@ -683,8 +706,10 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
 
         cues = sem["sync_cues"]
         t1, t2, t3 = cues["primary_at"], cues["action_at"], cues["outcome_at"]
-        sem_tweens = build_semantic_tweens(idx, sem, start, end)
-        if sem_tweens:
+        sem_tweens = [] if custom_inner else build_semantic_tweens(idx, sem, start, end)
+        if custom_inner:
+            pass
+        elif sem_tweens:
             micro_tweens.extend(sem_tweens)
         elif ui_comp == "saas_dashboard":
             for ki in range(1, 4):
@@ -878,6 +903,39 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .figma-box.dark .form-alert-bad {{ color: #fca5a5; }}
       .form-alert-good {{ color: #047857; background: rgba(16,185,129,0.14); }}
       .figma-box.dark .form-alert-good {{ color: #34d399; }}
+      .cso-stage {{ display: flex; flex-direction: column; gap: 14px; }}
+      .cso-badges {{ display: flex; flex-wrap: wrap; gap: 10px; }}
+      .cso-pill {{ display: inline-block; font-size: 17px; font-weight: 800; padding: 6px 14px; border-radius: 999px; background: rgba(15,23,42,0.08); color: #0f172a; border: 1.5px solid #cbd5e1; }}
+      .figma-box.dark .cso-pill {{ background: rgba(255,255,255,0.08); color: #f8fafc; border-color: #334155; }}
+      .cso-pill-acc {{ background: #007bff; color: #ffffff; border-color: #007bff; }}
+      .cso-counter {{ display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #f8fafc; border-radius: 14px; padding: 16px 20px; border: 2px solid #334155; }}
+      .cso-c-lbl {{ font-size: 16px; font-weight: 800; color: #94a3b8; }}
+      .cso-c-sub {{ font-size: 18px; font-weight: 700; color: #38bdf8; margin-top: 2px; }}
+      .cso-c-val {{ font-family: var(--font-mono); font-size: 46px; font-weight: 900; color: #f8fafc; }}
+      .cso-counter.cso-tone-bad .cso-c-val {{ color: #f87171; }}
+      .cso-counter.cso-tone-good .cso-c-val {{ color: #34d399; }}
+      .cso-irow {{ display: flex; flex-wrap: wrap; gap: 10px; }}
+      .cso-ichip {{ flex: 1; min-width: 120px; display: flex; align-items: center; gap: 8px; background: rgba(15,23,42,0.06); border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px 14px; font-size: 18px; font-weight: 800; color: #0f172a; }}
+      .figma-box.dark .cso-ichip {{ background: rgba(255,255,255,0.06); border-color: #334155; color: #f8fafc; }}
+      .cso-isvg {{ display: inline-flex; width: 24px; height: 24px; color: var(--blue); flex-shrink: 0; }}
+      .cso-isvg svg {{ width: 24px; height: 24px; }}
+      .cso-input-wrap {{ background: rgba(255,255,255,0.9); border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 12px 16px; }}
+      .figma-box.dark .cso-input-wrap {{ background: rgba(15,23,42,0.85); border-color: #334155; }}
+      .cso-in-lbl {{ font-size: 15px; font-weight: 800; color: #334155; margin-bottom: 4px; }}
+      .figma-box.dark .cso-in-lbl {{ color: #cbd5e1; }}
+      .cso-in-box {{ font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: #0f172a; }}
+      .figma-box.dark .cso-in-box {{ color: #f8fafc; }}
+      .cso-caret {{ color: #007bff; font-weight: 900; margin-left: 2px; }}
+      .cso-flow {{ display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }}
+      .cso-fchip {{ background: rgba(0,123,255,0.12); border: 1.5px solid rgba(0,123,255,0.45); color: #0f172a; font-size: 18px; font-weight: 800; padding: 10px 16px; border-radius: 10px; }}
+      .figma-box.dark .cso-fchip {{ color: #f8fafc; }}
+      .cso-arr {{ font-size: 22px; font-weight: 900; color: var(--blue); }}
+      .cso-alert {{ display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-radius: 12px; font-size: 19px; font-weight: 800; background: rgba(15,23,42,0.06); border: 1.5px solid #cbd5e1; color: #0f172a; }}
+      .figma-box.dark .cso-alert {{ background: rgba(255,255,255,0.06); border-color: #334155; color: #f8fafc; }}
+      .cso-alert.cso-tone-bad {{ background: rgba(239,68,68,0.14); border-color: #ef4444; color: #b91c1c; }}
+      .figma-box.dark .cso-alert.cso-tone-bad {{ color: #fca5a5; }}
+      .cso-alert.cso-tone-good {{ background: rgba(16,185,129,0.14); border-color: #10b981; color: #047857; }}
+      .figma-box.dark .cso-alert.cso-tone-good {{ color: #34d399; }}
       .phone-status {{ display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; color: #94a3b8; margin-bottom: 16px; }}
       .chat-think {{ display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #38bdf8; margin: 4px 0 12px; }}
       .mini-btn {{ display: inline-block; margin-top: 18px; background: var(--blue); color: #ffffff; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 10px; }}
