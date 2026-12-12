@@ -619,26 +619,98 @@ def render_long_episode_mp4(ep_meta: dict[str, Any], scenes: list[dict[str, Any]
     return {"mp4": str(out_mp4), "duration": total_dur, "chapters": chapters}
 
 
+def _research_next_trending_series(completed_series: list[str]) -> tuple[str, list[dict[str, Any]]]:
+    """Use live trend research + LLM to plan the next trending multi-episode enterprise project."""
+    signals_txt = ""
+    try:
+        from src.agents.researcher import fetch_live_signals
+
+        sigs = fetch_live_signals() or []
+        signals_txt = "\n".join(f"- {s.topic} ({s.source})" for s in sigs[:8])
+    except Exception:
+        pass
+
+    avoid = ", ".join(completed_series) if completed_series else "None"
+    if not is_demo_mode():
+        prompt = f"""You are a Principal Engineer & YouTube Tech Strategist for @codewithpiyush.ai.
+The previous project series ({avoid}) has finished.
+Research and pick ONE brand-new, high-demand, trending enterprise software/AI project for 2026-2027 based on these live market signals:
+{signals_txt or "- AI Agents, RAG, Voice AI, Multi-Tenant SaaS, Real-Time Analytics, DevOps Automation"}
+
+Return a strict JSON object with:
+{{
+  "series_name": "Short Project Name",
+  "episodes": [
+    {{
+      "episode": 1,
+      "slug": "ep01_short_slug",
+      "title": "Build <Project> (Ep 1): <Real Setup/Module Title>",
+      "thumb_top": "EPISODE 01  •  <SHORT SERIES TAG>",
+      "thumb_h1": "2-3 WORD HOOK",
+      "thumb_h2": "2-3 WORD TECH",
+      "stack": ["Tech1", "Tech2", "Tech3", "Tech4"],
+      "goal": "Exact real-world engineering goal of this episode."
+    }}
+  ]
+}}
+Include 6 sequential episodes from architecture & setup through database, backend, AI/core, frontend, and production deployment."""
+        try:
+            res = call_llm_json(prompt, system_role="Output strict JSON object only.")
+            eps = res.get("episodes") if isinstance(res, dict) else None
+            if isinstance(eps, list) and len(eps) >= 4 and res.get("series_name"):
+                return str(res["series_name"]), eps
+        except Exception:
+            pass
+
+    fallback_name = "AI Voice & RAG Support Platform"
+    fallback_eps = [
+        {
+            "episode": i + 1,
+            "slug": f"ep{i+1:02d}_voice_rag",
+            "title": f"Build {fallback_name} (Ep {i+1}): {ttl}",
+            "thumb_top": f"EPISODE {i+1:02d}  •  AI VOICE & RAG",
+            "thumb_h1": h1,
+            "thumb_h2": h2,
+            "stack": ["Python", "FastAPI", "pgvector", "Next.js 15"],
+            "goal": goal,
+        }
+        for i, (ttl, h1, h2, goal) in enumerate([
+            ("Architecture, Folder Setup & pgvector Docker", "VOICE + RAG SETUP", "pgvector + Docker", "Set up monorepo, Python env, and pgvector + Redis containers."),
+            ("Document Ingestion, Chunking & Embeddings", "VECTOR PIPELINE", "Embeddings + SQL", "Build async ingestion pipeline storing chunks in pgvector."),
+            ("Streaming RAG API & Citation Guardrails", "STREAMING RAG API", "FastAPI + SSE", "Create streaming FastAPI endpoints with grounded citations."),
+            ("Real-Time Voice Agent & WebRTC/WebSocket", "REALTIME VOICE AI", "WebSockets + Audio", "Connect real-time audio streaming with low-latency responses."),
+            ("Next.js 15 Support Console & Live Transcripts", "SUPPORT CONSOLE", "Next.js 15 UI", "Build the enterprise agent dashboard in Next.js 15."),
+            ("Docker Production Build, Eval & Cloud Deploy", "SHIP TO CLOUD", "Eval + Deploy", "Add RAG evaluation checks, Dockerfiles, and CI/CD deployment."),
+        ])
+    ]
+    return fallback_name, fallback_eps
+
+
 def run_and_publish_next_long_episode(publish: bool = True) -> dict[str, Any]:
     """Generate the next 16:9 Episode + 1280x720 Thumbnail, and optionally upload to YouTube."""
     state = load_series_state()
+    curriculum = state.get("curriculum") or SERIES_CURRICULUM
     ep_num = int(state.get("next_episode", 1))
-    ep_meta = next((c for c in SERIES_CURRICULUM if c["episode"] == ep_num), None)
-    if ep_meta is None:
-        ep_meta = {
-            "episode": ep_num,
-            "slug": f"ep{ep_num:02d}_production_module",
-            "title": f"Build Production AI SaaS (Ep {ep_num}): Scaling, Monitoring & Enterprise Features",
-            "thumb_top": f"EPISODE {ep_num:02d}  •  PRODUCTION AI SAAS",
-            "thumb_h1": "PRODUCTION SCALE",
-            "thumb_h2": f"Module {ep_num:02d} Deep Dive",
-            "stack": ["FastAPI", "PostgreSQL", "Redis", "Next.js 15"],
-            "goal": f"Build and integrate production module #{ep_num} with real-time observability and testing.",
-        }
+
+    if ep_num > len(curriculum):
+        completed = list(state.get("completed_series") or [])
+        if state.get("series_name"):
+            completed.append(state["series_name"])
+        new_name, new_curriculum = _research_next_trending_series(completed)
+        state["completed_series"] = completed
+        state["series_name"] = new_name
+        state["curriculum"] = new_curriculum
+        state["next_episode"] = 1
+        ep_num = 1
+        curriculum = new_curriculum
+        save_series_state(state)
+
+    ep_meta = next((c for c in curriculum if int(c.get("episode", 0)) == ep_num), curriculum[0])
+    global_idx = len(state.get("published") or []) + 1
 
     LONG_EP_DIR.mkdir(parents=True, exist_ok=True)
-    out_mp4 = LONG_EP_DIR / f"ep_{ep_num:03d}.mp4"
-    out_thumb = LONG_EP_DIR / f"ep_{ep_num:03d}_thumb.png"
+    out_mp4 = LONG_EP_DIR / f"ep_{global_idx:03d}.mp4"
+    out_thumb = LONG_EP_DIR / f"ep_{global_idx:03d}_thumb.png"
 
     scenes = plan_episode_scenes(ep_meta)
     generate_episode_thumbnail(ep_meta, out_thumb)
