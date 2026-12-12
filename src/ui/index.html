@@ -1178,6 +1178,9 @@
             <strong>3. Topic &amp; Narration Script</strong>
             <input id="stTopic" class="field" placeholder="Topic (e.g. How APIs Connect Frontend to Backend)" />
             <textarea id="stScript" class="field" rows="4" placeholder="Paste full narration script (each sentence becomes a synced scene)..."></textarea>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--lavender);margin:4px 0 10px;cursor:pointer;">
+              <input id="stBoyToggle" type="checkbox" /> 🧑 Enable Lip-Sync Animated Boy (speaks word-by-word)
+            </label>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn" onclick="buildStudioReel('draft', this)">🎬 Render Studio Preview</button>
               <button class="btn ghost" onclick="buildStudioReel('high', this)">✨ Export HD (1080p)</button>
@@ -1233,7 +1236,8 @@
       const script_text = document.getElementById('stScript')?.value.trim() || '';
       const orig = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Rendering...';
       try {
-        const res = await (await fetch('/api/studio/build', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ topic, script_text, audio_path: window.__studioAudioPath || '', quality }) })).json();
+        const talking_boy = Boolean(document.getElementById('stBoyToggle')?.checked);
+        const res = await (await fetch('/api/studio/build', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ topic, script_text, audio_path: window.__studioAudioPath || '', quality, talking_boy }) })).json();
         showToast(res.ok ? '🎬 Studio Reel ready!' : 'Render failed');
         openDrawer('studio');
       } finally { btn.disabled = false; btn.textContent = orig; }

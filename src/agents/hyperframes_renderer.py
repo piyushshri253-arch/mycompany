@@ -625,6 +625,13 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
             cap_arr.append(f'["#cg-{cap_id}", {c_start:.3f}, {c_end:.3f}]')
             cap_id += 1
 
+    boy_html = ""
+    if script.get("talking_boy"):
+        from src.agents.talking_character import build_talking_boy_html, build_talking_boy_tweens
+
+        boy_html = build_talking_boy_html()
+        micro_tweens.extend(build_talking_boy_tweens(beats, total_dur))
+
     (out_html.parent / "storyboard.json").write_text(json.dumps(storyboard, indent=2, ensure_ascii=False), encoding="utf-8")
     (out_html.parent / "audio_event_timeline.json").write_text(json.dumps(audio_timeline, indent=2, ensure_ascii=False), encoding="utf-8")
     (out_html.parent / "scene_visual_mapping_report.json").write_text(json.dumps(director_plan, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -687,7 +694,8 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .mac-dot {{ width: 14px; height: 14px; border-radius: 50%; display: inline-block; }}
       .term-box {{ background: #050a14; border: 1px solid #1e293b; border-radius: 12px; padding: 24px; font-family: var(--font-mono); font-size: 24px; line-height: 1.65; color: #e2e8f0; margin-bottom: 22px; }}
       .term-line {{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
-      .status-pill {{ display: inline-flex; align-items: center; gap: 10px; background: rgba(16,185,129,0.16); color: #10b981; font-size: 24px; font-weight: 800; padding: 10px 20px; border-radius: 999px; }}
+      .status-pill {{ display: inline-flex; align-items: center; gap: 10px; background: rgba(16,185,129,0.18); color: #065f46; font-size: 24px; font-weight: 800; padding: 10px 20px; border-radius: 999px; }}
+      .figma-box.dark .status-pill {{ color: #34d399; }}
       .pulse-dot {{ width: 12px; height: 12px; border-radius: 50%; background: #10b981; }}
       .cmp-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }}
       .cmp-card {{ padding: 26px; border-radius: 14px; }}
@@ -704,7 +712,8 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .ui-icon {{ display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 12px; background: rgba(0,123,255,0.14); color: var(--blue); flex-shrink: 0; }}
       .ui-icon svg {{ width: 28px; height: 28px; }}
       .ln {{ color: #475569; margin-right: 12px; user-select: none; }}
-      .url-bar {{ margin-left: 12px; flex: 1; background: rgba(148,163,184,0.14); border-radius: 8px; padding: 8px 14px; font-family: var(--font-mono); font-size: 18px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+      .url-bar {{ margin-left: 12px; flex: 1; background: rgba(148,163,184,0.18); border-radius: 8px; padding: 8px 14px; font-family: var(--font-mono); font-size: 18px; color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+      .figma-box.dark .url-bar {{ color: #cbd5e1; }}
       .browser-hero {{ background: rgba(15,23,42,0.06); border: 2px solid rgba(148,163,184,0.28); border-radius: 14px; padding: 26px; }}
       .figma-box.dark .browser-hero {{ background: rgba(255,255,255,0.04); }}
       .mini-btn {{ display: inline-block; margin-top: 18px; background: var(--blue); color: #ffffff; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 10px; }}
@@ -752,6 +761,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .git-head {{ display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 18px; font-weight: 800; margin-bottom: 10px; }}
       .git-badge {{ background: rgba(16,185,129,0.18); color: #10b981; padding: 4px 10px; border-radius: 8px; font-size: 15px; }}
       #cursor {{ position: absolute; z-index: 30; opacity: 0; pointer-events: none; }}
+      #talking-boy-pip {{ position: absolute; right: 74px; top: 1465px; width: 220px; height: 240px; z-index: 28; filter: drop-shadow(0 16px 28px rgba(15,23,42,0.32)); }}
       #captions-layer {{ position: absolute; left: 90px; right: 90px; top: 1220px; height: 220px; display: flex; align-items: center; justify-content: center; z-index: 25; }}
       .cap-group {{ position: absolute; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; font-size: 52px; font-weight: 900; text-align: center; visibility: hidden; opacity: 0; color: #ffffff; background: rgba(15, 23, 42, 0.90); padding: 12px 26px; border-radius: 18px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25); }}
       .cap-pill {{ background: var(--blue); color: #ffffff; padding: 6px 22px; border-radius: 14px; }}
@@ -776,6 +786,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       <div id="captions-layer">
         {"".join(cap_divs)}
       </div>
+      {boy_html}
 
       {"".join(audio_tags)}
     </div>

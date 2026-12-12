@@ -749,7 +749,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     {"stage": "NEXT STEP", "on_screen_text": "MORE BREAKDOWNS", "card_metric": "Save & Follow", "spoken": "Save this breakdown and follow for more engineering explanations."},
                 ]
 
-            reel_payload = {"id": sid, "narration_path": audio_path or None, "script": {"title": topic, "scenes": scenes}}
+            reel_payload = {
+                "id": sid,
+                "narration_path": audio_path or None,
+                "script": {"title": topic, "talking_boy": bool(body.get("talking_boy", False)), "scenes": scenes},
+            }
             res_mp4 = render_hyperframes_nick_style(reel_payload, out_mp4, project_dir=proj_dir, quality=quality)
             sb = json.loads((proj_dir / "storyboard.json").read_text(encoding="utf-8")) if (proj_dir / "storyboard.json").exists() else []
             self._send_json({
