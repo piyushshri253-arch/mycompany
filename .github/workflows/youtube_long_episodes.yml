@@ -1,0 +1,56 @@
+name: 24x7 YouTube Long Episodes (Mon/Wed/Fri/Sun 10 AM IST)
+
+on:
+  schedule:
+    # 10:00 AM IST = 04:30 UTC on Sun(0), Mon(1), Wed(3), Fri(5)
+    - cron: "30 4 * * 0,1,3,5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-and-upload-episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg & Python dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || true
+          pip install -r requirements.txt
+
+      - name: Install HyperFrames & Headless Chrome
+        run: |
+          npm install -g hyperframes
+          hyperframes browser ensure
+
+      - name: Render & Auto-Upload Next 16:9 YouTube Episode
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python -c "import json; from src.agents.long_episode_engine import run_and_publish_next_long_episode; res = run_and_publish_next_long_episode(publish=True); print(json.dumps(res, indent=2))"
+
+      - name: Persist Episode Progression State
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add output/long_series_state.json || true
+          git diff --staged --quiet || (git commit -m "chore: advance long series episode state" && git push)

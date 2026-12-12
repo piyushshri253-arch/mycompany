@@ -38,6 +38,7 @@ def upload_youtube_video(
     tags: list[str] | None = None,
     is_short: bool = True,
     privacy_status: str = "public",
+    thumbnail_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Upload an MP4 as a YouTube Short (9:16 <=60s) or Long Video via YouTube Data API v3."""
     if not is_youtube_configured():
@@ -93,7 +94,7 @@ def upload_youtube_video(
         res = up_resp.json()
         vid_id = res.get("id", "")
         thumb_set = False
-        default_cover = Path(__file__).resolve().parent.parent.parent / "assets" / "default_reel_cover.png"
+        default_cover = Path(thumbnail_path) if thumbnail_path else (Path(__file__).resolve().parent.parent.parent / "assets" / "default_reel_cover.png")
         if vid_id and default_cover.exists():
             try:
                 t_bytes = default_cover.read_bytes()

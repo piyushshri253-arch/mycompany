@@ -1,0 +1,14 @@
+{
+  "series_name": "LeadOps AI — Production SaaS",
+  "next_episode": 2,
+  "published": [
+    {
+      "episode": 1,
+      "title": "Build Production AI SaaS (Ep 1): Architecture, Folder Structure, .env & Docker Setup",
+      "youtube_id": "bmPHZvQexQc",
+      "url": "https://youtu.be/bmPHZvQexQc",
+      "thumbnail_set": false,
+      "published_at": "2026-12-12T16:30:37.929432"
+    }
+  ]
+}
