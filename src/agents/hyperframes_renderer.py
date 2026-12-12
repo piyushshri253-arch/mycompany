@@ -34,7 +34,7 @@ def _num_to_words(n: int) -> str:
     return str(n)
 
 
-def _normalize_tts_hinglish(text: str) -> str:
+def _normalize_tts_hinglish(text: str, use_devanagari: bool = True) -> str:
     """Convert raw digits, %, $, tech tokens, and Hinglish spellings into clean spoken phonetics."""
     t = (text or "").strip()
     t = re.sub(r"\b24/7\b", "twenty four seven", t)
@@ -55,9 +55,39 @@ def _normalize_tts_hinglish(text: str) -> str:
         (r"\bDB\b", "database"), (r"\bUI\b", "U I"), (r"\bPDF\b", "P D F"),
         (r"\bSaaS\b", "Sass"), (r"\bSMEs\b", "small businesses"), (r"\bSME\b", "small business"),
         (r"\bAP\b", "accounts payable"), (r"\bROI\b", "R O I"), (r"\bCAC\b", "C A C"), (r"\bROAS\b", "R O A S"),
-        (r"\bkyuki\b", "kyunki"), (r"\byeh\b", "ye"), (r"\bvrna\b", "warna"),
     ):
-        t = re.sub(acr, spoken, t, flags=re.IGNORECASE if acr.startswith(r"\bky") or acr.startswith(r"\byeh") or acr.startswith(r"\bvr") else 0)
+        t = re.sub(acr, spoken, t)
+
+    if not use_devanagari:
+        return t
+    # Convert common Romanized Hindi words to Devanagari so ElevenLabs multilingual_v2
+    # uses native Indian Hindi phonetics instead of English pronunciation on Hindi words.
+    _ROMAN_TO_DEV = {
+        "yeh": "ये", "ye": "ये", "hai": "है", "hain": "हैं", "ho": "हो", "hua": "हुआ", "hui": "हुई",
+        "mera": "मेरा", "meri": "मेरी", "mere": "मेरे", "aapka": "आपका", "aapki": "आपकी", "aapke": "आपके",
+        "humara": "हमारा", "tumhara": "तुम्हारा", "tumhe": "तुम्हें", "aapko": "आपको", "mujhe": "मुझे",
+        "kaise": "कैसे", "kya": "क्या", "kyu": "क्यूँ", "kyun": "क्यूँ", "kyuki": "क्यूँकि", "kyunki": "क्यूँकि",
+        "aur": "और", "ya": "या", "par": "पर", "mein": "में", "me": "में", "se": "से", "ko": "को",
+        "ka": "का", "ki": "की", "ke": "के", "ne": "ने", "nahi": "नहीं", "na": "ना", "bhi": "भी",
+        "sabse": "सबसे", "pehle": "पहले", "phir": "फिर", "fir": "फिर", "abhi": "अभी", "ab": "अब",
+        "karo": "करो", "karna": "करना", "karta": "करता", "karti": "करती", "karte": "करते",
+        "hota": "होता", "hoti": "होती", "hote": "होते", "rha": "रहा", "raha": "रहा", "rahi": "रही", "rahe": "रहे",
+        "wala": "वाला", "wali": "वाली", "wale": "वाले", "liye": "लिए", "saath": "साथ", "sath": "साथ",
+        "bina": "बिना", "bilkul": "बिल्कुल", "seedha": "सीधा", "poora": "पूरा", "puri": "पूरी", "pura": "पूरा",
+        "roz": "रोज़", "subah": "सुबह", "apne": "अपने", "aap": "आप", "khud": "खुद",
+        "dekho": "देखो", "samjho": "समझो", "batao": "बताओ", "chahiye": "चाहिए", "chaiye": "चाहिए",
+        "jaise": "जैसे", "taaki": "ताकि", "taki": "ताकि", "toh": "तो", "to": "तो",
+        "jab": "जब", "tab": "तब", "agar": "अगर", "yahan": "यहाँ", "wahan": "वहाँ",
+        "isse": "इससे", "uske": "उसके", "iske": "इसके", "baad": "बाद", "itna": "इतना", "sirf": "सिर्फ",
+        "ek": "एक", "do": "दो", "har": "हर", "sab": "सब", "kuch": "कुछ", "koi": "कोई",
+        "banao": "बनाओ", "banata": "बनाता", "bana": "बना", "kar": "कर", "dikha": "दिखा", "dikhata": "दिखाता",
+        "samjh": "समझ", "likho": "लिखो", "likhta": "लिखता", "milta": "मिलता", "aata": "आता", "jaata": "जाता",
+        "vrna": "वरना", "warna": "वरना", "lekin": "लेकिन", "magar": "मगर", "bahut": "बहुत", "bohot": "बहुत",
+    }
+    def _dev_sub(m: re.Match[str]) -> str:
+        w = m.group(0)
+        return _ROMAN_TO_DEV.get(w.lower(), w)
+    t = re.sub(r"\b[a-zA-Z]+\b", _dev_sub, t)
     return t
 
 
@@ -86,8 +116,8 @@ def _words_from_elevenlabs_alignment(alignment: dict[str, Any]) -> list[dict[str
     return words
 
 
-def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id: str = "N09NFwYJJG9VSSgdLQbT") -> tuple[float, list[dict[str, Any]]]:
-    """Generate ElevenLabs multilingual audio + exact word-level timestamps."""
+def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id: str = "dtb2DcRUiZX01F9bvBi0") -> tuple[float, list[dict[str, Any]]]:
+    """Generate ElevenLabs multilingual audio (Rian Indian Social Media Explainer) + exact word-level timestamps."""
     if not ELEVENLABS_API_KEY or not tts_text.strip():
         return 0.0, []
     import httpx
@@ -101,7 +131,7 @@ def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id:
                 json={
                     "text": tts_text.strip(),
                     "model_id": "eleven_multilingual_v2",
-                    "voice_settings": {"stability": 0.45, "similarity_boost": 0.82, "style": 0.50, "use_speaker_boost": True, "speed": 1.04},
+                    "voice_settings": {"stability": 0.35, "similarity_boost": 0.78, "style": 0.55, "use_speaker_boost": True, "speed": 1.06},
                 },
             )
             if resp.is_success:
@@ -221,7 +251,9 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
     cursor = 0.25
     for idx, sc in enumerate(scenes):
         raw_txt = (sc.get("spoken") or sc.get("narration") or sc.get("on_screen_text") or "AI Automation").strip()
-        tts_txt = _normalize_tts_hinglish(raw_txt)
+        tts_source = (sc.get("spoken_tts") or raw_txt).strip()
+        tts_txt = _normalize_tts_hinglish(tts_source, use_devanagari=True)
+        edge_txt = _normalize_tts_hinglish(raw_txt, use_devanagari=False)
         bid = f"beat{idx}"
         out_mp3 = audio_dir / f"{bid}.mp3"
         tts_words: list[dict[str, Any]] = []
@@ -234,7 +266,7 @@ async def _synth_beats_audio(scenes: list[dict[str, Any]], audio_dir: Path, voic
         # 2. Fallback to Indian Neural edge-tts at natural +4% cadence
         if dur <= 0.0:
             try:
-                comm = edge_tts.Communicate(tts_txt, voice, rate=rate)
+                comm = edge_tts.Communicate(edge_txt, voice, rate=rate)
                 with out_mp3.open("wb") as f:
                     async for chunk in comm.stream():
                         if chunk["type"] == "audio":
@@ -340,13 +372,13 @@ def _build_scene_card_html(
         inner = sem_html
     elif ui_comp == "code_editor":
         lines = sc.get("code_lines") or [
-            "def auto_patch(pr_diff):",
-            "    issues = scanner.audit(pr_diff)",
-            "    fix = ai_agent.refactor(issues)",
-            "    return git.push_verified(fix)",
+            "def run_pipeline(topic: str):",
+            "    plan = ai_director.analyze(topic)",
+            "    ui = engine.build_live_ui(plan)",
+            "    return renderer.export_hd(ui)",
         ]
         lines_html = "".join(
-            f'<div id="tl-{idx}-{li}" class="term-line"><span class="ln">{li + 1}</span> {html.escape(str(ln)[:50])}</div>'
+            f'<div id="tl-{idx}-{li}" class="term-line"><span class="ln">{li + 1}</span> {html.escape(str(ln)[:48])}</div>'
             for li, ln in enumerate(lines[:4])
         )
         inner = f"""
@@ -354,48 +386,82 @@ def _build_scene_card_html(
           <span class="mac-dot" style="background:#ef4444;"></span>
           <span class="mac-dot" style="background:#f59e0b;"></span>
           <span class="mac-dot" style="background:#10b981;"></span>
-          <span style="margin-left:10px;font-family:var(--font-mono);font-size:20px;color:#94a3b8;">agent.py • {badge}</span>
+          <div class="ide-tabs">
+            <span class="ide-tab active">pipeline.py</span>
+            <span class="ide-tab">ui_engine.tsx</span>
+          </div>
         </div>
         <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
         <div class="term-box">{lines_html}</div>
-        <div class="status-pill"><span class="pulse-dot"></span>{metric}</div>"""
+        <div id="term-out-{idx}" class="term-out">
+          <span style="color:#34d399;font-weight:900;">❯</span> <span>python pipeline.py</span>
+          <span style="color:#38bdf8;margin-left:10px;">✓ {metric}</span>
+        </div>"""
 
     elif ui_comp == "browser_mockup":
-        slug = re.sub(r"[^a-z0-9]+", "-", headline.lower()).strip("-")[:24] or "live-build"
+        slug = re.sub(r"[^a-z0-9]+", "-", headline.lower()).strip("-")[:22] or "live-app"
         inner = f"""
         <div class="mac-header">
           <span class="mac-dot" style="background:#ef4444;"></span>
           <span class="mac-dot" style="background:#f59e0b;"></span>
           <span class="mac-dot" style="background:#10b981;"></span>
-          <div class="url-bar">https://app.codewithpiyush.ai/{slug}</div>
+          <div class="url-bar">🔒 https://app.codewithpiyush.ai/{slug}</div>
         </div>
-        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
-        <div id="br-hero-{idx}" class="browser-hero">
-          <div style="font-size:22px;font-weight:800;color:#60a5fa;margin-bottom:8px;">LIVE PRODUCTION INTERFACE</div>
-          <div style="font-size:26px;font-weight:700;line-height:1.35;">{narration}</div>
-          <div id="br-btn-{idx}" class="mini-btn">⚡ Execute Workflow</div>
+        <div id="br-hero-{idx}" class="browser-app">
+          <div class="br-nav">
+            <span style="font-weight:900;color:var(--blue);">{headline[:22]}</span>
+            <div style="display:flex;gap:8px;">
+              <span class="br-pill">Overview</span>
+              <span class="br-pill active">Live Demo</span>
+            </div>
+          </div>
+          <div class="br-split">
+            <div class="br-sidebar">
+              <div class="br-side-item active">● Workflow</div>
+              <div class="br-side-item">○ API Logs</div>
+              <div class="br-side-item">○ Analytics</div>
+            </div>
+            <div class="br-main">
+              <div style="font-size:17px;font-weight:800;color:#38bdf8;margin-bottom:6px;">LIVE PROJECT PREVIEW</div>
+              <div style="font-size:22px;font-weight:800;line-height:1.3;margin-bottom:14px;">{narration[:76]}</div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div id="br-btn-{idx}" class="mini-btn" style="margin-top:0;">⚡ Run Action</div>
+                <div id="br-resp-{idx}" class="br-resp">✓ 200 OK • {metric[:18]}</div>
+              </div>
+            </div>
+          </div>
         </div>"""
 
     elif ui_comp == "mobile_ui":
         inner = f"""
         <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
         <div class="phone-frame">
-          <div class="phone-notch"></div>
+          <div class="phone-status"><span>9:41</span><div class="phone-notch" style="margin:0;"></div><span>5G 100%</span></div>
           <div id="mob-toast-{idx}" class="mob-toast">
-            <span style="color:#10b981;font-weight:900;">● LIVE ALERT</span><br/>
+            <span style="color:#10b981;font-weight:900;">● LIVE PUSH ALERT</span><br/>
             <span>{metric}</span>
           </div>
-          <div class="mob-card">{narration}</div>
+          <div class="mob-card">
+            <div style="font-size:16px;color:#94a3b8;font-weight:800;margin-bottom:6px;">ACTIVE WORKFLOW</div>
+            <div style="font-size:21px;font-weight:700;margin-bottom:12px;">{narration[:70]}</div>
+            <div style="height:10px;background:#1e293b;border-radius:999px;overflow:hidden;">
+              <div id="mob-prog-{idx}" style="height:100%;width:86%;background:linear-gradient(90deg,#0ea5e9,#10b981);border-radius:999px;"></div>
+            </div>
+          </div>
         </div>"""
 
     elif ui_comp == "ai_chat":
         inner = f"""
         <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
-        <div id="chat-u-{idx}" class="chat-bubble chat-user">User: Automate {headline.lower()} cleanly</div>
+        <div id="chat-u-{idx}" class="chat-bubble chat-user">Prompt: Build &amp; automate {headline.lower()[:34]}</div>
+        <div id="chat-think-{idx}" class="chat-think"><span class="pulse-dot"></span><span>AI Agent generating architecture...</span></div>
         <div id="chat-a-{idx}" class="chat-bubble chat-ai">
-          <strong style="color:#60a5fa;">AI Engine:</strong> {narration}
-        </div>
-        <div class="status-pill" style="margin-top:16px;"><span class="pulse-dot"></span>{metric}</div>"""
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="color:#38bdf8;">⚡ AI Workspace</strong>
+            <span style="font-size:15px;font-weight:800;color:#10b981;">{metric}</span>
+          </div>
+          <div>{narration[:84]}</div>
+        </div>"""
 
     elif ui_comp == "split_compare":
         b_txt = html.escape((sc.get("before_text") or "Conventional Approach")[:32])
@@ -423,12 +489,16 @@ def _build_scene_card_html(
 
     elif ui_comp == "saas_dashboard":
         inner = f"""
-        <div class="hook-headline">{headline}</div>
-        <div class="hook-subline">{metric}</div>
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div class="kpi-row">
+          <div id="kpi-{idx}-1" class="kpi-card"><div class="kpi-lbl">STATUS</div><div class="kpi-val kpi-live">LIVE</div></div>
+          <div id="kpi-{idx}-2" class="kpi-card"><div class="kpi-lbl">IMPACT</div><div class="kpi-val" style="color:var(--blue);">{metric[:14]}</div></div>
+          <div id="kpi-{idx}-3" class="kpi-card"><div class="kpi-lbl">LATENCY</div><div class="kpi-val">18ms</div></div>
+        </div>
         <div class="bar-chart">
-          <div id="bar-{idx}-1" class="bar" style="height:30%;"></div>
-          <div id="bar-{idx}-2" class="bar" style="height:48%;"></div>
-          <div id="bar-{idx}-3" class="bar" style="height:68%;"></div>
+          <div id="bar-{idx}-1" class="bar" style="height:34%;"></div>
+          <div id="bar-{idx}-2" class="bar" style="height:52%;"></div>
+          <div id="bar-{idx}-3" class="bar" style="height:72%;"></div>
           <div id="bar-{idx}-4" class="bar active" style="height:96%;"></div>
         </div>"""
 
@@ -591,18 +661,24 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         if sem_tweens:
             micro_tweens.extend(sem_tweens)
         elif ui_comp == "saas_dashboard":
+            for ki in range(1, 4):
+                micro_tweens.append(f'tl.fromTo("#kpi-{idx}-{ki}", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.28 }}, {t1 + (ki - 1) * 0.16:.2f});')
             for bi in range(1, 5):
-                micro_tweens.append(f'tl.fromTo("#bar-{idx}-{bi}", {{ scaleY: 0.15 }}, {{ scaleY: 1, duration: 0.45, ease: "power2.out" }}, {t1 + (bi - 1) * 0.30:.2f});')
+                micro_tweens.append(f'tl.fromTo("#bar-{idx}-{bi}", {{ scaleY: 0.15 }}, {{ scaleY: 1, duration: 0.45, ease: "power2.out" }}, {t1 + 0.25 + (bi - 1) * 0.24:.2f});')
         elif ui_comp == "code_editor":
             for li in range(4):
-                micro_tweens.append(f'tl.fromTo("#tl-{idx}-{li}", {{ opacity: 0, x: -16 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {t1 + li * 0.55:.2f});')
+                micro_tweens.append(f'tl.fromTo("#tl-{idx}-{li}", {{ opacity: 0, x: -16 }}, {{ opacity: 1, x: 0, duration: 0.26 }}, {t1 + li * 0.45:.2f});')
+            micro_tweens.append(f'tl.fromTo("#term-out-{idx}", {{ opacity: 0, y: 12 }}, {{ opacity: 1, y: 0, duration: 0.30 }}, {t3:.2f});')
         elif ui_comp == "browser_mockup":
             micro_tweens.append(f'tl.fromTo("#br-hero-{idx}", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {t1:.2f});')
-            micro_tweens.append(f'tl.to("#br-btn-{idx}", {{ scale: 0.94, duration: 0.12, yoyo: true, repeat: 1 }}, {t2:.2f});')
+            micro_tweens.append(f'tl.to("#br-btn-{idx}", {{ scale: 0.93, duration: 0.12, yoyo: true, repeat: 1 }}, {t2:.2f});')
+            micro_tweens.append(f'tl.fromTo("#br-resp-{idx}", {{ opacity: 0, scale: 0.9 }}, {{ opacity: 1, scale: 1, duration: 0.28, ease: "back.out(1.5)" }}, {t3:.2f});')
         elif ui_comp == "mobile_ui":
             micro_tweens.append(f'tl.fromTo("#mob-toast-{idx}", {{ opacity: 0, y: -22 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "back.out(1.6)" }}, {t2:.2f});')
+            micro_tweens.append(f'tl.fromTo("#mob-prog-{idx}", {{ scaleX: 0.15 }}, {{ scaleX: 1, duration: 0.75, ease: "power2.out", transformOrigin: "left center" }}, {t1:.2f});')
         elif ui_comp == "ai_chat":
             micro_tweens.append(f'tl.fromTo("#chat-u-{idx}", {{ opacity: 0, x: 20 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {t1:.2f});')
+            micro_tweens.append(f'tl.fromTo("#chat-think-{idx}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.22 }}, {t1 + 0.35:.2f});')
             micro_tweens.append(f'tl.fromTo("#chat-a-{idx}", {{ opacity: 0, y: 16 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {t2:.2f});')
         elif ui_comp == "split_compare":
             micro_tweens.append(f'tl.fromTo("#cmp-b-{idx}", {{ opacity: 0, x: -24 }}, {{ opacity: 1, x: 0, duration: 0.30 }}, {t1:.2f});')
@@ -728,6 +804,33 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .figma-box.dark .url-bar {{ color: #cbd5e1; }}
       .browser-hero {{ background: rgba(15,23,42,0.06); border: 2px solid rgba(148,163,184,0.28); border-radius: 14px; padding: 26px; }}
       .figma-box.dark .browser-hero {{ background: rgba(255,255,255,0.04); }}
+      .ide-tabs {{ display: flex; gap: 8px; margin-left: 10px; }}
+      .ide-tab {{ font-family: var(--font-mono); font-size: 16px; font-weight: 700; padding: 5px 12px; border-radius: 6px; background: rgba(148,163,184,0.14); color: #94a3b8; }}
+      .ide-tab.active {{ background: rgba(0,123,255,0.2); color: #38bdf8; border: 1px solid rgba(56,189,248,0.45); }}
+      .term-out {{ background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 12px 16px; font-family: var(--font-mono); font-size: 18px; color: #e2e8f0; }}
+      .browser-app {{ border: 2px solid rgba(148,163,184,0.28); border-radius: 14px; overflow: hidden; background: rgba(15,23,42,0.04); }}
+      .figma-box.dark .browser-app {{ background: rgba(255,255,255,0.04); }}
+      .br-nav {{ display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid rgba(148,163,184,0.22); font-size: 18px; }}
+      .br-pill {{ padding: 4px 10px; border-radius: 6px; font-size: 16px; font-weight: 700; color: #334155; }}
+      .figma-box.dark .br-pill {{ color: #cbd5e1; }}
+      .br-pill.active {{ background: rgba(0,123,255,0.16); color: var(--blue); }}
+      .br-split {{ display: grid; grid-template-columns: 150px 1fr; min-height: 190px; }}
+      .br-sidebar {{ border-right: 1px solid rgba(148,163,184,0.22); padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; font-size: 17px; font-weight: 700; color: #334155; }}
+      .figma-box.dark .br-sidebar {{ color: #cbd5e1; }}
+      .br-side-item.active {{ color: var(--blue); }}
+      .br-main {{ padding: 18px; }}
+      .br-resp {{ font-family: var(--font-mono); font-size: 17px; font-weight: 800; color: #047857; background: rgba(16,185,129,0.14); padding: 8px 12px; border-radius: 8px; }}
+      .figma-box.dark .br-resp {{ color: #34d399; }}
+      .kpi-row {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 22px; }}
+      .kpi-card {{ background: rgba(15,23,42,0.05); border: 1.5px solid rgba(148,163,184,0.28); border-radius: 12px; padding: 14px 12px; }}
+      .figma-box.dark .kpi-card {{ background: rgba(255,255,255,0.05); }}
+      .kpi-lbl {{ font-size: 16px; font-weight: 800; color: #334155; margin-bottom: 4px; }}
+      .figma-box.dark .kpi-lbl {{ color: #cbd5e1; }}
+      .kpi-val {{ font-size: 26px; font-weight: 900; }}
+      .kpi-live {{ color: #047857; }}
+      .figma-box.dark .kpi-live {{ color: #34d399; }}
+      .phone-status {{ display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; color: #94a3b8; margin-bottom: 16px; }}
+      .chat-think {{ display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #38bdf8; margin: 4px 0 12px; }}
       .mini-btn {{ display: inline-block; margin-top: 18px; background: var(--blue); color: #ffffff; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 10px; }}
       .phone-frame {{ margin: 0 auto; width: 380px; background: #0b1220; color: #f8fafc; border: 4px solid #334155; border-radius: 36px; padding: 20px 22px 28px; box-shadow: 0 18px 38px rgba(0,0,0,0.3); }}
       .phone-notch {{ width: 120px; height: 14px; background: #1e293b; border-radius: 999px; margin: 0 auto 20px; }}
