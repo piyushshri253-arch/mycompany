@@ -123,6 +123,28 @@ def _deterministic_3d_action_plan(narration: str, sc: dict[str, Any], is_last: b
             "background_atmosphere": "backend_architecture",
             "transition": "slide_left",
         }
+    if ("%" in low or "$" in low or _has_word(low, "percent", "revenue", "growth", "metric", "dashboard", "roi", "booking rate")) and _has_word(low, "result", "badh", "drop", "growth", "rate", "dashboard", "analytics"):
+        return {
+            "technical_domain": "analytics",
+            "main_subject": "Real-Time Growth & Latency Dashboard",
+            "visual_asset_type": "saas_dashboard",
+            "required_3d_object": "analytics_kpi_dashboard",
+            "object_action": "kpi_metrics_and_bars_animate",
+            "camera_movement": "zoom_in",
+            "background_atmosphere": "clean_analytics_grid",
+            "transition": "slide_left",
+        }
+    if _has_word(low, "form", "forms", "signup", "login", "checkout", "submit", "spinner", "input"):
+        return {
+            "technical_domain": "frontend",
+            "main_subject": "Interactive Web Form & Submission",
+            "visual_asset_type": "form_ui",
+            "required_3d_object": "contact_form_with_submit_spinner",
+            "object_action": "form_fills_and_submits",
+            "camera_movement": "zoom_in",
+            "background_atmosphere": "clean_frontend_ui",
+            "transition": "slide_left",
+        }
     if _has_word(low, "gear", "gears", "engine", "motor", "mechanical", "turbine"):
         return {
             "main_subject": "Interlocking Mechanical Gears",
@@ -232,8 +254,8 @@ def build_semantic_director_plan(
         vtype = det["visual_asset_type"]
         if vtype in ("threejs_3d",) and ov.get("visual_asset_type") in (
             "mri_scanner_3d", "magnetic_field_3d", "database_3d", "mechanical_gears_3d",
-            "heart_pump_3d", "api_network_3d", "mechanism_sim", "ml_pipeline",
-            "code_editor", "split_compare", "saas_dashboard", "mobile_ui", "cta_card",
+            "heart_pump_3d", "mechanism_sim", "ml_pipeline", "form_ui", "browser_mockup",
+            "code_editor", "split_compare", "saas_dashboard", "mobile_ui", "ai_chat",
         ) and not is_last:
             vtype = ov["visual_asset_type"]
             det["main_subject"] = ov.get("main_subject") or det["main_subject"]

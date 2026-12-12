@@ -398,6 +398,32 @@ def _build_scene_card_html(
           <span style="color:#38bdf8;margin-left:10px;">✓ {metric}</span>
         </div>"""
 
+    elif ui_comp == "form_ui":
+        nar_l = (sc.get("spoken") or sc.get("narration") or "").lower()
+        is_slow = any(k in nar_l for k in ("spinner", "loading", "slow", "timeout", "drop", "close", "haar", "blocking", "mistake", "wait"))
+        btn_txt = "⏳ Loading 12s..." if is_slow else "✓ Submitted (38ms)"
+        btn_cls = "form-btn-slow" if is_slow else "form-btn-fast"
+        alert_txt = "⚠ 504 Timeout • Client Closed Tab" if is_slow else "✓ Lead Dispatched to CRM & Slack"
+        alert_cls = "form-alert-bad" if is_slow else "form-alert-good"
+        inner = f"""
+        <div class="mac-header">
+          <span class="mac-dot" style="background:#ef4444;"></span>
+          <span class="mac-dot" style="background:#f59e0b;"></span>
+          <span class="mac-dot" style="background:#10b981;"></span>
+          <div class="url-bar">🔒 https://app.codewithpiyush.ai/contact</div>
+        </div>
+        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div class="form-card">
+          <div id="fm-f1-{idx}" class="form-field"><span class="form-lbl">WORK EMAIL</span><span class="form-val">rahul@enterprise.io</span></div>
+          <div id="fm-f2-{idx}" class="form-field"><span class="form-lbl">PROJECT SCOPE</span><span class="form-val">Enterprise AI Automation</span></div>
+          <div class="form-actions">
+            <div id="fm-btn-{idx}" class="mini-btn {btn_cls}" style="margin-top:0;">
+              {"<span id='fm-spin-" + str(idx) + "' class='form-spinner'></span>" if is_slow else ""}{btn_txt}
+            </div>
+            <div id="fm-al-{idx}" class="form-alert {alert_cls}">{alert_txt}</div>
+          </div>
+        </div>"""
+
     elif ui_comp == "browser_mockup":
         slug = re.sub(r"[^a-z0-9]+", "-", headline.lower()).strip("-")[:22] or "live-app"
         inner = f"""
@@ -669,6 +695,12 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
             for li in range(4):
                 micro_tweens.append(f'tl.fromTo("#tl-{idx}-{li}", {{ opacity: 0, x: -16 }}, {{ opacity: 1, x: 0, duration: 0.26 }}, {t1 + li * 0.45:.2f});')
             micro_tweens.append(f'tl.fromTo("#term-out-{idx}", {{ opacity: 0, y: 12 }}, {{ opacity: 1, y: 0, duration: 0.30 }}, {t3:.2f});')
+        elif ui_comp == "form_ui":
+            micro_tweens.append(f'tl.fromTo("#fm-f1-{idx}", {{ opacity: 0, y: 12 }}, {{ opacity: 1, y: 0, duration: 0.25 }}, {t1:.2f});')
+            micro_tweens.append(f'tl.fromTo("#fm-f2-{idx}", {{ opacity: 0, y: 12 }}, {{ opacity: 1, y: 0, duration: 0.25 }}, {t1 + 0.22:.2f});')
+            micro_tweens.append(f'tl.to("#fm-btn-{idx}", {{ scale: 0.94, duration: 0.12, yoyo: true, repeat: 1 }}, {t2:.2f});')
+            micro_tweens.append(f'if (document.querySelector("#fm-spin-{idx}")) tl.to("#fm-spin-{idx}", {{ rotation: 720, duration: 2.0, ease: "none" }}, {t2 + 0.1:.2f});')
+            micro_tweens.append(f'tl.fromTo("#fm-al-{idx}", {{ opacity: 0, y: 10 }}, {{ opacity: 1, y: 0, duration: 0.30 }}, {t3:.2f});')
         elif ui_comp == "browser_mockup":
             micro_tweens.append(f'tl.fromTo("#br-hero-{idx}", {{ opacity: 0, y: 18 }}, {{ opacity: 1, y: 0, duration: 0.35 }}, {t1:.2f});')
             micro_tweens.append(f'tl.to("#br-btn-{idx}", {{ scale: 0.93, duration: 0.12, yoyo: true, repeat: 1 }}, {t2:.2f});')
@@ -829,6 +861,23 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .kpi-val {{ font-size: 26px; font-weight: 900; }}
       .kpi-live {{ color: #047857; }}
       .figma-box.dark .kpi-live {{ color: #34d399; }}
+      .form-card {{ background: rgba(15,23,42,0.05); border: 2px solid rgba(148,163,184,0.28); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }}
+      .figma-box.dark .form-card {{ background: rgba(255,255,255,0.04); }}
+      .form-field {{ background: rgba(255,255,255,0.85); border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }}
+      .figma-box.dark .form-field {{ background: rgba(15,23,42,0.85); border-color: #334155; }}
+      .form-lbl {{ font-size: 16px; font-weight: 800; color: #334155; }}
+      .figma-box.dark .form-lbl {{ color: #cbd5e1; }}
+      .form-val {{ font-family: var(--font-mono); font-size: 19px; font-weight: 700; color: #0f172a; }}
+      .figma-box.dark .form-val {{ color: #f8fafc; }}
+      .form-actions {{ display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; flex-wrap: wrap; }}
+      .form-btn-slow {{ background: #dc2626 !important; display: inline-flex; align-items: center; gap: 10px; }}
+      .form-btn-fast {{ background: #047857 !important; }}
+      .form-spinner {{ width: 18px; height: 18px; border: 3px solid rgba(255,255,255,0.35); border-top-color: #ffffff; border-radius: 50%; display: inline-block; }}
+      .form-alert {{ font-size: 17px; font-weight: 800; padding: 8px 12px; border-radius: 8px; }}
+      .form-alert-bad {{ color: #b91c1c; background: rgba(239,68,68,0.14); }}
+      .figma-box.dark .form-alert-bad {{ color: #fca5a5; }}
+      .form-alert-good {{ color: #047857; background: rgba(16,185,129,0.14); }}
+      .figma-box.dark .form-alert-good {{ color: #34d399; }}
       .phone-status {{ display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; color: #94a3b8; margin-bottom: 16px; }}
       .chat-think {{ display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #38bdf8; margin: 4px 0 12px; }}
       .mini-btn {{ display: inline-block; margin-top: 18px; background: var(--blue); color: #ffffff; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 10px; }}

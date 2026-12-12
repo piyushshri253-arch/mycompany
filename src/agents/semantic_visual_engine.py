@@ -121,6 +121,8 @@ def analyze_sentence_semantics(
         ui_comp = "cta_card"
     elif sc.get("code_lines"):
         ui_comp = "code_editor"
+    elif _has_word(narration, "form", "forms", "signup", "login", "checkout", "submit", "spinner", "input"):
+        ui_comp = "form_ui"
     elif _has_word(narration, "database", "postgres", "sql", "warehouse") and _has_word(
         narration, "store", "stores", "retrieve", "retrieves", "query", "application", "applications", "read", "save"
     ):
@@ -151,8 +153,8 @@ def analyze_sentence_semantics(
     else:
         ui_comp = "system_flow"
 
-    if not forced and not is_last and ui_comp == prev_comp and ui_comp not in ("database_flow", "api_exchange", "ml_pipeline", "threejs_3d", "mechanism_sim", "code_editor"):
-        for alt in ("threejs_3d", "mechanism_sim", "system_flow", "saas_dashboard", "ai_chat", "browser_mockup", "mobile_ui", "split_compare"):
+    if not forced and not is_last and ui_comp == prev_comp and ui_comp not in ("database_flow", "api_exchange", "ml_pipeline", "threejs_3d", "mechanism_sim", "code_editor", "form_ui"):
+        for alt in ("browser_mockup", "saas_dashboard", "ai_chat", "mobile_ui", "system_flow", "split_compare"):
             if alt != prev_comp:
                 ui_comp = alt
                 break
