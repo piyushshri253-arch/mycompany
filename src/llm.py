@@ -37,17 +37,18 @@ def _extract_json(text: str) -> Any:
     if fence_match:
         cleaned = fence_match.group(1).strip()
     try:
-        return json.loads(cleaned)
+        return json.loads(cleaned, strict=False)
     except Exception:
         obj_match = re.search(r"(\{[\s\S]*\}|\[[\s\S]*\])", cleaned)
         if obj_match:
             candidate = obj_match.group(1)
             try:
-                return json.loads(candidate)
+                return json.loads(candidate, strict=False)
             except Exception:
-                # Strip trailing commas before } or ]
+                # Strip trailing commas and control characters before } or ]
                 repaired = re.sub(r",\s*([}\]])", r"\1", candidate)
-                return json.loads(repaired)
+                repaired = re.sub(r"[\x00-\x1f]+", " ", repaired)
+                return json.loads(repaired, strict=False)
         raise
 
 
@@ -179,7 +180,7 @@ def call_llm(prompt: str, system_role: str = "") -> str:
 def call_llm_json(prompt: str, system_role: str = "") -> Any:
     """Call LLM and parse the response as JSON, retrying once if output is empty/malformed."""
     last_err: Exception | None = None
-    for attempt in range(2):
+    for attempt in range(3):
         suffix = (
             "Return ONLY valid JSON without extra commentary."
             if attempt == 0
