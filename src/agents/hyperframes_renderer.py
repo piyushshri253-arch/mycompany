@@ -907,7 +907,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .cso-badges {{ display: flex; flex-wrap: wrap; gap: 10px; }}
       .cso-pill {{ display: inline-block; font-size: 17px; font-weight: 800; padding: 6px 14px; border-radius: 999px; background: rgba(15,23,42,0.08); color: #0f172a; border: 1.5px solid #cbd5e1; }}
       .figma-box.dark .cso-pill {{ background: rgba(255,255,255,0.08); color: #f8fafc; border-color: #334155; }}
-      .cso-pill-acc {{ background: #007bff; color: #ffffff; border-color: #007bff; }}
+      .cso-pill-acc {{ background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }}
       .cso-counter {{ display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #f8fafc; border-radius: 14px; padding: 16px 20px; border: 2px solid #334155; }}
       .cso-c-lbl {{ font-size: 16px; font-weight: 800; color: #94a3b8; }}
       .cso-c-sub {{ font-size: 18px; font-weight: 700; color: #38bdf8; margin-top: 2px; }}
@@ -936,6 +936,28 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .figma-box.dark .cso-alert.cso-tone-bad {{ color: #fca5a5; }}
       .cso-alert.cso-tone-good {{ background: rgba(16,185,129,0.14); border-color: #10b981; color: #047857; }}
       .figma-box.dark .cso-alert.cso-tone-good {{ color: #34d399; }}
+      .cso-prop-row {{ display: flex; justify-content: space-around; align-items: center; gap: 10px; padding: 10px 4px; }}
+      .cso-prop-item {{ width: 74px; height: 74px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: rgba(0,123,255,0.10); border: 2px solid rgba(0,123,255,0.35); color: #0f172a; }}
+      .figma-box.dark .cso-prop-item {{ background: rgba(56,189,248,0.12); border-color: rgba(56,189,248,0.45); color: #f8fafc; }}
+      .cso-prop-item.cso-tone-bad {{ color: #dc2626; border-color: #ef4444; background: rgba(239,68,68,0.12); }}
+      .cso-prop-item.cso-tone-good {{ color: #047857; border-color: #10b981; background: rgba(16,185,129,0.12); }}
+      .figma-box.dark .cso-prop-item.cso-tone-good {{ color: #34d399; }}
+      .cso-phone {{ margin: 0 auto; width: 390px; background: #0b1220; color: #f8fafc; border: 4px solid #334155; border-radius: 34px; padding: 16px 20px 22px; box-shadow: 0 18px 36px rgba(0,0,0,0.32); }}
+      .cso-ph-top {{ display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 800; color: #94a3b8; margin-bottom: 12px; }}
+      .cso-ph-notch {{ width: 100px; height: 12px; background: #1e293b; border-radius: 999px; }}
+      .cso-ph-app {{ font-size: 16px; font-weight: 800; color: #38bdf8; margin-bottom: 4px; }}
+      .cso-ph-title {{ font-size: 24px; font-weight: 900; color: #ffffff; margin-bottom: 12px; }}
+      .cso-ph-input {{ background: #1e293b; border: 1.5px solid #475569; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }}
+      .cso-ph-lbl {{ display: block; font-size: 13px; font-weight: 800; color: #94a3b8; margin-bottom: 2px; }}
+      .cso-ph-val {{ font-family: var(--font-mono); font-size: 21px; font-weight: 800; color: #ffffff; }}
+      .cso-ph-btn {{ background: #1d4ed8; color: #ffffff; text-align: center; font-size: 20px; font-weight: 900; padding: 12px; border-radius: 12px; }}
+      .cso-timer {{ display: flex; align-items: center; gap: 16px; background: rgba(15,23,42,0.06); border: 2px solid #cbd5e1; border-radius: 14px; padding: 14px 18px; color: #0f172a; }}
+      .figma-box.dark .cso-timer {{ background: rgba(255,255,255,0.06); border-color: #334155; color: #f8fafc; }}
+      .cso-timer.cso-tone-bad {{ border-color: #ef4444; background: rgba(239,68,68,0.12); color: #b91c1c; }}
+      .figma-box.dark .cso-timer.cso-tone-bad {{ color: #fca5a5; }}
+      .cso-tm-ico {{ display: inline-flex; flex-shrink: 0; }}
+      .cso-tm-lbl {{ font-size: 15px; font-weight: 800; opacity: 0.85; }}
+      .cso-tm-val {{ font-family: var(--font-mono); font-size: 36px; font-weight: 900; }}
       .phone-status {{ display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; color: #94a3b8; margin-bottom: 16px; }}
       .chat-think {{ display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #38bdf8; margin: 4px 0 12px; }}
       .mini-btn {{ display: inline-block; margin-top: 18px; background: var(--blue); color: #ffffff; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 10px; }}

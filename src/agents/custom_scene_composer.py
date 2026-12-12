@@ -1,4 +1,4 @@
-"""Dynamic Custom Scene Composer: generates word-synced, script-specific visual objects in Morena's style."""
+"""Dynamic Custom Scene Composer: generates word-synced visual SVG objects & phone mockups in Morena's style."""
 
 from __future__ import annotations
 
@@ -9,6 +9,16 @@ from typing import Any
 from src.agents.asset_manager import get_svg_icon
 from src.llm import call_llm_json, is_demo_mode
 
+_PROP_SVGS: dict[str, str] = {
+    "chair": '<svg viewBox="0 0 64 64" width="64" height="64"><path d="M16 14h32v20H16z" fill="none" stroke="currentColor" stroke-width="4" rx="6"/><path d="M10 26h8v16h28V26h8v22H10z" fill="currentColor" opacity="0.22"/><path d="M10 26h8v16h28V26h8v22H10zM16 48v8M48 48v8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
+    "person": '<svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="20" r="11" fill="currentColor"/><path d="M12 54c0-11 9-18 20-18s20 7 20 18" fill="currentColor"/></svg>',
+    "clock": '<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M32 18v15l10 6" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></svg>',
+    "server": '<svg viewBox="0 0 64 64" width="60" height="60"><rect x="10" y="10" width="44" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><rect x="10" y="36" width="44" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="20" cy="19" r="3" fill="#10b981"/><circle cx="20" cy="45" r="3" fill="#38bdf8"/></svg>',
+    "cart": '<svg viewBox="0 0 64 64" width="58" height="58"><path d="M8 12h8l8 28h24l6-18H20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="50" r="4" fill="currentColor"/><circle cx="46" cy="50" r="4" fill="currentColor"/></svg>',
+    "money": '<svg viewBox="0 0 64 64" width="58" height="58"><rect x="8" y="16" width="48" height="32" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="32" cy="32" r="8" fill="currentColor" opacity="0.28"/><circle cx="32" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>',
+    "laptop": '<svg viewBox="0 0 64 64" width="60" height="60"><rect x="12" y="14" width="40" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="4"/><path d="M6 46h52" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>',
+}
+
 
 def _find_word_time(words: list[dict[str, Any]], trigger: str, fallback: float, start: float, end: float) -> float:
     """Find the exact absStart timestamp when a trigger word is spoken."""
@@ -17,7 +27,7 @@ def _find_word_time(words: list[dict[str, Any]], trigger: str, fallback: float, 
         return round(fallback, 3)
     for w in words:
         tok = re.sub(r"[^a-z0-9]", "", str(w.get("text") or "").lower())
-        if tok and (tok == trig or trig in tok or tok in trig and len(tok) >= 3):
+        if tok and (tok == trig or trig in tok or (tok in trig and len(tok) >= 3)):
             t = float(w.get("absStart") or w.get("start") or fallback)
             return round(max(start + 0.08, min(end - 0.35, t)), 3)
     return round(fallback, 3)
@@ -32,7 +42,7 @@ def compose_custom_scene_objects(
     end: float,
     is_dark: bool = False,
 ) -> tuple[str, list[str]] | None:
-    """Ask LLM to compose script-specific interactive objects synchronized to spoken words."""
+    """Compose word-synced visual SVG objects, LED boards, or realistic phone mockups."""
     if is_demo_mode():
         return None
 
@@ -44,32 +54,42 @@ def compose_custom_scene_objects(
     word_list = [str(w.get("text") or "") for w in words[:40] if w.get("text")]
     headline = (sc.get("on_screen_text") or sc.get("card_title") or sem.get("main_subject") or "SYSTEM").strip()[:42]
 
-    prompt = f"""You are a Motion Graphics Director for Morena (@codewithpiyush.ai).
-Given this narration sentence and its spoken words, design 3 to 4 domain-specific visual objects that LITERALLY illustrate what is being said (e.g., if it mentions a clinic queue -> counter "09", patient icons, "Waiting 2:00:00" alert; if it mentions booking -> typing input "Rahul", "Get Token" button; if it mentions an API/order/payment -> order card, status badge, etc.).
-DO NOT use generic placeholder text. Use real concrete values matching the narration.
+    prompt = f"""You are a Visual Motion Director for Morena (@codewithpiyush.ai).
+Given this narration, choose 2 to 4 VISUAL OBJECTS (not plain text cards!) that literally show the story:
+- Available object kinds:
+  1. "led_board": Digital counter board (e.g. label="NOW SERVING", value="09", sub="MANUAL QUEUE", tone="bad"|"good")
+  2. "prop_row": Visual illustration row using prop="person"|"chair"|"server"|"cart"|"money"|"laptop"|"clock", count=3..5, label="5 PATIENTS WAITING"
+  3. "phone_typing": Realistic smartphone mockup with app_name, action_title, input_label, input_value, button_text
+  4. "timer_alert": Big visual clock + time/status (e.g. label="WAITING TIME", value="2:00:00", tone="bad"|"good")
+  5. "flow_steps": 3 connected visual nodes (items=["Step 1", "Step 2", "Step 3"])
 
 NARRATION: {narration}
 HEADLINE: {headline}
 SPOKEN WORDS: {', '.join(word_list)}
 
-Return a strict JSON object:
+Return strict JSON:
 {{
-  "top_badges": ["Badge 1 (max 22 chars)", "Badge 2 (max 24 chars)"],
+  "top_badges": ["Badge 1", "Badge 2"],
   "objects": [
     {{
-      "kind": "counter_box" | "icon_row" | "typing_input" | "flow_steps" | "alert_banner",
-      "label": "SHORT UPPERCASE LABEL (max 22 chars)",
-      "value": "Concrete value (e.g. '09', 'Rahul Sharma', '2:00:00', '200 OK')",
-      "sub": "Optional short subtext (max 30 chars)",
-      "tone": "neutral" | "good" | "bad" | "accent",
-      "items": ["item1", "item2", "item3"],
-      "trigger_word": "exact word from SPOKEN WORDS when this object should animate in"
+      "kind": "led_board" | "prop_row" | "phone_typing" | "timer_alert" | "flow_steps",
+      "prop": "person" | "chair" | "server" | "cart" | "money" | "laptop" | "clock",
+      "count": 4,
+      "label": "SHORT LABEL",
+      "value": "09 or 2:00:00 or Rahul",
+      "sub": "short subtext",
+      "app_name": "App Name (for phone_typing)",
+      "action_title": "Book Token (for phone_typing)",
+      "button_text": "Get Token (for phone_typing)",
+      "tone": "neutral" | "good" | "bad",
+      "items": ["a", "b", "c"],
+      "trigger_word": "word from SPOKEN WORDS"
     }}
   ]
 }}"""
 
     try:
-        spec = call_llm_json(prompt, system_role="Output strict JSON only. Concrete domain objects only.")
+        spec = call_llm_json(prompt, system_role="Output strict JSON only. Use visual props & phone mockups.")
     except Exception:
         return None
 
@@ -88,55 +108,74 @@ Return a strict JSON object:
     if badges_html:
         body_parts.append(f'<div class="cso-badges">{badges_html}</div>')
         for bi in range(len(badges)):
-            tweens.append(f'tl.fromTo("#cso-bg-{idx}-{bi}", {{ opacity: 0, y: -10 }}, {{ opacity: 1, y: 0, duration: 0.22 }}, {start + 0.12 + bi * 0.14:.3f});')
+            tweens.append(f'tl.fromTo("#cso-bg-{idx}-{bi}", {{ opacity: 0, y: -10 }}, {{ opacity: 1, y: 0, duration: 0.22 }}, {start + 0.10 + bi * 0.14:.3f});')
 
     n_objs = len(objs)
     for oi, obj in enumerate(objs):
         if not isinstance(obj, dict):
             continue
-        kind = str(obj.get("kind") or "alert_banner")
-        lbl = html.escape(str(obj.get("label") or "STATUS")[:26])
-        val = html.escape(str(obj.get("value") or "")[:34])
-        sub = html.escape(str(obj.get("sub") or "")[:36])
+        kind = str(obj.get("kind") or "timer_alert")
+        lbl = html.escape(str(obj.get("label") or "STATUS")[:24])
+        val = html.escape(str(obj.get("value") or "")[:28])
+        sub = html.escape(str(obj.get("sub") or "")[:32])
         tone = str(obj.get("tone") or "neutral")
-        tone_cls = f"cso-tone-{tone}" if tone in ("good", "bad", "accent") else ""
-        default_t = start + 0.25 + (dur * 0.68 * oi / max(1, n_objs))
+        tone_cls = f"cso-tone-{tone}" if tone in ("good", "bad") else ""
+        default_t = start + 0.22 + (dur * 0.65 * oi / max(1, n_objs))
         t_at = _find_word_time(words, str(obj.get("trigger_word") or ""), default_t, start, end)
         el_id = f"cso-{idx}-{oi}"
 
-        if kind == "counter_box":
+        if kind == "led_board":
             body_parts.append(f"""
             <div id="{el_id}" class="cso-counter {tone_cls}">
               <div><div class="cso-c-lbl">{lbl}</div><div class="cso-c-sub">{sub or "LIVE"}</div></div>
-              <div class="cso-c-val">{val or "01"}</div>
+              <div class="cso-c-val">{val or "09"}</div>
             </div>""")
-        elif kind == "icon_row":
-            items = [str(x)[:18] for x in (obj.get("items") or ["Step 1", "Step 2", "Step 3"])[:4]]
-            chips = "".join(
-                f'<div class="cso-ichip"><span class="cso-isvg">{get_svg_icon(it)}</span><span>{html.escape(it)}</span></div>'
-                for it in items
+            tweens.append(f'tl.fromTo("#{el_id}", {{ opacity: 0, y: 18, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.30, ease: "back.out(1.4)" }}, {t_at:.3f});')
+
+        elif kind == "prop_row":
+            prop_key = str(obj.get("prop") or "person").lower()
+            svg = _PROP_SVGS.get(prop_key, _PROP_SVGS["person"])
+            cnt = max(3, min(5, int(obj.get("count") or 4)))
+            props_html = "".join(
+                f'<div id="{el_id}-p{pi}" class="cso-prop-item {tone_cls}">{svg}</div>'
+                for pi in range(cnt)
             )
-            body_parts.append(f'<div id="{el_id}" class="cso-irow">{chips}</div>')
-        elif kind == "typing_input":
+            body_parts.append(f'<div id="{el_id}" class="cso-prop-row">{props_html}</div>')
+            tweens.append(f'tl.fromTo("#{el_id}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.15 }}, {t_at:.3f});')
+            for pi in range(cnt):
+                tweens.append(f'tl.fromTo("#{el_id}-p{pi}", {{ opacity: 0, y: 18, scale: 0.7 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.22, ease: "back.out(1.8)" }}, {t_at + pi * 0.12:.3f});')
+
+        elif kind == "phone_typing":
+            app_name = html.escape(str(obj.get("app_name") or "App")[:24])
+            act_title = html.escape(str(obj.get("action_title") or "Quick Booking")[:28])
+            btn_txt = html.escape(str(obj.get("button_text") or "Confirm")[:20])
             body_parts.append(f"""
-            <div id="{el_id}" class="cso-input-wrap">
-              <div class="cso-in-lbl">{lbl}</div>
-              <div class="cso-in-box"><span class="cso-in-val">{val or "User Input"}</span><span class="cso-caret">|</span></div>
+            <div id="{el_id}" class="cso-phone">
+              <div class="cso-ph-top"><span>9:41</span><span class="cso-ph-notch"></span><span>5G</span></div>
+              <div class="cso-ph-app">{app_name}</div>
+              <div class="cso-ph-title">{act_title}</div>
+              <div class="cso-ph-input"><span class="cso-ph-lbl">{lbl}</span><span class="cso-ph-val">{val or "Rahul"}<span class="cso-caret">|</span></span></div>
+              <div id="{el_id}-btn" class="cso-ph-btn">{btn_txt}</div>
             </div>""")
-        elif kind == "flow_steps":
+            tweens.append(f'tl.fromTo("#{el_id}", {{ opacity: 0, y: 24, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "back.out(1.4)" }}, {t_at:.3f});')
+            tweens.append(f'tl.to("#{el_id}-btn", {{ scale: 0.94, duration: 0.12, yoyo: true, repeat: 1 }}, {min(end - 0.3, t_at + 0.9):.3f});')
+
+        elif kind == "timer_alert":
+            clk = _PROP_SVGS["clock"]
+            body_parts.append(f"""
+            <div id="{el_id}" class="cso-timer {tone_cls}">
+              <span class="cso-tm-ico">{clk}</span>
+              <div style="flex:1;"><div class="cso-tm-lbl">{lbl}</div><div class="cso-tm-val">{val or "2:00:00"}</div></div>
+            </div>""")
+            tweens.append(f'tl.fromTo("#{el_id}", {{ opacity: 0, x: -16, scale: 0.95 }}, {{ opacity: 1, x: 0, scale: 1, duration: 0.30, ease: "back.out(1.5)" }}, {t_at:.3f});')
+
+        else:
             items = [str(x)[:16] for x in (obj.get("items") or ["Input", "Process", "Done"])[:3]]
             steps_html = '<span class="cso-arr">→</span>'.join(
                 f'<span class="cso-fchip">{html.escape(it)}</span>' for it in items
             )
             body_parts.append(f'<div id="{el_id}" class="cso-flow">{steps_html}</div>')
-        else:
-            body_parts.append(f"""
-            <div id="{el_id}" class="cso-alert {tone_cls}">
-              <span class="cso-al-lbl">{lbl}</span>
-              <span class="cso-al-val">{val or sub}</span>
-            </div>""")
-
-        tweens.append(f'tl.fromTo("#{el_id}", {{ opacity: 0, y: 18, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.30, ease: "back.out(1.4)" }}, {t_at:.3f});')
+            tweens.append(f'tl.fromTo("#{el_id}", {{ opacity: 0, y: 14 }}, {{ opacity: 1, y: 0, duration: 0.28 }}, {t_at:.3f});')
 
     lead_icon = get_svg_icon(f"{headline} {narration}")
     full_html = f"""
