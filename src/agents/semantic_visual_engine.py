@@ -561,3 +561,62 @@ def review_semantic_visuals(storyboard: list[dict[str, Any]], beats: list[dict[s
         "flagged_scenes": flagged,
         "checks": checks,
     }
+
+
+def build_bottom_scene_html(idx: int, sem: dict[str, Any], is_dark: bool = False) -> str:
+    """Render a full-width bottom SVG environment + floating official icon tiles matched to the beat."""
+    from src.agents.asset_manager import get_svg_icon
+    from src.agents.logo_resolver import get_official_logo_svg
+
+    nar = (sem.get("narration") or "").lower()
+    domain = (sem.get("technical_domain") or "").lower()
+    logos = sem.get("official_logos") or []
+
+    tiles: list[str] = []
+    for name in logos[:4]:
+        lg = get_official_logo_svg(name, is_dark=is_dark)
+        if lg.get("found") and lg.get("svg"):
+            tiles.append(f'<div id="bot-ic-{idx}-{len(tiles)}" class="bot-tile">{lg["svg"]}</div>')
+    fallback_topics = [sem.get("main_subject") or "system", "code", "analytics", "automation"]
+    while len(tiles) < 4:
+        ic = get_svg_icon(fallback_topics[len(tiles) % len(fallback_topics)])
+        tiles.append(f'<div id="bot-ic-{idx}-{len(tiles)}" class="bot-tile">{ic}</div>')
+
+    if any(k in nar for k in ("clinic", "hospital", "mri", "patient", "doctor", "medical")) or domain == "medical":
+        scene_svg = """
+        <svg viewBox="0 0 640 180" width="640" height="180" style="width:100%;height:auto;">
+          <rect x="170" y="34" width="300" height="136" rx="10" fill="rgba(0,123,255,0.10)" stroke="#007bff" stroke-width="3"/>
+          <rect x="235" y="14" width="170" height="30" rx="6" fill="#0f2942"/>
+          <text x="320" y="34" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="900">CLINIC / LAB</text>
+          <rect x="285" y="108" width="70" height="62" rx="4" fill="rgba(16,185,129,0.22)" stroke="#10b981" stroke-width="2.5"/>
+          <rect x="195" y="64" width="44" height="32" rx="4" fill="rgba(56,189,248,0.25)"/>
+          <rect x="401" y="64" width="44" height="32" rx="4" fill="rgba(56,189,248,0.25)"/>
+          <line x1="60" y1="170" x2="580" y2="170" stroke="#64748b" stroke-width="3"/>
+        </svg>"""
+    elif any(k in nar for k in ("server", "cloud", "database", "api", "backend", "github", "python", "node")) or domain in ("backend", "database", "cloud_devops"):
+        scene_svg = """
+        <svg viewBox="0 0 640 180" width="640" height="180" style="width:100%;height:auto;">
+          <rect x="140" y="38" width="110" height="130" rx="10" fill="rgba(0,123,255,0.12)" stroke="#007bff" stroke-width="3"/>
+          <rect x="265" y="22" width="110" height="146" rx="10" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="3"/>
+          <rect x="390" y="38" width="110" height="130" rx="10" fill="rgba(0,123,255,0.12)" stroke="#007bff" stroke-width="3"/>
+          <line x1="160" y1="70" x2="230" y2="70" stroke="#38bdf8" stroke-width="4"/><line x1="160" y1="98" x2="230" y2="98" stroke="#38bdf8" stroke-width="4"/>
+          <line x1="285" y1="58" x2="355" y2="58" stroke="#10b981" stroke-width="4"/><line x1="285" y1="86" x2="355" y2="86" stroke="#10b981" stroke-width="4"/>
+          <line x1="410" y1="70" x2="480" y2="70" stroke="#38bdf8" stroke-width="4"/><line x1="410" y1="98" x2="480" y2="98" stroke="#38bdf8" stroke-width="4"/>
+          <line x1="60" y1="168" x2="580" y2="168" stroke="#64748b" stroke-width="3"/>
+        </svg>"""
+    else:
+        scene_svg = """
+        <svg viewBox="0 0 640 180" width="640" height="180" style="width:100%;height:auto;">
+          <rect x="150" y="102" width="340" height="66" rx="8" fill="rgba(0,123,255,0.10)" stroke="#007bff" stroke-width="3"/>
+          <rect x="230" y="32" width="180" height="68" rx="8" fill="rgba(15,23,42,0.14)" stroke="#38bdf8" stroke-width="3"/>
+          <line x1="255" y1="54" x2="385" y2="54" stroke="#007bff" stroke-width="4"/>
+          <line x1="255" y1="74" x2="350" y2="74" stroke="#10b981" stroke-width="4"/>
+          <line x1="60" y1="168" x2="580" y2="168" stroke="#64748b" stroke-width="3"/>
+        </svg>"""
+
+    return f"""
+      <div id="bot-scene-{idx}" class="bot-scene">
+        <div class="bot-tiles-left">{tiles[0]}{tiles[1]}</div>
+        <div class="bot-illus">{scene_svg}</div>
+        <div class="bot-tiles-right">{tiles[2]}{tiles[3]}</div>
+      </div>"""

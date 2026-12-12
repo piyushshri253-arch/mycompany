@@ -464,6 +464,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
     """Generate a self-contained 1080x1920 faceless HyperFrames composition with contextual UI, SFX & BGM."""
     from src.agents.semantic_visual_director import build_semantic_director_plan
     from src.agents.semantic_visual_engine import (
+        build_bottom_scene_html,
         build_semantic_tweens,
         review_semantic_visuals,
     )
@@ -478,6 +479,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
     sfx_catalog = ensure_sound_library()
 
     beat_cards_html: list[str] = []
+    bottom_scenes_html: list[str] = []
     audio_tags: list[str] = []
     audio_timeline: list[dict[str, Any]] = []
     bg_tweens: list[str] = []
@@ -528,6 +530,14 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         cam_move = sem.get("camera_movement") or "zoom_in"
 
         beat_cards_html.append(_build_scene_card_html(idx, sc, ui_comp, is_dark, sem=sem))
+        if not script.get("talking_boy"):
+            bottom_scenes_html.append(build_bottom_scene_html(idx, sem, is_dark=is_dark))
+            if idx == 0:
+                micro_tweens.append(f'tl.set("#bot-scene-0", {{ opacity: 1 }}, 0);')
+            else:
+                micro_tweens.append(f'tl.fromTo("#bot-scene-{idx}", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.28 }}, {start:.2f});')
+            if not is_last:
+                micro_tweens.append(f'tl.to("#bot-scene-{idx}", {{ opacity: 0, duration: 0.16 }}, {end - 0.16:.2f});')
         if not vo_data.get("singleAudioFile") or idx == 0:
             vo_start = 0.0 if vo_data.get("singleAudioFile") else start
             vo_dur = (total_dur - 0.1) if vo_data.get("singleAudioFile") else b["duration"]
@@ -674,7 +684,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .compass-arc-1 {{ position: absolute; width: 1100px; height: 1100px; border: 2px dashed rgba(148,163,184,0.24); border-radius: 50%; top: -280px; right: -360px; z-index: 1; }}
       .ruler-left, .ruler-right {{ position: absolute; top: 0; bottom: 0; width: 24px; background-image: repeating-linear-gradient(to bottom, rgba(100,116,139,0.35) 0px, rgba(100,116,139,0.35) 2px, transparent 2px, transparent 24px); z-index: 2; }}
       .ruler-left {{ left: 0; }} .ruler-right {{ right: 0; }}
-      .stage-beat {{ position: absolute; left: 110px; width: 860px; top: 230px; height: 860px; z-index: 10; }}
+      .stage-beat {{ position: absolute; left: 90px; width: 900px; top: 190px; height: 930px; z-index: 10; }}
       .beat-inner {{ width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; opacity: 0; }}
       #beat-0 .beat-inner {{ opacity: 1; }}
       .figma-box {{ position: relative; width: 100%; border: 3px solid var(--blue); background: #ffffff; padding: 40px; box-shadow: 0 24px 55px rgba(15,23,42,0.14); }}
@@ -762,6 +772,11 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .git-badge {{ background: rgba(16,185,129,0.18); color: #10b981; padding: 4px 10px; border-radius: 8px; font-size: 15px; }}
       #cursor {{ position: absolute; z-index: 30; opacity: 0; pointer-events: none; }}
       #talking-boy-pip {{ position: absolute; right: 74px; top: 1465px; width: 220px; height: 240px; z-index: 28; filter: drop-shadow(0 16px 28px rgba(15,23,42,0.32)); }}
+      .bot-scene {{ position: absolute; left: 70px; right: 70px; top: 1455px; height: 260px; display: flex; align-items: center; justify-content: space-between; gap: 14px; z-index: 12; opacity: 0; }}
+      .bot-illus {{ flex: 1; display: flex; align-items: center; justify-content: center; }}
+      .bot-tiles-left, .bot-tiles-right {{ display: flex; flex-direction: column; gap: 14px; }}
+      .bot-tile {{ width: 74px; height: 74px; border-radius: 18px; background: #ffffff; border: 2px solid rgba(0,123,255,0.28); box-shadow: 0 10px 24px rgba(15,23,42,0.12); display: flex; align-items: center; justify-content: center; padding: 12px; }}
+      .bot-tile svg {{ width: 38px; height: 38px; }}
       #captions-layer {{ position: absolute; left: 90px; right: 90px; top: 1220px; height: 220px; display: flex; align-items: center; justify-content: center; z-index: 25; }}
       .cap-group {{ position: absolute; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; font-size: 52px; font-weight: 900; text-align: center; visibility: hidden; opacity: 0; color: #ffffff; background: rgba(15, 23, 42, 0.90); padding: 12px 26px; border-radius: 18px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25); }}
       .cap-pill {{ background: var(--blue); color: #ffffff; padding: 6px 22px; border-radius: 14px; }}
@@ -776,6 +791,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       <div class="ruler-right"></div>
 
       {"".join(beat_cards_html)}
+      {"".join(bottom_scenes_html)}
 
       <div id="cursor">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="#0f172a" stroke="#ffffff" stroke-width="1.5">
