@@ -5,15 +5,17 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from src.agents.logo_resolver import extract_named_technologies
 from src.agents.semantic_visual_engine import _extract_entities_and_actions, _find_cue_time, _has_word
 from src.llm import call_llm_json, is_demo_mode
 
 
 def _deterministic_3d_action_plan(narration: str, sc: dict[str, Any], is_last: bool) -> dict[str, Any]:
-    """Infer subject, 3D object, and physical action from sentence meaning."""
+    """Infer domain, subject, 3D/UI visual type, and physical action from sentence meaning."""
     low = (narration or "").lower()
     if is_last:
         return {
+            "technical_domain": "cta",
             "main_subject": "Audience Call to Action",
             "visual_asset_type": "cta_card",
             "required_3d_object": "interactive_cta_cursor",
@@ -22,8 +24,31 @@ def _deterministic_3d_action_plan(narration: str, sc: dict[str, Any], is_last: b
             "background_atmosphere": "clean_cream_focus",
             "transition": "fade",
         }
+    if _has_word(low, "github", "git", "repository", "repo", "branch", "branches", "commit", "commits"):
+        return {
+            "technical_domain": "cloud_devops",
+            "main_subject": "GitHub Repository & Branching",
+            "visual_asset_type": "github_repo_flow",
+            "required_3d_object": "repository_branch_graph",
+            "object_action": "files_commit_and_branches_merge",
+            "camera_movement": "pan_right",
+            "background_atmosphere": "devops_blueprint",
+            "transition": "slide_left",
+        }
+    if _has_word(low, "react", "react.js", "vue", "angular", "components", "reusable ui", "ui component"):
+        return {
+            "technical_domain": "frontend",
+            "main_subject": "Reusable UI Component Assembly",
+            "visual_asset_type": "component_assembly_ui",
+            "required_3d_object": "browser_ui_components",
+            "object_action": "components_assemble_into_interface",
+            "camera_movement": "zoom_in",
+            "background_atmosphere": "frontend_workspace",
+            "transition": "dissolve",
+        }
     if (_has_word(low, "magnetic", "magnet", "field") and _has_word(low, "align", "aligns", "particle", "particles", "proton", "protons", "compass")):
         return {
+            "technical_domain": "science",
             "main_subject": "Magnetic Field & Aligning Particles",
             "visual_asset_type": "magnetic_field_3d",
             "required_3d_object": "magnetic_field_lines_with_dipole_particles",
@@ -34,6 +59,7 @@ def _deterministic_3d_action_plan(narration: str, sc: dict[str, Any], is_last: b
         }
     if _has_word(low, "mri", "scanner") and _has_word(low, "scan", "scans", "bed", "body", "patient", "machine"):
         return {
+            "technical_domain": "medical",
             "main_subject": "MRI Scanner & Patient Bed",
             "visual_asset_type": "mri_scanner_3d",
             "required_3d_object": "mri_bore_with_sliding_bed_and_scan_plane",
@@ -42,14 +68,26 @@ def _deterministic_3d_action_plan(narration: str, sc: dict[str, Any], is_last: b
             "background_atmosphere": "clinical_navy_tech",
             "transition": "slide_left",
         }
-    if _has_word(low, "database", "storage", "postgres", "sql", "warehouse") and _has_word(low, "store", "stores", "retrieve", "retrieves", "enter", "enters", "record", "records", "information"):
+    if _has_word(low, "database", "storage", "postgresql", "postgres", "mysql", "mongodb", "redis", "supabase", "sql", "warehouse") and _has_word(low, "store", "stores", "retrieve", "retrieves", "enter", "enters", "record", "records", "information"):
         return {
+            "technical_domain": "database",
             "main_subject": "3D Database Storage & Retrieval",
             "visual_asset_type": "database_3d",
             "required_3d_object": "database_cylinder_with_data_packets",
             "object_action": "data_enters_and_retrieves",
             "camera_movement": "zoom_out",
             "background_atmosphere": "data_architecture_grid",
+            "transition": "slide_left",
+        }
+    if _has_word(low, "node.js", "nodejs", "express", "fastapi", "django", "api", "apis", "server", "backend", "endpoint") and _has_word(low, "request", "requests", "response", "handles", "communicates", "exchange", "connect"):
+        return {
+            "technical_domain": "backend",
+            "main_subject": "API Request & Response Server",
+            "visual_asset_type": "api_exchange",
+            "required_3d_object": "server_api_bridge",
+            "object_action": "request_enters_server_and_response_returns",
+            "camera_movement": "pan_right",
+            "background_atmosphere": "backend_architecture",
             "transition": "slide_left",
         }
     if _has_word(low, "gear", "gears", "engine", "motor", "mechanical", "turbine"):
@@ -181,11 +219,20 @@ def build_semantic_director_plan(
         if t3 <= t2:
             t3 = round(min(abs_e - 0.20, t2 + max(0.35, dur * 0.25)), 3)
 
+        tech_logos = extract_named_technologies(nar)
+        if ov.get("identified_entities") and isinstance(ov["identified_entities"], list):
+            for ent in ov["identified_entities"]:
+                if isinstance(ent, str) and ent not in tech_logos and len(tech_logos) < 3:
+                    tech_logos.append(ent)
+
         plan.append({
             "scene_id": idx + 1,
             "narration_text": nar,
             "audio_start": round(abs_s, 3),
             "audio_end": round(abs_e, 3),
+            "technical_domain": ov.get("technical_domain") or det.get("technical_domain") or ctype,
+            "identified_entities": tech_logos or objs,
+            "official_logos": tech_logos,
             "main_subject": det["main_subject"],
             "visual_asset_type": vtype,
             "required_3d_object": det["required_3d_object"],

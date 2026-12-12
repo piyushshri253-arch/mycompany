@@ -176,13 +176,25 @@ def analyze_sentence_semantics(
     }
 
 
+def _resolve_title_icon(sem: dict[str, Any], icon_svg: str, is_dark: bool = False) -> tuple[str, str]:
+    """Use the official technology logo SVG when a named tech/brand is in the narration."""
+    from src.agents.logo_resolver import get_official_logo_svg
+
+    for tech in sem.get("official_logos") or []:
+        logo = get_official_logo_svg(tech, is_dark=is_dark)
+        if logo.get("found") and logo.get("svg"):
+            return f'<span class="tech-logo-chip">{logo["svg"]}</span>', tech
+    return f'<span class="ui-icon">{icon_svg}</span>', ""
+
+
 def build_semantic_visual_html(
     idx: int,
     sem: dict[str, Any],
     sc: dict[str, Any],
     icon_svg: str,
+    is_dark: bool = False,
 ) -> str | None:
-    """Render animated object-interaction, Three.js 3D, or mechanism simulation inside Morena Figma-Box."""
+    """Render animated object-interaction, Three.js 3D, official tech logos, or mechanism simulation."""
     ui_comp = sem["ui_component"]
     action_3d_kinds = (
         "threejs_3d",
@@ -193,20 +205,71 @@ def build_semantic_visual_html(
         "heart_pump_3d",
         "api_network_3d",
     )
-    if ui_comp not in (*action_3d_kinds, "database_flow", "api_exchange", "ml_pipeline", "mechanism_sim", "system_flow"):
+    if ui_comp not in (
+        *action_3d_kinds,
+        "component_assembly_ui",
+        "github_repo_flow",
+        "database_flow",
+        "api_exchange",
+        "ml_pipeline",
+        "mechanism_sim",
+        "system_flow",
+    ):
         return None
 
     headline = html.escape((sc.get("on_screen_text") or sc.get("card_title") or sem.get("main_subject") or "SYSTEM ARCHITECTURE")[:46])
     metric = html.escape((sc.get("card_metric") or sem.get("object_action") or "Live Execution").replace("_", " ").title()[:28])
     nar_low = (sem.get("narration") or "").lower()
+    lead_icon, tech_name = _resolve_title_icon(sem, icon_svg, is_dark=is_dark)
+
+    if ui_comp == "component_assembly_ui":
+        t_lbl = html.escape(tech_name or "React UI")
+        return f"""
+        <div class="ui-title-row">{lead_icon}<span>{headline}</span></div>
+        <div class="asm-browser">
+          <div class="mac-header" style="margin-bottom:14px;">
+            <span class="mac-dot" style="background:#ef4444;"></span>
+            <span class="mac-dot" style="background:#f59e0b;"></span>
+            <span class="mac-dot" style="background:#10b981;"></span>
+            <div class="url-bar">{t_lbl} • Component Tree</div>
+          </div>
+          <div id="asm-c-{idx}-1" class="asm-comp asm-header">&lt;Navbar brand="{t_lbl}" /&gt;</div>
+          <div class="asm-grid">
+            <div id="asm-c-{idx}-2" class="asm-comp asm-side">&lt;Sidebar /&gt;<br/><span style="font-size:15px;opacity:0.75;">Nav • State</span></div>
+            <div style="display:flex;flex-direction:column;gap:12px;flex:1;">
+              <div id="asm-c-{idx}-3" class="asm-comp asm-card">&lt;FeatureCard /&gt;</div>
+              <div id="asm-c-{idx}-4" class="asm-comp asm-card">&lt;LivePreview /&gt;</div>
+            </div>
+          </div>
+        </div>
+        <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span>{metric}</div>"""
+
+    if ui_comp == "github_repo_flow":
+        t_lbl = html.escape(tech_name or "GitHub")
+        return f"""
+        <div class="ui-title-row">{lead_icon}<span>{headline}</span></div>
+        <div class="git-repo">
+          <div class="git-head"><span>📦 {t_lbl} / production-app</span><span class="git-badge">main + feat/ai</span></div>
+          <svg width="720" height="170" viewBox="0 0 720 170" style="width:100%;height:auto;">
+            <line x1="50" y1="52" x2="670" y2="52" stroke="#007BFF" stroke-width="5"/>
+            <path d="M180 52 C220 52, 230 122, 270 122 L460 122 C500 122, 510 52, 550 52" fill="none" stroke="#10b981" stroke-width="5"/>
+            <circle id="git-c-{idx}-1" cx="120" cy="52" r="14" fill="#007BFF"/>
+            <circle id="git-c-{idx}-2" cx="365" cy="122" r="14" fill="#10b981"/>
+            <circle id="git-c-{idx}-3" cx="595" cy="52" r="16" fill="#10b981" stroke="#ffffff" stroke-width="3"/>
+            <text x="120" y="28" text-anchor="middle" fill="#64748b" font-size="16" font-weight="800">init commit</text>
+            <text x="365" y="156" text-anchor="middle" fill="#10b981" font-size="16" font-weight="800">feature branch</text>
+            <text x="595" y="28" text-anchor="middle" fill="#10b981" font-size="16" font-weight="800">merged PR ✓</text>
+          </svg>
+        </div>
+        <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span>{metric}</div>"""
 
     if ui_comp in action_3d_kinds:
-        subj_lbl = html.escape((sem.get("main_subject") or (sem.get("objects") or ["3D Object"])[0]).upper()[:24])
+        subj_lbl = html.escape((tech_name or sem.get("main_subject") or (sem.get("objects") or ["3D Object"])[0]).upper()[:24])
         scene_kind = ui_comp
         if ui_comp == "threejs_3d":
             scene_kind = "magnetic_field_3d" if any(k in nar_low for k in ("proton", "atom", "magnet", "mri")) else ("api_network_3d" if any(k in nar_low for k in ("neural", "ai", "model", "network")) else "cube")
         return f"""
-        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div class="ui-title-row">{lead_icon}<span>{headline}</span></div>
         <div class="three-wrap">
           <canvas id="three-cv-{idx}" class="three-canvas" data-kind="{scene_kind}" width="760" height="360"></canvas>
           <div class="three-hud">
@@ -280,13 +343,14 @@ def build_semantic_visual_html(
         <div class="status-pill" style="margin-top:24px;"><span class="pulse-dot"></span>{metric}</div>"""
 
     if ui_comp == "api_exchange":
+        srv_lbl = html.escape(tech_name or "Server Logic")
         return f"""
-        <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
+        <div class="ui-title-row">{lead_icon}<span>{headline}</span></div>
         <div class="sem-stage">
           <div id="sem-n1-{idx}" class="sem-node">
             <div class="sem-tag">FRONTEND</div>
-            <div class="sem-title">Browser UI</div>
-            <div class="sem-sub">User Action</div>
+            <div class="sem-title">Client UI</div>
+            <div class="sem-sub">User Request</div>
           </div>
           <div class="sem-bridge">
             <svg width="250" height="130" viewBox="0 0 250 130">
@@ -302,7 +366,7 @@ def build_semantic_visual_html(
           </div>
           <div id="sem-n2-{idx}" class="sem-node">
             <div class="sem-tag">BACKEND</div>
-            <div class="sem-title">Server Logic</div>
+            <div class="sem-title">{srv_lbl}</div>
             <div id="sem-db-rows-{idx}" class="sem-sub">Processing...</div>
           </div>
         </div>
@@ -360,6 +424,18 @@ def build_semantic_tweens(idx: int, sem: dict[str, Any], start: float, end: floa
     t3 = cues["outcome_at"]
     ui_comp = sem["ui_component"]
     tweens: list[str] = []
+
+    if ui_comp == "component_assembly_ui":
+        for ci in range(1, 5):
+            ct = round(t1 + (ci - 1) * max(0.32, (t3 - t1) / 3.2), 3)
+            tweens.append(f'tl.fromTo("#asm-c-{idx}-{ci}", {{ opacity: 0, y: 26, scale: 0.90 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.6)" }}, {ct:.3f});')
+        return tweens
+
+    if ui_comp == "github_repo_flow":
+        tweens.append(f'tl.fromTo("#git-c-{idx}-1", {{ scale: 0.2, opacity: 0 }}, {{ scale: 1, opacity: 1, transformOrigin: "center", duration: 0.3 }}, {t1:.3f});')
+        tweens.append(f'tl.fromTo("#git-c-{idx}-2", {{ scale: 0.2, opacity: 0 }}, {{ scale: 1, opacity: 1, transformOrigin: "center", duration: 0.35, ease: "back.out(1.7)" }}, {t2:.3f});')
+        tweens.append(f'tl.fromTo("#git-c-{idx}-3", {{ scale: 0.2, opacity: 0 }}, {{ scale: 1.12, opacity: 1, transformOrigin: "center", duration: 0.35, ease: "back.out(1.8)" }}, {t3:.3f});')
+        return tweens
 
     if ui_comp in ("threejs_3d", "mri_scanner_3d", "magnetic_field_3d", "database_3d", "mechanical_gears_3d", "heart_pump_3d", "api_network_3d"):
         a_start = float(sem.get("animation_start", start))

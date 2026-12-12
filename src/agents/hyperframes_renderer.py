@@ -335,7 +335,7 @@ def _build_scene_card_html(
         '<span class="handle h-bl"></span><span class="handle h-bc"></span><span class="handle h-br"></span>'
     )
 
-    sem_html = build_semantic_visual_html(idx, sem, sc, icon_svg) if sem else None
+    sem_html = build_semantic_visual_html(idx, sem, sc, icon_svg, is_dark=is_dark) if sem else None
     if sem_html is not None:
         inner = sem_html
     elif ui_comp == "code_editor":
@@ -739,6 +739,18 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .sim-star {{ position: absolute; color: #ffffff; font-size: 20px; text-shadow: 0 0 10px #60a5fa; }}
       .sim-star.s1 {{ top: 24px; left: 32px; }} .sim-star.s2 {{ top: 54px; right: 42px; font-size: 16px; }} .sim-star.s3 {{ top: 34px; left: 55%; font-size: 24px; }}
       .sim-horizon {{ position: absolute; bottom: 0; left: 0; right: 0; height: 34px; background: #0b1220; border-top: 2px solid #38bdf8; }}
+      .tech-logo-chip {{ display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 12px; background: rgba(0,123,255,0.10); border: 1.5px solid rgba(0,123,255,0.28); flex-shrink: 0; padding: 6px; }}
+      .asm-browser {{ background: rgba(15,23,42,0.05); border: 2px solid rgba(0,123,255,0.35); border-radius: 14px; padding: 16px; }}
+      .figma-box.dark .asm-browser {{ background: rgba(255,255,255,0.04); }}
+      .asm-comp {{ background: rgba(0,123,255,0.14); border: 2px solid #007bff; border-radius: 10px; padding: 14px 16px; font-family: var(--font-mono); font-size: 20px; font-weight: 800; }}
+      .asm-header {{ margin-bottom: 12px; background: rgba(16,185,129,0.16); border-color: #10b981; }}
+      .asm-grid {{ display: flex; gap: 12px; }}
+      .asm-side {{ width: 38%; display: flex; flex-direction: column; justify-content: center; }}
+      .asm-card {{ flex: 1; }}
+      .git-repo {{ background: rgba(15,23,42,0.05); border: 2px solid rgba(0,123,255,0.35); border-radius: 14px; padding: 16px; }}
+      .figma-box.dark .git-repo {{ background: rgba(255,255,255,0.04); }}
+      .git-head {{ display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 18px; font-weight: 800; margin-bottom: 10px; }}
+      .git-badge {{ background: rgba(16,185,129,0.18); color: #10b981; padding: 4px 10px; border-radius: 8px; font-size: 15px; }}
       #cursor {{ position: absolute; z-index: 30; opacity: 0; pointer-events: none; }}
       #captions-layer {{ position: absolute; left: 90px; right: 90px; top: 1220px; height: 220px; display: flex; align-items: center; justify-content: center; z-index: 25; }}
       .cap-group {{ position: absolute; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; font-size: 52px; font-weight: 900; text-align: center; visibility: hidden; opacity: 0; color: #ffffff; background: rgba(15, 23, 42, 0.90); padding: 12px 26px; border-radius: 18px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25); }}
