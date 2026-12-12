@@ -41,7 +41,13 @@ def _extract_json(text: str) -> Any:
     except Exception:
         obj_match = re.search(r"(\{[\s\S]*\}|\[[\s\S]*\])", cleaned)
         if obj_match:
-            return json.loads(obj_match.group(1))
+            candidate = obj_match.group(1)
+            try:
+                return json.loads(candidate)
+            except Exception:
+                # Strip trailing commas before } or ]
+                repaired = re.sub(r",\s*([}\]])", r"\1", candidate)
+                return json.loads(repaired)
         raise
 
 

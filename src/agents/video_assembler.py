@@ -1072,14 +1072,21 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
     flow_dir = OUTPUT_DIR / "flow_clips"
     has_flow_clips = flow_dir.exists() and any(p for p in flow_dir.glob("*.mp4") if not p.name.startswith("_") and p.stat().st_size > 50_000)
     if not has_flow_clips and not _os_env.getenv("RENDER"):
+        hf_required = _os_env.getenv("HYPERFRAMES_REQUIRED", "").strip() == "1" or _os_env.getenv("GITHUB_ACTIONS", "").strip() == "true"
         try:
             from src.agents.hyperframes_renderer import is_hyperframes_available, render_hyperframes_nick_style
             if is_hyperframes_available():
                 hf_out = render_hyperframes_nick_style(reel_data, out_mp4)
                 if hf_out and hf_out.exists():
                     return hf_out
-        except Exception:
-            pass
+                if hf_required:
+                    raise RuntimeError("HyperFrames render returned None (check HyperFrames logs above)")
+            elif hf_required:
+                raise RuntimeError("HyperFrames CLI or FFmpeg not available in cloud runner")
+        except Exception as hf_exc:
+            print(f"[VideoAssembler] HyperFrames error: {hf_exc}", flush=True)
+            if hf_required:
+                raise
 
     theme_names = list(DESIGN_THEMES.keys())
     requested_theme = script.get("visual_theme", "")
