@@ -184,27 +184,37 @@ def build_semantic_visual_html(
 ) -> str | None:
     """Render animated object-interaction, Three.js 3D, or mechanism simulation inside Morena Figma-Box."""
     ui_comp = sem["ui_component"]
-    if ui_comp not in ("database_flow", "api_exchange", "ml_pipeline", "threejs_3d", "mechanism_sim", "system_flow"):
+    action_3d_kinds = (
+        "threejs_3d",
+        "mri_scanner_3d",
+        "magnetic_field_3d",
+        "database_3d",
+        "mechanical_gears_3d",
+        "heart_pump_3d",
+        "api_network_3d",
+    )
+    if ui_comp not in (*action_3d_kinds, "database_flow", "api_exchange", "ml_pipeline", "mechanism_sim", "system_flow"):
         return None
 
-    headline = html.escape((sc.get("on_screen_text") or sc.get("card_title") or "SYSTEM ARCHITECTURE")[:46])
-    metric = html.escape((sc.get("card_metric") or "Live Execution")[:28])
+    headline = html.escape((sc.get("on_screen_text") or sc.get("card_title") or sem.get("main_subject") or "SYSTEM ARCHITECTURE")[:46])
+    metric = html.escape((sc.get("card_metric") or sem.get("object_action") or "Live Execution").replace("_", " ").title()[:28])
     nar_low = (sem.get("narration") or "").lower()
 
-    if ui_comp == "threejs_3d":
-        objs = sem.get("objects") or ["3D Object"]
-        obj_label = html.escape((objs[0] if objs else "3D Mechanism").upper()[:22])
-        scene_kind = "atom" if any(k in nar_low for k in ("proton", "atom", "magnet", "mri")) else ("neural" if any(k in nar_low for k in ("neural", "ai", "model")) else "cube")
+    if ui_comp in action_3d_kinds:
+        subj_lbl = html.escape((sem.get("main_subject") or (sem.get("objects") or ["3D Object"])[0]).upper()[:24])
+        scene_kind = ui_comp
+        if ui_comp == "threejs_3d":
+            scene_kind = "magnetic_field_3d" if any(k in nar_low for k in ("proton", "atom", "magnet", "mri")) else ("api_network_3d" if any(k in nar_low for k in ("neural", "ai", "model", "network")) else "cube")
         return f"""
         <div class="ui-title-row"><span class="ui-icon">{icon_svg}</span><span>{headline}</span></div>
         <div class="three-wrap">
           <canvas id="three-cv-{idx}" class="three-canvas" data-kind="{scene_kind}" width="760" height="360"></canvas>
           <div class="three-hud">
-            <span class="three-badge">3D LIVE • {obj_label}</span>
-            <span id="three-deg-{idx}" class="three-badge">0°</span>
+            <span class="three-badge">3D • {subj_lbl}</span>
+            <span id="three-deg-{idx}" class="three-badge">0%</span>
           </div>
         </div>
-        <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span>{metric}</div>"""
+        <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span><span id="three-act-{idx}">{metric}</span></div>"""
 
     if ui_comp == "mechanism_sim":
         is_cam = any(k in nar_low for k in ("camera", "shutter", "sensor", "photon", "light", "eye"))
@@ -351,9 +361,11 @@ def build_semantic_tweens(idx: int, sem: dict[str, Any], start: float, end: floa
     ui_comp = sem["ui_component"]
     tweens: list[str] = []
 
-    if ui_comp == "threejs_3d":
-        dur = max(1.0, end - start)
-        tweens.append(f'tl.to({{ p: 0 }}, {{ p: 1, duration: {dur:.2f}, ease: "none", onUpdate: function() {{ if (window.__render3D) window.__render3D({idx}, this.targets()[0].p); }} }}, {start:.3f});')
+    if ui_comp in ("threejs_3d", "mri_scanner_3d", "magnetic_field_3d", "database_3d", "mechanical_gears_3d", "heart_pump_3d", "api_network_3d"):
+        a_start = float(sem.get("animation_start", start))
+        a_end = float(sem.get("animation_end", end))
+        dur = max(0.8, a_end - a_start)
+        tweens.append(f'tl.to({{ p: 0 }}, {{ p: 1, duration: {dur:.2f}, ease: "none", onUpdate: function() {{ if (window.__render3D) window.__render3D({idx}, this.targets()[0].p); }} }}, {a_start:.3f});')
         return tweens
 
     if ui_comp == "mechanism_sim":

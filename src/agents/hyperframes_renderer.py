@@ -462,8 +462,8 @@ def _build_scene_card_html(
 
 def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_html: Path) -> None:
     """Generate a self-contained 1080x1920 faceless HyperFrames composition with contextual UI, SFX & BGM."""
+    from src.agents.semantic_visual_director import build_semantic_director_plan
     from src.agents.semantic_visual_engine import (
-        analyze_sentence_semantics,
         build_semantic_tweens,
         review_semantic_visuals,
     )
@@ -472,12 +472,14 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
     beats = vo_data["beats"]
     total_dur = vo_data["totalDuration"]
     scenes = script.get("scenes") or []
+    director_plan = build_semantic_director_plan(scenes, beats, use_llm=True)
     proj_audio_dir = out_html.parent / "assets" / "audio"
     proj_audio_dir.mkdir(parents=True, exist_ok=True)
     sfx_catalog = ensure_sound_library()
 
     beat_cards_html: list[str] = []
     audio_tags: list[str] = []
+    audio_timeline: list[dict[str, Any]] = []
     bg_tweens: list[str] = []
     beat_tweens: list[str] = []
     micro_tweens: list[str] = []
@@ -497,12 +499,21 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         while t_bgm < total_dur - 0.5:
             seg_d = min(bgm_dur, total_dur - t_bgm)
             audio_tags.append(f'<audio id="bgm-{b_i}" class="clip" src="assets/audio/{bgm_src.name}" data-start="{t_bgm:.2f}" data-duration="{seg_d:.2f}"></audio>')
+            audio_timeline.append({
+                "timestamp": round(t_bgm, 2),
+                "event_type": "background_music_ducked",
+                "sfx": bgm_src.stem,
+                "sfx_category": "ambient_bgm",
+                "duration": round(seg_d, 2),
+                "volume": 0.055,
+                "fade_in": 1.2,
+                "fade_out": 2.0,
+                "voiceover_priority": True,
+            })
             t_bgm += bgm_dur
             b_i += 1
 
     cap_id = 0
-    prev_comp = ""
-    cameras = ("zoom_in", "pan_right", "zoom_out", "pan_left", "whip_up")
     for idx, b in enumerate(beats):
         sc = scenes[idx] if idx < len(scenes) else {}
         start = b["absStart"]
@@ -510,10 +521,11 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         dur = max(1.0, end - start)
         is_dark = (idx % 2 == 1)
         is_last = (idx == len(beats) - 1)
-        sem = analyze_sentence_semantics(idx, sc, b.get("words") or [], start, end, is_last, prev_comp)
-        ui_comp = sem["ui_component"]
-        prev_comp = ui_comp
-        cam_move = cameras[idx % len(cameras)]
+        sem = director_plan[idx]
+        sem["narration"] = sem.get("narration_text", "")
+        ui_comp = sem["visual_asset_type"]
+        sem["ui_component"] = ui_comp
+        cam_move = sem.get("camera_movement") or "zoom_in"
 
         beat_cards_html.append(_build_scene_card_html(idx, sc, ui_comp, is_dark, sem=sem))
         if not vo_data.get("singleAudioFile") or idx == 0:
@@ -521,7 +533,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
             vo_dur = (total_dur - 0.1) if vo_data.get("singleAudioFile") else b["duration"]
             audio_tags.append(f'<audio id="vo-{idx}" class="clip" src="{b["file"]}" data-start="{vo_start:.3f}" data-duration="{vo_dur:.3f}"></audio>')
 
-        sfx_events = plan_scene_sfx(ui_comp, start, dur)
+        sfx_events = plan_scene_sfx(ui_comp, start, dur, sync_cues=sem.get("sync_cues"))
         for s_i, sev in enumerate(sfx_events):
             sname = sev["sfx"]
             if sname in sfx_catalog:
@@ -532,12 +544,21 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
                 audio_tags.append(
                     f'<audio id="sfx-{idx}-{s_i}" class="clip" src="assets/audio/{s_src.name}" data-start="{sev["at"]:.3f}" data-duration="{min(s_dur, dur - 0.1):.3f}"></audio>'
                 )
+                audio_timeline.append({**sev, "scene_id": idx + 1})
 
         storyboard.append({
             "scene_id": idx + 1,
             "narration": sem["narration"],
             "start": start,
             "end": end,
+            "main_subject": sem.get("main_subject"),
+            "visual_asset_type": ui_comp,
+            "required_3d_object": sem.get("required_3d_object"),
+            "object_action": sem.get("object_action"),
+            "animation_start": sem.get("animation_start"),
+            "animation_end": sem.get("animation_end"),
+            "background_atmosphere": sem.get("background_atmosphere"),
+            "transition": sem.get("transition"),
             "concept_type": sem["concept_type"],
             "objects": sem["objects"],
             "actions": sem["actions"],
@@ -605,6 +626,8 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
             cap_id += 1
 
     (out_html.parent / "storyboard.json").write_text(json.dumps(storyboard, indent=2, ensure_ascii=False), encoding="utf-8")
+    (out_html.parent / "audio_event_timeline.json").write_text(json.dumps(audio_timeline, indent=2, ensure_ascii=False), encoding="utf-8")
+    (out_html.parent / "scene_visual_mapping_report.json").write_text(json.dumps(director_plan, indent=2, ensure_ascii=False), encoding="utf-8")
     visual_audit = review_semantic_visuals(storyboard, beats)
     (out_html.parent / "visual_audit.json").write_text(json.dumps(visual_audit, indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -781,38 +804,142 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       window.__render3D = function(idx, p) {{
         const cv = document.getElementById("three-cv-" + idx);
         if (!cv) return;
+        const kind = cv.dataset.kind || "cube";
         const degEl = document.getElementById("three-deg-" + idx);
-        if (degEl) degEl.textContent = Math.round(p * 360) + "°";
+        const actEl = document.getElementById("three-act-" + idx);
+        if (degEl) degEl.textContent = Math.round(p * 100) + "%";
         if (window.THREE) {{
           try {{
             if (!_threePool[idx]) {{
               const r = new THREE.WebGLRenderer({{ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }});
               r.setSize(cv.width, cv.height, false);
               const sc = new THREE.Scene();
-              const cam = new THREE.PerspectiveCamera(45, cv.width / cv.height, 0.1, 100);
-              cam.position.z = 4.2;
+              const cam = new THREE.PerspectiveCamera(44, cv.width / cv.height, 0.1, 100);
+              cam.position.set(0, 1.3, 4.9);
+              cam.lookAt(0, 0, 0);
+              sc.add(new THREE.AmbientLight(0xffffff, 0.75));
+              const dl = new THREE.DirectionalLight(0x93c5fd, 1.4);
+              dl.position.set(3, 5, 4);
+              sc.add(dl);
               const grp = new THREE.Group();
-              const kind = cv.dataset.kind || "cube";
-              const matWire = new THREE.MeshBasicMaterial({{ color: 0x38bdf8, wireframe: true }});
-              const matSolid = new THREE.MeshNormalMaterial();
-              if (kind === "atom") {{
-                grp.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 1), matSolid));
-                for (let k = 0; k < 2; k++) {{
-                  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.05, 12, 48), matWire);
-                  ring.rotation.x = k === 0 ? 1.1 : -0.9;
-                  ring.rotation.y = k === 0 ? 0.4 : -0.5;
-                  grp.add(ring);
+              const state = {{ r, sc, cam, grp, kind, items: [] }};
+
+              if (kind === "mri_scanner_3d") {{
+                const bore = new THREE.Mesh(
+                  new THREE.TorusGeometry(1.15, 0.36, 18, 48),
+                  new THREE.MeshStandardMaterial({{ color: 0xe2e8f0, metalness: 0.35, roughness: 0.3 }})
+                );
+                const ring = new THREE.Mesh(
+                  new THREE.TorusGeometry(0.84, 0.045, 12, 48),
+                  new THREE.MeshBasicMaterial({{ color: 0x38bdf8 }})
+                );
+                const bed = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.9, 0.14, 2.4),
+                  new THREE.MeshStandardMaterial({{ color: 0x007bff, metalness: 0.2, roughness: 0.4 }})
+                );
+                const patient = new THREE.Mesh(
+                  new THREE.CapsuleGeometry(0.22, 1.15, 8, 16),
+                  new THREE.MeshStandardMaterial({{ color: 0x10b981, roughness: 0.5 }})
+                );
+                patient.rotation.x = Math.PI / 2;
+                patient.position.y = 0.22;
+                const bedGrp = new THREE.Group();
+                bedGrp.add(bed); bedGrp.add(patient);
+                bedGrp.position.set(0, -0.35, 2.0);
+                grp.rotation.y = 0.42;
+                grp.add(bore); grp.add(ring); grp.add(bedGrp);
+                state.bedGrp = bedGrp; state.scanRing = ring;
+              }} else if (kind === "magnetic_field_3d") {{
+                for (let k = 0; k < 3; k++) {{
+                  const fl = new THREE.Mesh(
+                    new THREE.TorusGeometry(1.35 + k * 0.38, 0.025, 10, 56),
+                    new THREE.MeshBasicMaterial({{ color: 0x38bdf8, transparent: true, opacity: 0.65 }})
+                  );
+                  fl.rotation.x = Math.PI / 2;
+                  fl.rotation.y = (k - 1) * 0.35;
+                  grp.add(fl);
                 }}
+                const needleMat = new THREE.MeshStandardMaterial({{ color: 0x10b981, metalness: 0.3, roughness: 0.3 }});
+                for (let i = 0; i < 14; i++) {{
+                  const ang = (i / 14) * Math.PI * 2;
+                  const rad = 0.75 + (i % 2) * 0.65;
+                  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 10), needleMat);
+                  arrow.position.set(Math.cos(ang) * rad, ((i % 3) - 1) * 0.48, Math.sin(ang) * rad);
+                  const initRotX = ((i * 1.7) % 2.4) - 1.2;
+                  const initRotZ = ((i * 2.3) % 2.6) - 1.3;
+                  grp.add(arrow);
+                  state.items.push({{ mesh: arrow, initRotX, initRotZ }});
+                }}
+              }} else if (kind === "database_3d") {{
+                const dbGrp = new THREE.Group();
+                const discMat = new THREE.MeshStandardMaterial({{ color: 0x007bff, metalness: 0.4, roughness: 0.3 }});
+                for (let d = 0; d < 3; d++) {{
+                  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.30, 32), discMat);
+                  disc.position.y = (d - 1) * 0.42;
+                  dbGrp.add(disc);
+                }}
+                dbGrp.position.x = 0.95;
+                const pktIn = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), new THREE.MeshBasicMaterial({{ color: 0x38bdf8 }}));
+                const pktOut = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), new THREE.MeshBasicMaterial({{ color: 0x10b981 }}));
+                grp.add(dbGrp); grp.add(pktIn); grp.add(pktOut);
+                state.dbGrp = dbGrp; state.pktIn = pktIn; state.pktOut = pktOut;
+              }} else if (kind === "mechanical_gears_3d") {{
+                const g1 = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.22, 8, 12), new THREE.MeshStandardMaterial({{ color: 0x38bdf8, metalness: 0.5, roughness: 0.3 }}));
+                const g2 = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.18, 8, 10), new THREE.MeshStandardMaterial({{ color: 0x10b981, metalness: 0.5, roughness: 0.3 }}));
+                g1.position.x = -0.82; g2.position.x = 0.82;
+                grp.add(g1); grp.add(g2);
+                state.g1 = g1; state.g2 = g2;
+              }} else if (kind === "heart_pump_3d") {{
+                const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), new THREE.MeshStandardMaterial({{ color: 0xef4444, roughness: 0.35 }}));
+                grp.add(h);
+                state.heart = h;
               }} else {{
-                grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 1.45), matSolid));
-                grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.85, 1.85), matWire));
+                grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 1.35), new THREE.MeshNormalMaterial()));
+                grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.75, 1.75), new THREE.MeshBasicMaterial({{ color: 0x38bdf8, wireframe: true }})));
               }}
               sc.add(grp);
-              _threePool[idx] = {{ r, sc, cam, grp }};
+              _threePool[idx] = state;
             }}
             const st = _threePool[idx];
-            st.grp.rotation.y = p * Math.PI * 2;
-            st.grp.rotation.x = Math.sin(p * Math.PI * 2) * 0.45;
+            if (st.kind === "mri_scanner_3d") {{
+              const slideP = Math.min(1, p / 0.45);
+              st.bedGrp.position.z = 2.0 - slideP * 2.0;
+              st.scanRing.position.z = Math.sin(p * Math.PI * 4) * 0.55;
+              st.grp.rotation.y = 0.38 + Math.sin(p * Math.PI) * 0.18;
+              if (actEl) actEl.textContent = p < 0.45 ? "Bed Sliding Into Bore" : "RF Scan Sweeping Body";
+            }} else if (st.kind === "magnetic_field_3d") {{
+              const align = Math.min(1, p * 1.25);
+              st.items.forEach((it) => {{
+                it.mesh.rotation.x = it.initRotX * (1 - align);
+                it.mesh.rotation.z = it.initRotZ * (1 - align);
+              }});
+              st.grp.rotation.y = p * 0.8;
+              if (actEl) actEl.textContent = align < 0.85 ? "Aligning Particles With Field" : "Particles Aligned";
+            }} else if (st.kind === "database_3d") {{
+              if (p < 0.55) {{
+                const t = p / 0.55;
+                st.pktIn.visible = true; st.pktOut.visible = false;
+                st.pktIn.position.set(-2.0 + t * 2.8, 0.35 * Math.sin(t * Math.PI), 0);
+                st.dbGrp.scale.setScalar(1 + (t > 0.7 ? 0.08 : 0));
+                if (actEl) actEl.textContent = "Storing Data In Database";
+              }} else {{
+                const t = (p - 0.55) / 0.45;
+                st.pktIn.visible = false; st.pktOut.visible = true;
+                st.pktOut.position.set(0.8 - t * 2.8, -0.35 * Math.sin(t * Math.PI), 0);
+                st.dbGrp.scale.setScalar(1.0);
+                if (actEl) actEl.textContent = "Retrieving Stored Record";
+              }}
+            }} else if (st.kind === "mechanical_gears_3d") {{
+              st.g1.rotation.z = p * Math.PI * 2;
+              st.g2.rotation.z = -p * Math.PI * 2.4;
+            }} else if (st.kind === "heart_pump_3d") {{
+              const beat = 1 + Math.abs(Math.sin(p * Math.PI * 4)) * 0.18;
+              st.heart.scale.setScalar(beat);
+              st.grp.rotation.y = p * 1.2;
+            }} else {{
+              st.grp.rotation.y = p * Math.PI * 2;
+              st.grp.rotation.x = Math.sin(p * Math.PI * 2) * 0.45;
+            }}
             st.r.render(st.sc, st.cam);
             return;
           }} catch (e) {{}}
