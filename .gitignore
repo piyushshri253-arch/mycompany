@@ -9,3 +9,6 @@ output/state.json
 output/memory.json
 *.mp4
 *.wav
+
+tools/rea-video/
+output/rea_video_reports/
