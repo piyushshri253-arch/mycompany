@@ -35,6 +35,17 @@ def _deterministic_3d_action_plan(narration: str, sc: dict[str, Any], is_last: b
             "background_atmosphere": "devops_blueprint",
             "transition": "slide_left",
         }
+    if _has_word(low, "steps", "checklist", "features", "automates", "handles", "pipeline", "workflow") and _has_word(low, "appointments", "payments", "follow-ups", "tasks", "orders", "leads", "reports", "invoices"):
+        return {
+            "technical_domain": "workflow",
+            "main_subject": "Automated Workflow Checklist",
+            "visual_asset_type": "checklist_ui",
+            "required_3d_object": "animated_checklist_rows",
+            "object_action": "checklist_items_verify_sequentially",
+            "camera_movement": "zoom_in",
+            "background_atmosphere": "clean_workflow_grid",
+            "transition": "slide_left",
+        }
     if _has_word(low, "figma", "ui design", "ux design", "design system", "landing page", "portfolio", "css", "tailwind", "framer", "webflow", "canva", "typography", "layout"):
         return {
             "technical_domain": "design_ui",

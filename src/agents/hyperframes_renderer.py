@@ -536,6 +536,8 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
                 micro_tweens.append(f'tl.set("#bot-scene-0", {{ opacity: 1 }}, 0);')
             else:
                 micro_tweens.append(f'tl.fromTo("#bot-scene-{idx}", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.28 }}, {start:.2f});')
+            for ti in range(4):
+                micro_tweens.append(f'tl.to("#bot-ic-{idx}-{ti}", {{ y: -8, duration: 1.1, yoyo: true, repeat: 1, ease: "sine.inOut" }}, {start + 0.25 + ti * 0.14:.2f});')
             if not is_last:
                 micro_tweens.append(f'tl.to("#bot-scene-{idx}", {{ opacity: 0, duration: 0.16 }}, {end - 0.16:.2f});')
         if not vo_data.get("singleAudioFile") or idx == 0:
@@ -777,6 +779,13 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .bot-tiles-left, .bot-tiles-right {{ display: flex; flex-direction: column; gap: 14px; }}
       .bot-tile {{ width: 74px; height: 74px; border-radius: 18px; background: #ffffff; border: 2px solid rgba(0,123,255,0.28); box-shadow: 0 10px 24px rgba(15,23,42,0.12); display: flex; align-items: center; justify-content: center; padding: 12px; }}
       .bot-tile svg {{ width: 38px; height: 38px; }}
+      .top-bar-wrap {{ position: absolute; top: 58px; left: 90px; right: 90px; display: flex; align-items: center; gap: 16px; z-index: 26; }}
+      .top-prog-track {{ flex: 1; height: 6px; border-radius: 999px; background: rgba(148,163,184,0.28); overflow: hidden; }}
+      .top-prog-fill {{ width: 100%; height: 100%; background: linear-gradient(90deg, #007bff, #10b981); transform-origin: left center; transform: scaleX(0); }}
+      .top-brand-pill {{ font-family: var(--font-mono); font-size: 16px; font-weight: 800; color: #0f172a; background: rgba(255,255,255,0.88); border: 1.5px solid rgba(0,123,255,0.35); padding: 6px 14px; border-radius: 999px; }}
+      .chk-list {{ display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }}
+      .chk-row {{ display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-radius: 12px; background: rgba(0,123,255,0.08); border: 1.5px solid rgba(0,123,255,0.28); font-size: 23px; font-weight: 800; }}
+      .chk-badge {{ background: #065f46; color: #ffffff; font-size: 15px; font-weight: 900; padding: 5px 12px; border-radius: 999px; }}
       #captions-layer {{ position: absolute; left: 90px; right: 90px; top: 1220px; height: 220px; display: flex; align-items: center; justify-content: center; z-index: 25; }}
       .cap-group {{ position: absolute; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; font-size: 52px; font-weight: 900; text-align: center; visibility: hidden; opacity: 0; color: #ffffff; background: rgba(15, 23, 42, 0.90); padding: 12px 26px; border-radius: 18px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.25); }}
       .cap-pill {{ background: var(--blue); color: #ffffff; padding: 6px 22px; border-radius: 14px; }}
@@ -789,6 +798,10 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       <div class="compass-arc-1"></div>
       <div class="ruler-left"></div>
       <div class="ruler-right"></div>
+      <div class="top-bar-wrap">
+        <div class="top-prog-track"><div id="top-prog-fill" class="top-prog-fill"></div></div>
+        <div class="top-brand-pill">@codewithpiyush.ai</div>
+      </div>
 
       {"".join(beat_cards_html)}
       {"".join(bottom_scenes_html)}
@@ -810,6 +823,7 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
     <script>
       window.__timelines = window.__timelines || {{}};
       const tl = gsap.timeline({{ paused: true }});
+      tl.to("#top-prog-fill", {{ scaleX: 1, duration: {total_dur:.2f}, ease: "none" }}, 0);
       {chr(10).join(bg_tweens)}
       const beats = [{", ".join(beat_tweens)}];
       beats.forEach((b) => {{

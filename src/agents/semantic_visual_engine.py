@@ -211,6 +211,7 @@ def build_semantic_visual_html(
         "github_repo_flow",
         "design_system_ui",
         "social_showcase_ui",
+        "checklist_ui",
         "database_flow",
         "api_exchange",
         "ml_pipeline",
@@ -223,6 +224,23 @@ def build_semantic_visual_html(
     metric = html.escape((sc.get("card_metric") or sem.get("object_action") or "Live Execution").replace("_", " ").title()[:28])
     nar_low = (sem.get("narration") or "").lower()
     lead_icon, tech_name = _resolve_title_icon(sem, icon_svg, is_dark=is_dark)
+
+    if ui_comp == "checklist_ui":
+        raw_items = sc.get("checklist_items") or [
+            part.strip(" .,;:")[:32].title()
+            for part in re.split(r",|\band\b", sem.get("narration") or "")
+            if len(part.strip()) >= 4
+        ][:4]
+        while len(raw_items) < 3:
+            raw_items.append(["Trigger Input", "Automated Processing", "Verified Output"][len(raw_items)])
+        rows_html = "".join(
+            f'<div id="chk-r-{idx}-{ri}" class="chk-row"><span>{html.escape(str(item))}</span><span id="chk-b-{idx}-{ri}" class="chk-badge">✓ LIVE</span></div>'
+            for ri, item in enumerate(raw_items[:4])
+        )
+        return f"""
+        <div class="ui-title-row">{lead_icon}<span>{headline}</span></div>
+        <div class="chk-list">{rows_html}</div>
+        <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span>{metric}</div>"""
 
     if ui_comp == "design_system_ui":
         t_lbl = html.escape(tech_name or "UI Design")
@@ -244,6 +262,13 @@ def build_semantic_visual_html(
           </div>
         </div>
         <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span>{metric}</div>"""
+
+    if ui_comp == "checklist_ui":
+        for ri in range(4):
+            rt = round(t1 + ri * max(0.30, (t3 - t1) / 3.0), 3)
+            tweens.append(f'tl.fromTo("#chk-r-{idx}-{ri}", {{ opacity: 0.45, x: -18 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {rt:.3f});')
+            tweens.append(f'tl.fromTo("#chk-b-{idx}-{ri}", {{ scale: 0.5, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.24, ease: "back.out(1.7)" }}, {rt + 0.12:.3f});')
+        return tweens
 
     if ui_comp == "social_showcase_ui":
         from src.agents.logo_resolver import get_official_logo_svg
@@ -467,6 +492,13 @@ def build_semantic_tweens(idx: int, sem: dict[str, Any], start: float, end: floa
         for ci in range(1, cnt):
             ct = round(t1 + (ci - 1) * max(0.32, (t3 - t1) / 3.2), 3)
             tweens.append(f'tl.fromTo("#asm-c-{idx}-{ci}", {{ opacity: 0, y: 26, scale: 0.90 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.6)" }}, {ct:.3f});')
+        return tweens
+
+    if ui_comp == "checklist_ui":
+        for ri in range(4):
+            rt = round(t1 + ri * max(0.30, (t3 - t1) / 3.0), 3)
+            tweens.append(f'tl.fromTo("#chk-r-{idx}-{ri}", {{ opacity: 0.45, x: -18 }}, {{ opacity: 1, x: 0, duration: 0.28 }}, {rt:.3f});')
+            tweens.append(f'tl.fromTo("#chk-b-{idx}-{ri}", {{ scale: 0.5, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.24, ease: "back.out(1.7)" }}, {rt + 0.12:.3f});')
         return tweens
 
     if ui_comp == "social_showcase_ui":
