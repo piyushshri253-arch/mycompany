@@ -195,6 +195,17 @@ def _deterministic_3d_action_plan(narration: str, sc: dict[str, Any], is_last: b
             "background_atmosphere": "optics_lab",
             "transition": "dissolve",
         }
+    if _has_word(low, "worker", "queue", "celery", "webhook", "websocket", "dispatch", "classify", "enrich", "pipeline", "agent", "workflow"):
+        return {
+            "technical_domain": "architecture",
+            "main_subject": "Automated Pipeline & Event Flow",
+            "visual_asset_type": "system_flow",
+            "required_3d_object": "connected_pipeline_nodes",
+            "object_action": "events_flow_through_pipeline",
+            "camera_movement": "pan_right",
+            "background_atmosphere": "morena_blueprint",
+            "transition": "slide_left",
+        }
     return {
         "main_subject": "3D System Mechanism",
         "visual_asset_type": "threejs_3d",
@@ -215,9 +226,10 @@ def build_semantic_director_plan(
     llm_overrides: dict[int, dict[str, Any]] = {}
     if use_llm and not is_demo_mode() and scenes:
         allowed = (
+            "form_ui, browser_mockup, code_editor, saas_dashboard, ai_chat, mobile_ui, "
+            "split_compare, api_exchange, database_flow, ml_pipeline, system_flow, "
             "mri_scanner_3d, magnetic_field_3d, database_3d, mechanical_gears_3d, "
-            "heart_pump_3d, api_network_3d, mechanism_sim, ml_pipeline, code_editor, "
-            "split_compare, saas_dashboard, mobile_ui, threejs_3d, cta_card"
+            "heart_pump_3d, mechanism_sim, cta_card"
         )
         scene_lines = "\n".join(
             f"{i + 1}. {(sc.get('spoken') or sc.get('narration') or '').strip()}"
