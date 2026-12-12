@@ -35,6 +35,28 @@ def _deterministic_3d_action_plan(narration: str, sc: dict[str, Any], is_last: b
             "background_atmosphere": "devops_blueprint",
             "transition": "slide_left",
         }
+    if _has_word(low, "figma", "ui design", "ux design", "design system", "landing page", "portfolio", "css", "tailwind", "framer", "webflow", "canva", "typography", "layout"):
+        return {
+            "technical_domain": "design_ui",
+            "main_subject": "Interactive UI Design & Code",
+            "visual_asset_type": "design_system_ui",
+            "required_3d_object": "live_design_canvas",
+            "object_action": "design_tokens_and_ui_render_live",
+            "camera_movement": "zoom_in",
+            "background_atmosphere": "design_studio_grid",
+            "transition": "dissolve",
+        }
+    if _has_word(low, "instagram", "youtube", "tiktok", "linkedin", "whatsapp", "telegram", "discord", "reddit", "pinterest", "social media", "reels", "shorts", "followers", "dm", "dms"):
+        return {
+            "technical_domain": "social_media",
+            "main_subject": "Social Platform & Engagement",
+            "visual_asset_type": "social_showcase_ui",
+            "required_3d_object": "social_engagement_card",
+            "object_action": "social_metrics_and_alerts_animate",
+            "camera_movement": "pan_left",
+            "background_atmosphere": "creator_growth_grid",
+            "transition": "slide_left",
+        }
     if _has_word(low, "react", "react.js", "vue", "angular", "components", "reusable ui", "ui component"):
         return {
             "technical_domain": "frontend",

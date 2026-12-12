@@ -209,6 +209,8 @@ def build_semantic_visual_html(
         *action_3d_kinds,
         "component_assembly_ui",
         "github_repo_flow",
+        "design_system_ui",
+        "social_showcase_ui",
         "database_flow",
         "api_exchange",
         "ml_pipeline",
@@ -221,6 +223,41 @@ def build_semantic_visual_html(
     metric = html.escape((sc.get("card_metric") or sem.get("object_action") or "Live Execution").replace("_", " ").title()[:28])
     nar_low = (sem.get("narration") or "").lower()
     lead_icon, tech_name = _resolve_title_icon(sem, icon_svg, is_dark=is_dark)
+
+    if ui_comp == "design_system_ui":
+        t_lbl = html.escape(tech_name or "UI Design")
+        return f"""
+        <div class="ui-title-row">{lead_icon}<span>{headline}</span></div>
+        <div class="asm-browser">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <span style="font-family:var(--font-mono);font-size:18px;font-weight:800;">🎨 {t_lbl} • Tokens &amp; UI</span>
+            <div style="display:flex;gap:8px;">
+              <span style="width:24px;height:24px;border-radius:6px;background:#007bff;display:inline-block;"></span>
+              <span style="width:24px;height:24px;border-radius:6px;background:#10b981;display:inline-block;"></span>
+              <span style="width:24px;height:24px;border-radius:6px;background:#0f2942;border:1px solid #38bdf8;display:inline-block;"></span>
+            </div>
+          </div>
+          <div id="asm-c-{idx}-1" class="asm-comp asm-header">Hero Layout • 9:16 Safe Zone Grid</div>
+          <div class="asm-grid">
+            <div id="asm-c-{idx}-2" class="asm-comp asm-side">Typography<br/><span style="font-size:15px;opacity:0.8;">Inter 900</span></div>
+            <div id="asm-c-{idx}-3" class="asm-comp asm-card">Interactive Card &amp; Glassmorphism</div>
+          </div>
+        </div>
+        <div class="status-pill" style="margin-top:20px;"><span class="pulse-dot"></span>{metric}</div>"""
+
+    if ui_comp == "social_showcase_ui":
+        from src.agents.logo_resolver import get_official_logo_svg
+
+        badges = []
+        for t in (sem.get("official_logos") or ["Instagram", "YouTube"])[:3]:
+            lg = get_official_logo_svg(t, is_dark=is_dark)
+            if lg.get("found"):
+                badges.append(f'<div class="sem-node" style="padding:14px;"><div style="margin-bottom:6px;">{lg["svg"]}</div><div class="sem-title" style="font-size:20px;">{html.escape(t)}</div><div class="sem-sub">Live Auto-Sync</div></div>')
+        cards_html = "".join(badges) or f'<div class="sem-node"><div class="sem-title">@codewithpiyush.ai</div><div class="sem-sub">Auto Growth</div></div>'
+        return f"""
+        <div class="ui-title-row">{lead_icon}<span>{headline}</span></div>
+        <div class="sem-stage" id="soc-row-{idx}">{cards_html}</div>
+        <div class="status-pill" style="margin-top:24px;"><span class="pulse-dot"></span>{metric}</div>"""
 
     if ui_comp == "component_assembly_ui":
         t_lbl = html.escape(tech_name or "React UI")
@@ -425,10 +462,15 @@ def build_semantic_tweens(idx: int, sem: dict[str, Any], start: float, end: floa
     ui_comp = sem["ui_component"]
     tweens: list[str] = []
 
-    if ui_comp == "component_assembly_ui":
-        for ci in range(1, 5):
+    if ui_comp in ("component_assembly_ui", "design_system_ui"):
+        cnt = 5 if ui_comp == "component_assembly_ui" else 4
+        for ci in range(1, cnt):
             ct = round(t1 + (ci - 1) * max(0.32, (t3 - t1) / 3.2), 3)
             tweens.append(f'tl.fromTo("#asm-c-{idx}-{ci}", {{ opacity: 0, y: 26, scale: 0.90 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "back.out(1.6)" }}, {ct:.3f});')
+        return tweens
+
+    if ui_comp == "social_showcase_ui":
+        tweens.append(f'tl.fromTo("#soc-row-{idx} .sem-node", {{ opacity: 0, y: 24, scale: 0.92 }}, {{ opacity: 1, y: 0, scale: 1, stagger: 0.25, duration: 0.36, ease: "back.out(1.5)" }}, {t1:.3f});')
         return tweens
 
     if ui_comp == "github_repo_flow":
