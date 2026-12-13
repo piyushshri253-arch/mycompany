@@ -29,13 +29,18 @@ def find_custom_object_for_scene(idx: int, narration: str, sc: dict[str, Any]) -
         if stem in (f"scene_{idx + 1}", f"scene{idx + 1}"):
             return p
 
-    # 2. Strict keyword match against narration words (only words >= 4 chars, no forced fallback)
+    # 2. Strict scored keyword match against narration words (ignore generic suffixes)
+    _GENERIC = {"magic", "orb", "deal", "hub", "bird", "gear", "gears", "cross", "grid", "bell", "stack", "chip", "bolt", "link", "docs"}
     nar_tokens = set(re.findall(r"[a-z0-9]{4,}", (narration or "").lower()))
+    best_p: Path | None = None
+    best_score = 0
     for p in files:
-        stem_tokens = [t for t in re.split(r"[^a-z0-9]+", p.stem.lower()) if len(t) >= 4 and not t.startswith("scene")]
-        if stem_tokens and any(tok in nar_tokens for tok in stem_tokens):
-            return p
-    return None
+        stem_tokens = [t for t in re.split(r"[^a-z0-9]+", p.stem.lower()) if len(t) >= 4 and not t.startswith("scene") and t not in _GENERIC]
+        score = sum(1 for tok in stem_tokens if tok in nar_tokens)
+        if score > best_score:
+            best_score = score
+            best_p = p
+    return best_p if best_score > 0 else None
 
 _PROP_SVGS: dict[str, str] = {
     "chair": '<svg viewBox="0 0 64 64" width="64" height="64"><path d="M16 14h32v20H16z" fill="none" stroke="currentColor" stroke-width="4" rx="6"/><path d="M10 26h8v16h28V26h8v22H10z" fill="currentColor" opacity="0.22"/><path d="M10 26h8v16h28V26h8v22H10zM16 48v8M48 48v8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
