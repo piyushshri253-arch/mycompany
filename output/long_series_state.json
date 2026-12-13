@@ -1,6 +1,6 @@
 {
   "series_name": "LeadOps AI — Production SaaS",
-  "next_episode": 2,
+  "next_episode": 3,
   "published": [
     {
       "episode": 1,
@@ -9,6 +9,14 @@
       "url": "https://youtu.be/bmPHZvQexQc",
       "thumbnail_set": false,
       "published_at": "2026-12-12T16:30:37.929432"
+    },
+    {
+      "episode": 2,
+      "title": "Build Production AI SaaS (Ep 2): PostgreSQL Schema, Async SQLAlchemy & Alembic",
+      "youtube_id": "1IcMgRlzKeY",
+      "url": "https://youtu.be/1IcMgRlzKeY",
+      "thumbnail_set": true,
+      "published_at": "2026-12-13T19:24:52.139665"
     }
   ]
 }
