@@ -1,0 +1,45 @@
+name: 1h-Before Script Preview Email (12:50 PM & 07:00 PM IST)
+
+on:
+  schedule:
+    # 12:50 PM IST = 07:20 UTC (1h before 01:50 PM)
+    # 07:00 PM IST = 13:30 UTC (1h before 08:00 PM)
+    - cron: "20 7 * * *"
+    - cron: "30 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-script-and-email:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate Script & Email 1h Before Publish
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
+          SMTP_EMAIL: ${{ secrets.SMTP_EMAIL }}
+          SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: |
+          python -c "import json; from src.pipeline import prepare_pre_reel_script_and_email; print(json.dumps(prepare_pre_reel_script_and_email(), indent=2))"
+
+      - name: Commit Queued Script
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add output/queued_script.json || true
+          git diff --staged --quiet || (git commit -m "chore: queue 1h pre-reel script for custom asset window" && git push)

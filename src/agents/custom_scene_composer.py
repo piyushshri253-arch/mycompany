@@ -4,10 +4,38 @@ from __future__ import annotations
 
 import html
 import re
+from pathlib import Path
 from typing import Any
 
 from src.agents.asset_manager import get_svg_icon
+from src.config import BASE_DIR
 from src.llm import call_llm_json, is_demo_mode
+
+CUSTOM_OBJECTS_DIR = BASE_DIR / "assets" / "custom_objects"
+_ASSET_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
+
+
+def find_custom_object_for_scene(idx: int, narration: str, sc: dict[str, Any]) -> Path | None:
+    """Strictly match a user-supplied asset from assets/custom_objects/ ONLY if scene-numbered or exact keyword matches."""
+    if not CUSTOM_OBJECTS_DIR.exists():
+        return None
+    files = [p for p in CUSTOM_OBJECTS_DIR.iterdir() if p.is_file() and p.suffix.lower() in _ASSET_EXTS]
+    if not files:
+        return None
+
+    # 1. Exact scene override (scene_1.png, scene1.png, etc.)
+    for p in files:
+        stem = p.stem.lower()
+        if stem in (f"scene_{idx + 1}", f"scene{idx + 1}"):
+            return p
+
+    # 2. Strict keyword match against narration words (only words >= 4 chars, no forced fallback)
+    nar_tokens = set(re.findall(r"[a-z0-9]{4,}", (narration or "").lower()))
+    for p in files:
+        stem_tokens = [t for t in re.split(r"[^a-z0-9]+", p.stem.lower()) if len(t) >= 4 and not t.startswith("scene")]
+        if stem_tokens and any(tok in nar_tokens for tok in stem_tokens):
+            return p
+    return None
 
 _PROP_SVGS: dict[str, str] = {
     "chair": '<svg viewBox="0 0 64 64" width="64" height="64"><path d="M16 14h32v20H16z" fill="none" stroke="currentColor" stroke-width="4" rx="6"/><path d="M10 26h8v16h28V26h8v22H10z" fill="currentColor" opacity="0.22"/><path d="M10 26h8v16h28V26h8v22H10zM16 48v8M48 48v8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',

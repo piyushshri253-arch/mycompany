@@ -629,7 +629,31 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
         cam_move = sem.get("camera_movement") or "zoom_in"
 
         custom_inner: str | None = None
-        if not is_last and ui_comp not in (
+        if not is_last:
+            try:
+                from src.agents.custom_scene_composer import compose_custom_scene_objects, find_custom_object_for_scene
+
+                user_asset = find_custom_object_for_scene(idx, sem["narration"], sc)
+                if user_asset is not None:
+                    cust_dir = out_html.parent / "assets" / "custom"
+                    cust_dir.mkdir(parents=True, exist_ok=True)
+                    dest_asset = cust_dir / user_asset.name
+                    if not dest_asset.exists():
+                        shutil.copyfile(user_asset, dest_asset)
+                    hl = html.escape((sc.get("on_screen_text") or sc.get("card_title") or sem.get("main_subject") or "SYSTEM")[:42])
+                    met = html.escape((sc.get("card_metric") or "Live Visual")[:28])
+                    custom_inner = (
+                        f'<div class="ui-title-row"><span>{hl}</span></div>'
+                        f'<div id="cso-uimg-{idx}" class="cso-custom-img-wrap">'
+                        f'<img class="cso-custom-img" src="assets/custom/{html.escape(user_asset.name)}" alt="{hl}" />'
+                        f'</div>'
+                        f'<div class="status-pill" style="margin-top:14px;"><span class="pulse-dot"></span>{met}</div>'
+                    )
+                    micro_tweens.append(f'tl.fromTo("#cso-uimg-{idx}", {{ opacity: 0, scale: 0.92, y: 14 }}, {{ opacity: 1, scale: 1, y: 0, duration: 0.36, ease: "back.out(1.4)" }}, {start + 0.22:.3f});')
+            except Exception:
+                custom_inner = None
+
+        if custom_inner is None and not is_last and ui_comp not in (
             "code_editor",
             "form_ui",
             "mri_scanner_3d",
@@ -958,6 +982,9 @@ def build_hyperframes_html(script: dict[str, Any], vo_data: dict[str, Any], out_
       .cso-tm-ico {{ display: inline-flex; flex-shrink: 0; }}
       .cso-tm-lbl {{ font-size: 15px; font-weight: 800; opacity: 0.85; }}
       .cso-tm-val {{ font-family: var(--font-mono); font-size: 36px; font-weight: 900; }}
+      .cso-custom-img-wrap {{ display: flex; justify-content: center; align-items: center; background: rgba(15,23,42,0.05); border: 2px solid rgba(148,163,184,0.28); border-radius: 16px; padding: 14px; max-height: 330px; overflow: hidden; }}
+      .figma-box.dark .cso-custom-img-wrap {{ background: rgba(255,255,255,0.05); }}
+      .cso-custom-img {{ max-width: 100%; max-height: 295px; object-fit: contain; border-radius: 10px; }}
       .phone-status {{ display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; color: #94a3b8; margin-bottom: 16px; }}
       .chat-think {{ display: inline-flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; color: #38bdf8; margin: 4px 0 12px; }}
       .mini-btn {{ display: inline-block; margin-top: 18px; background: var(--blue); color: #ffffff; font-size: 22px; font-weight: 800; padding: 12px 24px; border-radius: 10px; }}

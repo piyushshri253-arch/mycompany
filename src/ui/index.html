@@ -1556,5 +1556,45 @@
     setInterval(updateLiveClock, 1000);
     setInterval(refreshClockPlan, 60000);
   </script>
+  <section id="custom-assets" style="max-width:760px;margin:24px auto 40px;padding:18px;border-radius:14px;background:#111827;border:1px solid #334155;color:#f8fafc;font-family:Inter,Arial,sans-serif;">
+    <h3 style="margin:0 0 8px;font-size:18px;">Custom Scene Images / Icons (Optional)</h3>
+    <p style="margin:0 0 12px;font-size:13px;color:#94a3b8;">Upload PNG/JPG/SVG for the upcoming Reel (e.g. <code>scene_1.png</code>) or a keyword name (e.g. <code>whatsapp.png</code>). Leave empty for automatic AI visuals.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <select id="caTarget" style="padding:8px 10px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid #475569;">
+        <option value="scene_1.png">Scene 1 (Hook)</option>
+        <option value="scene_2.png">Scene 2 (Problem)</option>
+        <option value="scene_3.png">Scene 3 (Workflow)</option>
+        <option value="scene_4.png">Scene 4 (Demo)</option>
+        <option value="scene_5.png">Scene 5 (Result)</option>
+        <option value="scene_6.png">Scene 6 (CTA)</option>
+      </select>
+      <input id="caFile" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" style="color:#cbd5e1;" />
+      <button onclick="uploadCustomSceneAsset()" style="padding:8px 16px;border-radius:8px;background:#2563eb;color:#fff;border:none;font-weight:700;cursor:pointer;">Upload Asset</button>
+      <span id="caStatus" style="font-size:13px;color:#34d399;"></span>
+    </div>
+  </section>
+  <script>
+    async function uploadCustomSceneAsset() {
+      const inp = document.getElementById('caFile');
+      const tgt = document.getElementById('caTarget').value;
+      const st = document.getElementById('caStatus');
+      if (!inp.files || !inp.files[0]) { st.textContent = 'Select a file first'; return; }
+      const file = inp.files[0];
+      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+      const fname = tgt.replace(/\.png$/, '.' + ext);
+      const reader = new FileReader();
+      reader.onload = async () => {
+        st.textContent = 'Uploading...';
+        const r = await fetch('/api/custom-assets', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ filename: fname, data_b64: reader.result })
+        });
+        const d = await r.json();
+        st.textContent = d.ok ? ('Saved ' + d.name + '!') : ('Error: ' + (d.error || 'failed'));
+      };
+      reader.readAsDataURL(file);
+    }
+  </script>
 </body>
 </html>

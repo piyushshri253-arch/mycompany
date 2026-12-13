@@ -93,7 +93,46 @@ def run_pipeline(
     on_step: Callable[[str], None] | None = None,
 ) -> list[dict[str, Any]]:
     """Run the 5-agent pipeline and save pending reels for human approval."""
-    from src.config import OUTPUT_DIR
+    from datetime import timedelta, timezone
+    from src.config import BASE_DIR, OUTPUT_DIR
+
+    ist_today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+    queued_path = OUTPUT_DIR / "queued_script.json"
+    if with_mp4 and auto_approve and not topic_override and queued_path.exists():
+        try:
+            qdata = json.loads(queued_path.read_text(encoding="utf-8"))
+            if qdata.get("queued_date") == ist_today and (qdata.get("script") or {}).get("scenes"):
+                # Pull any custom scene images/icons Piyush uploaded to Render Dashboard
+                try:
+                    import base64 as _b64
+                    import httpx as _hx
+
+                    cust_dir = BASE_DIR / "assets" / "custom_objects"
+                    cust_dir.mkdir(parents=True, exist_ok=True)
+                    r_ca = _hx.get("https://social-media-agent-force.onrender.com/api/custom-assets?include_data=1", timeout=15)
+                    if r_ca.is_success:
+                        for item in r_ca.json().get("files") or []:
+                            fname = Path(str(item.get("name") or "")).name
+                            b64_s = item.get("data_b64") or ""
+                            if fname and b64_s:
+                                (cust_dir / fname).write_bytes(_b64.b64decode(b64_s))
+                except Exception:
+                    pass
+
+                qid = int(qdata.get("id") or 1)
+                PENDING_DIR.mkdir(parents=True, exist_ok=True)
+                (PENDING_DIR / f"reel_{qid:03d}.json").write_text(json.dumps(qdata, indent=2, ensure_ascii=False), encoding="utf-8")
+                q_mp4 = assemble_reel_mp4(qdata, PENDING_DIR / f"reel_{qid:03d}.mp4")
+                if q_mp4 and q_mp4.exists():
+                    qdata["mp4_video"] = str(q_mp4)
+                    (PENDING_DIR / f"reel_{qid:03d}.json").write_text(json.dumps(qdata, indent=2, ensure_ascii=False), encoding="utf-8")
+                    pub = publish_existing_reel(qid)
+                    queued_path.unlink(missing_ok=True)
+                    if pub.get("ok") and pub.get("reel"):
+                        return [pub["reel"]]
+        except Exception:
+            pass
+
     log_path = OUTPUT_DIR / "last_run_log.txt"
     log_lines: list[str] = []
 
@@ -410,3 +449,44 @@ def publish_existing_reel(reel_id: int) -> dict[str, Any]:
                     mp.unlink(missing_ok=True)
             return {"ok": True, "published_ig_id": data.get("published_ig_id"), "published_yt_id": data.get("published_yt_id"), "published_yt_url": data.get("published_yt_url"), "reel": data}
     return {"ok": False, "error": f"Reel #{reel_id:03d} not found."}
+
+
+def prepare_pre_reel_script_and_email() -> dict[str, Any]:
+    """Generate script 1h before publish, queue it for rendering, and email scenes to Piyush for optional asset upload."""
+    from datetime import timedelta, timezone
+    from src.agents.email_marketer import send_video_delivery_email
+    from src.config import OUTPUT_DIR
+
+    reels = run_pipeline(count=1, with_mp4=False, auto_approve=False)
+    if not reels:
+        return {"ok": False, "error": "No script generated."}
+
+    reel = reels[0]
+    ist_today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+    reel["queued_date"] = ist_today
+    queued_path = OUTPUT_DIR / "queued_script.json"
+    queued_path.write_text(json.dumps(reel, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    sc = reel.get("script") or {}
+    scenes = sc.get("scenes") or []
+    lines = [
+        f"Title: {sc.get('title', 'AI Tech Reel')}",
+        f"Hook: {sc.get('hook', '')}",
+        "",
+        "--- SCENES (Upload custom images/icons within 1 hour if you want!) ---",
+    ]
+    for idx, s in enumerate(scenes, start=1):
+        lines.append(f"Scene {idx} (name file: scene_{idx}.png): {s.get('spoken') or s.get('narration', '')}")
+    lines.extend([
+        "",
+        "Kahan dalna hai (Optional):",
+        "1. Phone/Browser se upload karo: https://social-media-agent-force.onrender.com (Custom Scene Assets)",
+        "2. Ya repo folder mein daalo: assets/custom_objects/scene_1.png, scene_2.png ...",
+        "",
+        "Agar aap kuch upload nahi karoge, toh 1 ghante baad AI Visual Engine khud render & publish kar dega!",
+    ])
+    em = send_video_delivery_email(
+        subject=f"Script Ready (1h Before Publish): {str(sc.get('title') or 'Reel')[:55]}",
+        body="\n".join(lines),
+    )
+    return {"ok": True, "reel_id": reel.get("id"), "title": sc.get("title"), "email": em}

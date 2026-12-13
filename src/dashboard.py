@@ -492,6 +492,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if self.path.startswith("/api/custom-assets"):
+            import base64 as _b64
+            from src.config import BASE_DIR
+
+            cust_dir = BASE_DIR / "assets" / "custom_objects"
+            cust_dir.mkdir(parents=True, exist_ok=True)
+            inc = "include_data=1" in self.path
+            items = []
+            for p in sorted(cust_dir.iterdir()):
+                if p.is_file() and p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".svg"}:
+                    row: dict[str, Any] = {"name": p.name, "size": p.stat().st_size}
+                    if inc and p.stat().st_size <= 3_000_000:
+                        row["data_b64"] = _b64.b64encode(p.read_bytes()).decode("ascii")
+                    items.append(row)
+            self._send_json({"ok": True, "files": items})
+            return
+
         if self.path == "/api/tasks":
             sales_file = OUTPUT_DIR / "sales_log.json"
             sales_log = json.loads(sales_file.read_text(encoding="utf-8")) if sales_file.exists() else []
@@ -514,6 +531,22 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _handle_post(self) -> None:
         body = self._read_json()
+
+        if self.path == "/api/custom-assets":
+            import base64 as _b64
+            from src.config import BASE_DIR
+
+            cust_dir = BASE_DIR / "assets" / "custom_objects"
+            cust_dir.mkdir(parents=True, exist_ok=True)
+            fname = Path(str(body.get("filename") or "scene_1.png")).name
+            raw_b64 = str(body.get("data_b64") or "").split(",", 1)[-1]
+            if not raw_b64:
+                self._send_json({"ok": False, "error": "Missing data_b64"}, status=400)
+                return
+            dest = cust_dir / fname
+            dest.write_bytes(_b64.b64decode(raw_b64))
+            self._send_json({"ok": True, "saved": str(dest), "name": fname})
+            return
 
         if self.path == "/api/run":
             def _exec_run() -> list[dict[str, Any]]:
