@@ -253,6 +253,7 @@
     <button class="dock-btn" onclick="openDrawer('research')" style="color:#a7f3d0;">🔬 Research Hub</button>
     <button class="dock-btn" onclick="openDrawer('competitors')" style="color:#fde68a;">🏆 Competitors</button>
     <button class="dock-btn" onclick="openDrawer('flow')" style="color:#38bdf8;">🎬 Flow Clips</button>
+    <button class="dock-btn" onclick="document.getElementById('customAssetsModal').style.display='flex'" style="color:#34d399;">🖼️ Scene Assets</button>
     <button class="dock-btn" onclick="openDrawer('agenda')">📅 Agenda</button>
     <button class="dock-btn" onclick="openDrawer('sales')">💼 Sales</button>
     <button class="dock-btn" onclick="openDrawer('meeting')" style="color:#f0abfc;">🎙️ Meeting</button>
@@ -1556,23 +1557,28 @@
     setInterval(updateLiveClock, 1000);
     setInterval(refreshClockPlan, 60000);
   </script>
-  <section id="custom-assets" style="max-width:760px;margin:24px auto 40px;padding:18px;border-radius:14px;background:#111827;border:1px solid #334155;color:#f8fafc;font-family:Inter,Arial,sans-serif;">
-    <h3 style="margin:0 0 8px;font-size:18px;">Custom Scene Images / Icons (Optional)</h3>
-    <p style="margin:0 0 12px;font-size:13px;color:#94a3b8;">Upload PNG/JPG/SVG for the upcoming Reel (e.g. <code>scene_1.png</code>) or a keyword name (e.g. <code>whatsapp.png</code>). Leave empty for automatic AI visuals.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-      <select id="caTarget" style="padding:8px 10px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid #475569;">
-        <option value="scene_1.png">Scene 1 (Hook)</option>
-        <option value="scene_2.png">Scene 2 (Problem)</option>
-        <option value="scene_3.png">Scene 3 (Workflow)</option>
-        <option value="scene_4.png">Scene 4 (Demo)</option>
-        <option value="scene_5.png">Scene 5 (Result)</option>
-        <option value="scene_6.png">Scene 6 (CTA)</option>
-      </select>
-      <input id="caFile" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" style="color:#cbd5e1;" />
-      <button onclick="uploadCustomSceneAsset()" style="padding:8px 16px;border-radius:8px;background:#2563eb;color:#fff;border:none;font-weight:700;cursor:pointer;">Upload Asset</button>
-      <span id="caStatus" style="font-size:13px;color:#34d399;"></span>
-    </div>
-  </section>
+  <div id="customAssetsModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.78);align-items:center;justify-content:center;padding:16px;">
+    <section id="custom-assets" style="width:100%;max-width:520px;padding:22px;border-radius:16px;background:#111827;border:1px solid #334155;color:#f8fafc;font-family:Inter,Arial,sans-serif;box-shadow:0 24px 60px rgba(0,0,0,0.6);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;font-size:18px;">🖼️ Custom Scene Images / Icons</h3>
+        <button onclick="document.getElementById('customAssetsModal').style.display='none'" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer;">✕</button>
+      </div>
+      <p style="margin:0 0 14px;font-size:13px;color:#94a3b8;">Upload PNG/JPG/SVG for the upcoming Reel (<code>scene_1.png</code>..<code>scene_6.png</code>) or leave empty for automatic AI visuals.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <select id="caTarget" style="padding:10px 12px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid #475569;">
+          <option value="scene_1.png">Scene 1 (Hook)</option>
+          <option value="scene_2.png">Scene 2 (Problem)</option>
+          <option value="scene_3.png">Scene 3 (Workflow)</option>
+          <option value="scene_4.png">Scene 4 (Demo)</option>
+          <option value="scene_5.png">Scene 5 (Result)</option>
+          <option value="scene_6.png">Scene 6 (CTA)</option>
+        </select>
+        <input id="caFile" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" style="color:#cbd5e1;" />
+        <button onclick="uploadCustomSceneAsset()" style="padding:10px 16px;border-radius:8px;background:#2563eb;color:#fff;border:none;font-weight:700;cursor:pointer;">⬆️ Upload Asset</button>
+        <span id="caStatus" style="font-size:13px;color:#34d399;"></span>
+      </div>
+    </section>
+  </div>
   <script>
     async function uploadCustomSceneAsset() {
       const inp = document.getElementById('caFile');
