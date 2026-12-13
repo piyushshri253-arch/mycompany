@@ -898,9 +898,10 @@ def _background_comment_poller() -> None:
                                     slot["posted_date"] = today
                                     changed = True
                                 continue
-                            run_pipeline(count=1, with_image=is_gfx, with_mp4=not is_gfx, auto_approve=True)
-                            slot["posted_date"] = today
-                            changed = True
+                            reels = run_pipeline(count=1, with_image=is_gfx, with_carousel=is_gfx, with_mp4=not is_gfx, auto_approve=True)
+                            if reels and (reels[0] or {}).get("published_ig_id"):
+                                slot["posted_date"] = today
+                                changed = True
                     if changed:
                         PLAN_FILE.write_text(json.dumps(plan, indent=2), encoding="utf-8")
         except Exception:
