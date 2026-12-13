@@ -217,7 +217,9 @@ def _handle_tick() -> dict[str, Any]:
                     diff_min = (ist_now.hour * 60 + ist_now.minute) - (hh * 60 + mm)
                     if 0 <= diff_min <= 240:
                         is_gfx = slot.get("type") == "graphic"
-                        # Render Free (512MB) handles Graphics + Replies; Reels dispatch to GitHub Actions HyperFrames
+                        if slot.get("type") == "interview_reel":
+                            continue
+                        # Render Free (512MB) handles Replies; Reels dispatch to GitHub Actions HyperFrames
                         import os as _os_tick
                         if _os_tick.getenv("RENDER") and not is_gfx:
                             ok_gh, msg_gh = _trigger_github_hyperframes_workflow()
@@ -925,6 +927,8 @@ def _background_comment_poller() -> None:
                         diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
                         if 0 <= diff_min <= 10:
                             is_gfx = slot.get("type") == "graphic"
+                            if slot.get("type") == "interview_reel":
+                                continue
                             if os.getenv("RENDER") and not is_gfx:
                                 ok_gh, _ = _trigger_github_hyperframes_workflow()
                                 if ok_gh:

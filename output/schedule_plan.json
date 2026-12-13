@@ -1,20 +1,23 @@
 {
-  "reels_per_day": 1,
-  "graphics_per_day": 1,
+  "schedule_version": 3,
+  "reels_per_day": 3,
+  "graphics_per_day": 0,
   "slots": [
     {
-      "time": "12:30 PM IST",
-      "type": "graphic",
-      "reason": "Midday lunch break scroll targeting high-intent business owners for educational carousels and saves."
+      "time": "09:00 AM IST",
+      "type": "interview_reel",
+      "reason": "Morning 9 AM Viral Tech Interview Q&A Reel (Python/React/SQL/System Design) for high Saves & Follows."
     },
     {
-      "time": "07:30 PM IST",
+      "time": "01:50 PM IST",
       "type": "reel",
-      "reason": "Peak evening Indian B2B traffic window optimized for non-follower reach, shares, and SaaS authority building."
+      "reason": "Afternoon 1:50 PM post-lunch Reel targeting developers & founders for Explore reach and Comment-DM triggers."
+    },
+    {
+      "time": "08:00 PM IST",
+      "type": "reel",
+      "reason": "Prime-time 8 PM evening Reel for maximum non-follower views, shares & follower conversions."
     }
   ],
-  "algo_notes": "Leveraging Friday evening peak B2B engagement for Reels to maximize non-follower reach, paired with a midday educational graphic to drive saves and build foundational account authority.",
-  "generated_at": "2026-12-04T14:13:51",
-  "day": "Friday",
-  "followers": 0
+  "algo_notes": "Daily 3-Reel IST plan (0 Graphics): 09:00 AM Tech Interview Q&A Reel, 01:50 PM Deep-Research Reel, 08:00 PM Deep-Research Reel."
 }
