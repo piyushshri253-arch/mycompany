@@ -19,10 +19,13 @@ def generate_lead_reply(
             "Main Piyush hoon — aap kis business/industry ke liye Web App ya automation dekh rahe hain?"
         )
 
+    from src.agents.growth_intelligence import CLIENT_DISCOVERY_QUESTIONS
+
     knowledge = load_knowledge_base()
     ctx = format_knowledge_context(knowledge, ["agency-profile", "offers", "brand-voice"])
     hist_block = "\n".join(conversation_history or []) or f"Client: {client_message}"
     who = f" (@{sender_name})" if sender_name else ""
+    disc_qs = "\n".join(f"   - {q}" for q in CLIENT_DISCOVERY_QUESTIONS)
     prompt = f"""{ctx}
 
 FULL RECENT CONVERSATION{who} ON {channel.upper()}:
@@ -31,14 +34,17 @@ FULL RECENT CONVERSATION{who} ON {channel.upper()}:
 LATEST CLIENT MESSAGE TO REPLY TO:
 "{client_message}"
 
-Think smartly like Piyush himself chatting on Instagram DM. Do NOT send a robotic template!
+Think smartly like Piyush Srivastava himself chatting on Instagram DM. Do NOT send a robotic template or aggressive sales pitch!
+Discovery Questions to weave in naturally when qualifying a business lead (pick 1-2 not yet answered):
+{disc_qs}
+
 Rules:
 1. Read the FULL RECENT CONVERSATION carefully — NEVER repeat a question you already asked or that the client already answered.
 2. Reply directly & specifically to what they just wrote in 2-4 crisp Hinglish lines.
 3. Progress the conversation naturally:
-   - If they just said "Hi" / "WEB" / "Info" -> greet warmly & ask what business they run and what manual work bothers them.
-   - If they shared their business/problem -> suggest 1 concrete custom Web App feature for their exact niche and ask if they'd like a free 2-min demo/blueprint.
-   - If they asked about price, timeline, or next steps -> give a realistic range/timeline and invite them for a quick 15-min call on +91 9205876880 or piyushshri253@gmail.com.
+   - If they just said "Hi" / "AUTOMATION" / "BUILD" / "Info" -> greet warmly & ask 1-2 discovery questions above about their business bottleneck & current tools.
+   - If they shared their business/problem -> suggest 1 concrete custom software/AI workflow for their exact niche and offer a quick 15-min workflow audit.
+   - If they asked about price, timeline, or next steps -> give a realistic range/timeline and invite them for a 15-min call on +91 9205876880 or piyushshri253@gmail.com.
 4. Sound completely natural, helpful, and human."""
     return call_llm(prompt, system_role="You are Piyush closing a real Web App client over Instagram DM.")
 

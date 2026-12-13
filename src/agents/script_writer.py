@@ -120,8 +120,23 @@ def run_script_writer(
     interps_json = json.dumps(dossier.get("expert_interpretations", [])[:3], ensure_ascii=False)
     ref_patterns = json.dumps(video_analysis.get("patterns", {}), indent=2, ensure_ascii=False)
 
+    # Determine Growth & Client Acquisition Script Mode (A: Follow Magnet, B: Client Magnet, C: Authority Builder)
+    topic_low = topic.lower()
+    if any(k in topic_low for k in ("business", "clinic", "agency", "invoice", "crm", "erp", "chatbot", "receptionist", "lead", "appointment", "ecommerce", "workflow", "automation")):
+        script_mode = "MODE B — CLIENT MAGNET (Business Pain -> Working Software Demo -> DM 'AUTOMATION' CTA)"
+        mode_cta = "DM 'AUTOMATION' if your business wants to automate this workflow."
+    elif any(k in topic_low for k in ("saas", "full-stack", "rag", "platform", "dashboard", "architecture", "system", "pipeline")):
+        script_mode = "MODE C — AUTHORITY BUILDER (Complete Software Build -> Live UI/DB/AI -> Comment 'BUILD' or DM 'AUTOMATION')"
+        mode_cta = "Comment 'BUILD' for the architecture breakdown, or DM 'AUTOMATION' for custom builds."
+    else:
+        script_mode = "MODE A — FOLLOW MAGNET (Dev Pain -> Code/Architecture -> Working Solution -> Follow & Comment 'CODE')"
+        mode_cta = "Follow @codewithpiyush.ai and comment 'CODE' for the starter repo."
+
     prompt = f"""{ctx}
 
+BRAND: Piyush Srivastava (@codewithpiyush.ai) — Full Stack Developer | AI Developer | Software Builder
+SCRIPT MODE: {script_mode}
+RECOMMENDED CTA: "{mode_cta}"
 SELECTED TOPIC: "{topic}"
 SELECTED CONTENT ANGLE: {json.dumps(selected_angle, ensure_ascii=False)}
 CONFIRMED VERIFIED FACTS (ONLY USE THESE OR DOCUMENTED TECH FACTS — NEVER INVENT STATS):
@@ -134,15 +149,15 @@ PREVIOUS REELS HISTORY (DO NOT REPEAT TOPICS, HOOKS, OPENINGS, PATTERNS, OR CONC
 {json.dumps(avoid_summary, ensure_ascii=False)}
 REPETITION CHECK FLAGS: {rep_check.get('reasons', [])}
 
-TARGET DURATION: 1 to 2.5 minutes (70 to 135 seconds total, ~170-320 spoken words across 6 progressive scenes) in conversational {lang.upper()}.
+TARGET DURATION: 35 to 60 seconds total (~95-155 spoken words across 6 punchy, high-retention scenes) in conversational {lang.upper()}.
 
-MANDATORY 6-STAGE NARRATIVE STRUCTURE:
-- Scene 1 (0-5s) OPENING HOOK: Immediate curiosity — unexpected fact, contrast, or sharp question. NEVER say "Hello guys, welcome back" or generic intros.
-- Scene 2 (5-22s) CONTEXT: Why this subject genuinely matters right now.
-- Scene 3 (22-48s) STORY DEVELOPMENT: Concrete facts, real examples, contrast, and discovery.
-- Scene 4 (48-75s) RETENTION & DEEP DISCOVERY: Open-loop curiosity payoff + real engineering/business mechanism.
-- Scene 5 (75-95s) PAYOFF: Deliver the exact answer promised by the opening hook.
-- Scene 6 (95-110s) ENDING: Memorable conclusion + ONE natural CTA without begging.
+MANDATORY 6-STAGE HIGH-RETENTION STRUCTURE:
+- Scene 1 (0-4s) OPENING HOOK: Zero heavy jargon — relatable real-world developer or business pain point. NEVER say "Hello guys, welcome back".
+- Scene 2 (4-10s) PROBLEM: Explain why the current manual/naive approach fails in real life.
+- Scene 3 (10-20s) ARCHITECTURE / OLD WORKFLOW: Show exact code, database, or inefficient manual steps.
+- Scene 4 (20-38s) LIVE SOLUTION DEMO: Demonstrate the working React/Next.js/Python/PostgreSQL/AI solution cleanly.
+- Scene 5 (38-46s) REALISTIC BENEFIT: Explain practical time/reliability benefits (NEVER promise guaranteed ROI or fake savings).
+- Scene 6 (46-54s) ENDING CTA: Deliver "{mode_cta}" naturally.
 
 Return JSON with keys:
 - "title": string
