@@ -454,7 +454,7 @@ def publish_existing_reel(reel_id: int) -> dict[str, Any]:
 def prepare_pre_reel_script_and_email() -> dict[str, Any]:
     """Generate script 1h before publish, queue it for rendering, and email scenes to Piyush for optional asset upload."""
     from datetime import timedelta, timezone
-    from src.agents.email_marketer import send_video_delivery_email
+    from src.agents.email_marketer import send_media_email
     from src.config import OUTPUT_DIR
 
     reels = run_pipeline(count=1, with_mp4=False, auto_approve=False)
@@ -485,7 +485,8 @@ def prepare_pre_reel_script_and_email() -> dict[str, Any]:
         "",
         "Agar aap kuch upload nahi karoge, toh 1 ghante baad AI Visual Engine khud render & publish kar dega!",
     ])
-    em = send_video_delivery_email(
+    em = send_media_email(
+        to_email="",
         subject=f"Script Ready (1h Before Publish): {str(sc.get('title') or 'Reel')[:55]}",
         body="\n".join(lines),
     )
