@@ -274,69 +274,147 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
 
     total_dur = round(cursor + 0.45, 3)
 
-    # 2. Build scene-by-scene 1080x1920 segments (Top 1080x960 animated 3D clip + Bottom 1080x960 Card)
+    # 2. Build multi-cam 1080x1920 segments (full-bleed 9:16 close-ups + wide two-shots + RGBA glass card overlay)
+    import textwrap
+
     seg_mp4s: list[Path] = []
-    f_badge, f_title, f_sub, f_code = _font(24, True), _font(42, True), _font(28, False), _font(24, False)
+    f_badge, f_title, f_sub, f_code = _font(22, True), _font(36, True), _font(25, False), _font(23, False)
+
+    def _draw_wrapped(draw_obj: ImageDraw.ImageDraw, xy: tuple[int, int], text: str, font_obj: Any, fill: tuple[int, int, int], width_chars: int, line_h: int, max_lines: int = 3) -> int:
+        lines = textwrap.wrap(text.strip(), width=width_chars)[:max_lines]
+        y_cur = xy[1]
+        for ln in lines:
+            draw_obj.text((xy[0], y_cur), ln, font=font_obj, fill=fill)
+            y_cur += line_h
+        return y_cur
+
+    def _render_cam_subclip(src_path: Path, ss_sec: float, sub_dur: float, mode: str, out_sub: Path) -> None:
+        # mode: 'boy_cu' | 'girl_cu' | 'wide'
+        if mode == "boy_cu":
+            # Smooth slow dolly-in on Boy (left side of 1280x720) into full-bleed 1080x1920
+            vf = (
+                "crop=420:720:190:0,"
+                "scale=1156:2056,"
+                "crop=1080:1920:'(iw-1080)/2':'(ih-1920)/2 - 40*min(1,t/4)',"
+                "setsar=1,fps=30,format=yuv420p"
+            )
+        elif mode == "girl_cu":
+            # Smooth slow dolly-in on Girl (right side of 1280x720) into full-bleed 1080x1920
+            vf = (
+                "crop=420:720:670:0,"
+                "scale=1156:2056,"
+                "crop=1080:1920:'(iw-1080)/2':'(ih-1920)/2 - 40*min(1,t/4)',"
+                "setsar=1,fps=30,format=yuv420p"
+            )
+        else:
+            # Blurred warm studio full-bleed backdrop + sharp 16:9 wide two-shot in upper-middle
+            vf = (
+                "split=2[bg_in][fg_in];"
+                "[bg_in]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4,eq=brightness=-0.22[bg];"
+                "[fg_in]scale=1080:608,setsar=1[fg];"
+                "[bg][fg]overlay=0:260,fps=30,format=yuv420p"
+            )
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-loglevel", "error",
+                "-ss", f"{ss_sec:.2f}", "-stream_loop", "-1", "-i", str(src_path),
+                "-t", f"{sub_dur:.3f}",
+                "-vf", vf,
+                "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+                str(out_sub),
+            ],
+            check=True,
+        )
+
+    wide_cursor = 0.0
+    boy_cursor = 0.0
 
     for bi, b in enumerate(beat_files):
         sc = b["sc"]
         idx = b["idx"]
         seg_dur = (beat_files[bi + 1]["absStart"] - b["absStart"]) if (bi + 1 < len(beat_files)) else (total_dur - b["absStart"])
 
-        # Bottom card PNG (1080x960)
+        # Full-frame RGBA glassmorphic overlay (top clear for 3D characters, lower-middle glass card)
         card_png = work / f"card_{idx}.png"
-        cimg = Image.new("RGB", (1080, 960), (15, 23, 42))
+        cimg = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
         cd = ImageDraw.Draw(cimg)
-        accent = (245, 158, 11) if b["is_girl"] else (56, 189, 248)
-        badge_bg = (180, 83, 9) if b["is_girl"] else (29, 78, 216)
+        accent = (245, 158, 11, 235) if b["is_girl"] else (56, 189, 248, 235)
+        badge_bg = (180, 83, 9, 245) if b["is_girl"] else (29, 78, 216, 245)
 
-        cd.rounded_rectangle([48, 36, 1032, 620], radius=26, fill=(30, 41, 59), outline=accent, width=3)
+        cd.rounded_rectangle([44, 1150, 1036, 1660], radius=26, fill=(15, 23, 42, 222), outline=accent, width=3)
         badge_txt = str(sc.get("card_badge") or sc.get("stage") or "INTERVIEW").upper()[:24]
-        cd.rounded_rectangle([84, 72, 84 + max(200, len(badge_txt) * 16 + 40), 120], radius=10, fill=badge_bg)
-        cd.text((104, 83), badge_txt, font=f_badge, fill=(255, 255, 255))
+        cd.rounded_rectangle([76, 1178, 76 + max(190, len(badge_txt) * 15 + 38), 1222], radius=10, fill=badge_bg)
+        cd.text((94, 1188), badge_txt, font=f_badge, fill=(255, 255, 255, 255))
 
-        title_txt = str(sc.get("on_screen_text") or sc.get("card_title") or "Tech Interview Q&A")[:44]
-        cd.text((84, 150), title_txt, font=f_title, fill=(255, 255, 255))
+        title_txt = str(sc.get("on_screen_text") or sc.get("card_title") or "Tech Interview Q&A")
+        y_after_title = _draw_wrapped(cd, (76, 1240), title_txt, f_title, (255, 255, 255, 255), width_chars=38, line_h=44, max_lines=2)
 
-        sub_txt = str(sc.get("card_metric") or sc.get("cta_subtext") or "")[:48]
+        sub_txt = str(sc.get("card_metric") or sc.get("cta_subtext") or "")
         if sub_txt:
-            cd.text((84, 214), sub_txt, font=f_sub, fill=(203, 213, 225))
+            _draw_wrapped(cd, (76, y_after_title + 4), sub_txt, f_sub, (203, 213, 225, 255), width_chars=56, line_h=32, max_lines=2)
 
         code_lines = sc.get("code_lines") or []
         if code_lines:
-            cd.rounded_rectangle([84, 274, 996, 560], radius=16, fill=(2, 6, 23), outline=(51, 65, 85), width=2)
+            cd.rounded_rectangle([76, 1368, 1004, 1632], radius=16, fill=(2, 6, 23, 242), outline=(51, 65, 85, 255), width=2)
             for li, cl in enumerate(code_lines[:5]):
-                cd.text((108, 300 + li * 48), f"{li + 1}  {str(cl)[:44]}", font=f_code, fill=(226, 232, 240))
+                cd.text((98, 1386 + li * 44), f"{li + 1}  {str(cl)[:46]}", font=f_code, fill=(226, 232, 240, 255))
         elif sc.get("before_text") and sc.get("after_text"):
-            cd.rounded_rectangle([84, 286, 520, 480], radius=16, fill=(69, 10, 10), outline=(239, 68, 68), width=2)
-            cd.text((108, 308), "TRAP:", font=f_badge, fill=(252, 165, 165))
-            cd.text((108, 354), str(sc["before_text"])[:22], font=f_sub, fill=(255, 255, 255))
-            cd.rounded_rectangle([556, 286, 996, 480], radius=16, fill=(6, 78, 59), outline=(16, 185, 129), width=2)
-            cd.text((580, 308), "FIX:", font=f_badge, fill=(110, 231, 183))
-            cd.text((580, 354), str(sc["after_text"])[:22], font=f_sub, fill=(255, 255, 255))
+            cd.rounded_rectangle([76, 1378, 524, 1620], radius=16, fill=(69, 10, 10, 235), outline=(239, 68, 68, 255), width=2)
+            cd.text((98, 1396), "TRAP:", font=f_badge, fill=(252, 165, 165, 255))
+            _draw_wrapped(cd, (98, 1434), str(sc["before_text"]), f_sub, (255, 255, 255, 255), width_chars=24, line_h=34, max_lines=4)
+
+            cd.rounded_rectangle([556, 1378, 1004, 1620], radius=16, fill=(6, 78, 59, 235), outline=(16, 185, 129, 255), width=2)
+            cd.text((578, 1396), "FIX:", font=f_badge, fill=(110, 231, 183, 255))
+            _draw_wrapped(cd, (578, 1434), str(sc["after_text"]), f_sub, (255, 255, 255, 255), width_chars=24, line_h=34, max_lines=4)
 
         cimg.save(card_png)
 
-        if idx == 0:
-            src_vid, crop_vf = boy_clip, "crop=720:720:40:0,scale=1080:960,setsar=1"
-        elif idx == 1:
-            src_vid, crop_vf = girl_clip, "crop=720:720:520:0,scale=1080:960,setsar=1"
+        # Multi-cam sub-cuts every ~3.5s so shots never look static or repetitively looped
+        if b["is_girl"]:
+            cam_plan = [
+                (girl_clip, 0.0, "girl_cu"),
+                (wide_clip, (wide_cursor + 2.5) % 15.0, "wide"),
+                (wide_clip, (wide_cursor + 7.0) % 15.0, "girl_cu"),
+                (wide_clip, (wide_cursor + 11.5) % 15.0, "boy_cu"),
+            ]
         else:
-            src_vid, crop_vf = wide_clip, "scale=1080:608,pad=1080:960:0:176:#0f172a,setsar=1"
+            cam_plan = [
+                (boy_clip, boy_cursor % 6.0, "boy_cu"),
+                (wide_clip, (wide_cursor + 1.5) % 15.0, "wide"),
+                (girl_clip, 0.2, "girl_cu"),
+                (wide_clip, (wide_cursor + 6.0) % 15.0, "boy_cu"),
+            ]
+        wide_cursor = (wide_cursor + 4.5) % 15.0
+        boy_cursor = (boy_cursor + 3.5) % 6.0
+
+        sub_clips: list[Path] = []
+        rem = seg_dur
+        ci = 0
+        while rem > 0.05:
+            chunk = min(3.6, rem) if rem > 4.6 else rem
+            c_src, c_ss, c_mode = cam_plan[ci % len(cam_plan)]
+            sub_p = work / f"sub_{idx}_{ci}.mp4"
+            _render_cam_subclip(c_src, c_ss, chunk, c_mode, sub_p)
+            sub_clips.append(sub_p)
+            rem -= chunk
+            ci += 1
+
+        sub_list = work / f"sub_list_{idx}.txt"
+        sub_list.write_text("\n".join(f"file '{p.resolve().as_posix()}'" for p in sub_clips), encoding="utf-8")
+        cam_merged = work / f"cam_merged_{idx}.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(sub_list), "-c", "copy", str(cam_merged)], check=True)
 
         seg_mp4 = work / f"seg_{idx}.mp4"
         subprocess.run(
             [
                 "ffmpeg", "-y", "-loglevel", "error",
-                "-stream_loop", "-1", "-i", str(src_vid),
+                "-i", str(cam_merged),
                 "-loop", "1", "-i", str(card_png),
                 "-filter_complex",
-                f"[0:v]{crop_vf},fps=30,format=yuv420p[top];"
-                f"[1:v]fps=30,format=yuv420p[bot];"
-                f"[top][bot]vstack=inputs=2,"
-                f"drawbox=x=690:y=46:w=330:h=52:color=0x0f172a@0.88:t=fill,"
-                f"drawbox=x=690:y=46:w=330:h=52:color=0x38bdf8@0.9:t=2,"
-                f"drawtext=text='@codewithpiyush.ai':fontsize=26:fontcolor=white:x=712:y=60[v]",
+                "[0:v][1:v]overlay=0:0:shortest=1,"
+                "drawbox=x=690:y=46:w=330:h=52:color=0x0f172a@0.88:t=fill,"
+                "drawbox=x=690:y=46:w=330:h=52:color=0x38bdf8@0.9:t=2,"
+                "drawtext=text='@codewithpiyush.ai':fontsize=26:fontcolor=white:x=712:y=60[v]",
                 "-map", "[v]", "-t", f"{seg_dur:.3f}",
                 "-c:v", "libx264", "-preset", "fast", "-crf", "20",
                 str(seg_mp4),
