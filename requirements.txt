@@ -7,4 +7,4 @@ boto3>=1.34.0
 edge-tts>=6.1.0
 yt-dlp>=2024.10.0
 gradio_client>=1.0.0
-earshot @ git+https://github.com/Leonxlnx/earshot.git
+earshot @ https://github.com/Leonxlnx/earshot/archive/refs/heads/main.zip
