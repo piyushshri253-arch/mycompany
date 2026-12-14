@@ -253,6 +253,15 @@
       <button class="visit-opt" onclick="flyTo(7, 8.5, -4); openDrawer('signals')"><span>🔬 Research Lab</span></button>
       <button class="visit-opt" onclick="flyTo(-6, 8.5, 10); openDrawer('sales')"><span>💼 Sales & CRM</span></button>
     </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:9px 12px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="width:9px;height:9px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8;"></span>
+        <span style="font-size:11.5px;font-weight:600;color:#e2e8f0;">Research Studio</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:#93c5fd;">
+        <span>● Node</span><span>─</span><span>● AI</span><span>─</span><span style="color:#4ade80;">● Live</span>
+      </div>
+    </div>
     <div class="spatial-controls">
       <input id="customTopic" class="top-input" style="flex:1;min-width:150px;" type="text" placeholder="Search or type Reel topic..." />
       <select id="langSel" class="top-input" style="width:108px;">
@@ -441,10 +450,65 @@
     }
 
     function addZoneCarpet(x, z, w, d, color) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), new THREE.MeshStandardMaterial({ color, roughness: 0.92 }));
-      m.position.set(x, 0.015, z);
+      // Raised Warm Oak Wood Platform + Glowing Warm-Amber LED Edge Strip
+      const deckMat = new THREE.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0.05 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), deckMat);
+      m.position.set(x, 0.07, z);
       m.receiveShadow = true;
+      m.castShadow = true;
       scene.add(m);
+      const rim = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.06, 0.03, d + 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xffdca8, emissive: 0xffc470, emissiveIntensity: 1.15, roughness: 0.25 })
+      );
+      rim.position.set(x, 0.02, z);
+      scene.add(rim);
+    }
+
+    function addWoodSlatWall(x1, z1, x2, z2, h = 2.45) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      const ang = -Math.atan2(dz, dx);
+      const count = Math.max(4, Math.floor(len * 4));
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count;
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.08, h, 0.08), woodMat);
+        slat.position.set(x1 + dx * t, h / 2, z1 + dz * t);
+        slat.rotation.y = ang;
+        slat.castShadow = true;
+        scene.add(slat);
+      }
+    }
+
+    function addHoloPanel(x, y, z, rotY, labelTop) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 140;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      g.fillRect(0, 0, 256, 140);
+      g.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+      g.lineWidth = 3;
+      g.strokeRect(2, 2, 252, 136);
+      g.fillStyle = '#93c5fd';
+      g.font = 'bold 16px Inter, sans-serif';
+      g.fillText(labelTop, 16, 28);
+      g.strokeStyle = '#38bdf8';
+      g.lineWidth = 3;
+      g.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const px = 16 + i * 20;
+        const py = 95 - Math.abs(Math.sin(i * 0.9)) * 44;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.4, 1.3),
+        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.88, side: THREE.DoubleSide })
+      );
+      mesh.position.set(x, y, z);
+      mesh.rotation.y = rotY;
+      scene.add(mesh);
     }
 
     function addPlant(x, z) {
@@ -469,62 +533,66 @@
       anchor.add(label);
     }
 
-    // Outer Architectural Cutaway Walls
+    // Outer Architectural Cutaway Walls + Wood Slat Accent Walls
     addWall(-11, -11, 11, -11);
     addWall(-11, -11, -11, 12);
     addWall(11, -11, 11, 12);
+    addWoodSlatWall(-10.85, -10.8, -10.85, -3.0);
+    addWoodSlatWall(10.85, -9.5, 10.85, -3.5);
+    addHoloPanel(6.5, 2.25, -9.2, 0, 'Research & Analytics');
+    addHoloPanel(10.75, 2.35, -6.5, -Math.PI / 2, 'Voice & Audio Wave');
 
     // 1. CEO CABIN (-11..-2, -11..-2.5)
-    addZoneCarpet(-6.5, -6.75, 8.2, 7.8, 0xcbd5e1);
+    addZoneCarpet(-6.5, -6.75, 8.2, 7.8, 0xa87c52);
     addWall(-2, -11, -2, -5.5, 2.45, true);
     addWall(-2, -3.5, -2, -2.5, 2.45, true);
-    addWall(-11, -2.5, -5.5, -2.5);
+    addWall(-11, -2.5, -5.5, -2.5, 2.45, true);
     addWall(-3.5, -2.5, -2, -2.5, 2.45, true);
-    addCabinDeptSign(-2.1, -4.5, '👔 CEO CABIN', 'meeting');
+    addCabinDeptSign(-2.1, -4.5, 'CEO Cabin', 'meeting');
     addPlant(-10.2, -10.2);
 
     // 2. RESEARCH CABIN (2..11, -11..-3)
-    addZoneCarpet(6.5, -7, 8.2, 7.2, 0xdbeafe);
+    addZoneCarpet(6.5, -7, 8.2, 7.2, 0x9e744c);
     addWall(2, -11, 2, -6.5, 2.45, true);
     addWall(2, -4.5, 2, -3, 2.45, true);
-    addWall(2, -3, 7, -3);
+    addWall(2, -3, 7, -3, 2.45, true);
     addWall(9, -3, 11, -3, 2.45, true);
-    addCabinDeptSign(1.9, -5.5, '🔬 RESEARCH', 'signals');
+    addCabinDeptSign(1.9, -5.5, 'Research Lab', 'signals');
     addPlant(10.2, -10.2);
 
     // 3. SCRIPT CABIN (2..11, -3..3.5)
-    addZoneCarpet(6.5, 0.25, 8.2, 5.8, 0xf3e8ff);
+    addZoneCarpet(6.5, 0.25, 8.2, 5.8, 0x4b5563);
     addWall(2, -3, 2, -0.5, 2.45, true);
     addWall(2, 1.5, 2, 3.5, 2.45, true);
     addWall(2, 3.5, 7, 3.5, 2.45, true);
-    addWall(9, 3.5, 11, 3.5);
-    addCabinDeptSign(1.9, 0.5, '✍️ SCRIPTS', 'reels');
+    addWall(9, 3.5, 11, 3.5, 2.45, true);
+    addCabinDeptSign(1.9, 0.5, 'Scripts & Hooks', 'reels');
 
     // 4. EDITOR & 3D GRAPHIC STUDIO (-11..-2, -2..4.5)
-    addZoneCarpet(-6.5, 1.25, 8.2, 5.8, 0xfce7f3);
+    addZoneCarpet(-6.5, 1.25, 8.2, 5.8, 0x4b5563);
     addWall(-2, -2, -2, 0.5, 2.45, true);
     addWall(-2, 2.5, -2, 4.5, 2.45, true);
-    addWall(-11, 4.5, -6, 4.5);
+    addWall(-11, 4.5, -6, 4.5, 2.45, true);
     addWall(-4, 4.5, -2, 4.5, 2.45, true);
-    addCabinDeptSign(-1.9, 1.5, '🎬 EDITOR & 3D STUDIO', 'reels');
+    addCabinDeptSign(-1.9, 1.5, 'Editor & 3D Studio', 'reels');
     addPlant(-10.2, 3.8);
 
     // 5. SALES CABIN (-11..-2, 4.5..12)
-    addZoneCarpet(-6.5, 8.25, 8.2, 6.8, 0xdcfce7);
+    addZoneCarpet(-6.5, 8.25, 8.2, 6.8, 0x9e744c);
     addWall(-2, 4.5, -2, 7.5, 2.45, true);
     addWall(-2, 9.5, -2, 12, 2.45, true);
-    addCabinDeptSign(-1.9, 8.5, '💼 SALES', 'sales');
+    addCabinDeptSign(-1.9, 8.5, 'Sales & CRM', 'sales');
     addPlant(-10.2, 11.2);
 
     // 6. CONFERENCE MEETING CABIN (0.5..11, 4..12)
-    addZoneCarpet(5.75, 8, 9.8, 7.2, 0xfef3c7);
+    addZoneCarpet(5.75, 8, 9.8, 7.2, 0xa87c52);
     addWall(0.5, 4, 0.5, 7, 2.45, true);
     addWall(0.5, 9, 0.5, 12, 2.45, true);
-    addCabinDeptSign(0.4, 8.0, '🏢 MEETING CABIN', 'meeting');
+    addCabinDeptSign(0.4, 8.0, 'Meeting Cabin', 'meeting');
     addPlant(10.2, 11.2);
 
     // Center Reception / HR / Coffee Area
-    addCabinDeptSign(-0.2, -3.5, '👩‍💼 HR & PUBLISH', 'meeting');
+    addCabinDeptSign(-0.2, -3.5, 'Work Studio', 'meeting');
     const cooler = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.35, 0.55), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
     cooler.position.set(1.3, 0.675, 2.8); cooler.castShadow = true; scene.add(cooler);
 
