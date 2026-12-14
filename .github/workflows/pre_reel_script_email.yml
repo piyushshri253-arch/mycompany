@@ -2,9 +2,7 @@ name: 1h-Before Script Preview Email (12:50 PM & 07:00 PM IST)
 
 on:
   schedule:
-    # 12:50 PM IST = 07:20 UTC (1h before 01:50 PM)
-    # 07:00 PM IST = 13:30 UTC (1h before 08:00 PM)
-    - cron: "20 7 * * *"
+    # 07:00 PM IST = 13:30 UTC (1h before 08:00 PM IST Reel)
     - cron: "30 13 * * *"
   workflow_dispatch:
 

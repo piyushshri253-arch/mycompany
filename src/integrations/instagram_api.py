@@ -163,14 +163,37 @@ def discover_instagram_accounts(access_token: str | None = None) -> list[dict[st
         return []
 
 
-def publish_reel(video_public_url: str, caption: str, cover_url: str = "") -> dict[str, Any]:
-    """Publish a Reel via Instagram Graph API (requires public HTTPS video URL)."""
+def publish_reel(video_public_url: str, caption: str, cover_url: str = "", force: bool = False) -> dict[str, Any]:
+    """Publish a Reel via Instagram Graph API (with 5-hour anti-burst cooldown unless force=True)."""
     if not is_instagram_configured():
         raise RuntimeError(
             "Instagram Graph API configured nahi hai. .env mein IG_USER_ID aur IG_ACCESS_TOKEN daalein."
         )
 
     base = _get_graph_base(IG_ACCESS_TOKEN)
+    if not force and os.getenv("IG_SKIP_COOLDOWN", "").strip() != "1":
+        try:
+            from datetime import datetime, timezone
+
+            with httpx.Client(timeout=12.0) as c_chk:
+                mr = c_chk.get(
+                    f"{base}/{IG_USER_ID}/media",
+                    params={"fields": "id,media_product_type,timestamp", "limit": 5, "access_token": IG_ACCESS_TOKEN},
+                )
+                if mr.is_success:
+                    for item in mr.json().get("data", []):
+                        if item.get("media_product_type") == "REELS" and item.get("timestamp"):
+                            ts = datetime.fromisoformat(item["timestamp"].replace("+0000", "+00:00"))
+                            hrs = (datetime.now(timezone.utc) - ts).total_seconds() / 3600.0
+                            if hrs < 5.0:
+                                raise RuntimeError(
+                                    f"Cooldown active: last Reel published {hrs:.2f}h ago (< 5.0h gap). Skipping to protect reach."
+                                )
+                            break
+        except RuntimeError:
+            raise
+        except Exception:
+            pass
     payload: dict[str, str] = {
         "media_type": "REELS",
         "video_url": video_public_url,

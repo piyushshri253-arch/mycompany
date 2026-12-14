@@ -2,8 +2,7 @@ name: 24x7 Cloud HyperFrames Reels (PC Off Mode)
 
 on:
   schedule:
-    # 01:50 PM IST (08:20 UTC) and 08:00 PM IST (14:30 UTC) daily
-    - cron: "20 8 * * *"
+    # 08:00 PM IST (14:30 UTC) daily — 11h after 09:00 AM IST Interview Reel for max reach
     - cron: "30 14 * * *"
   workflow_dispatch:
 
