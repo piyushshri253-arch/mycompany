@@ -343,6 +343,16 @@ def auto_reply_to_leads(dry_run: bool = False) -> list[dict[str, str]]:
     base = _get_graph_base(IG_ACCESS_TOKEN)
     results: list[dict[str, str]] = []
     with httpx.Client(timeout=20.0) as client:
+        self_handles = {"piyushshri253", "codewithpiyush.ai"}
+        try:
+            me_resp = client.get(f"{base}/{IG_USER_ID}", params={"fields": "id,username", "access_token": IG_ACCESS_TOKEN})
+            if me_resp.is_success:
+                me_un = (me_resp.json().get("username") or "").strip().lower()
+                if me_un:
+                    self_handles.add(me_un)
+        except Exception:
+            pass
+
         media_resp = client.get(
             f"{base}/{IG_USER_ID}/media",
             params={"fields": "id,caption", "limit": 10, "access_token": IG_ACCESS_TOKEN},
@@ -351,16 +361,20 @@ def auto_reply_to_leads(dry_run: bool = False) -> list[dict[str, str]]:
         for post in media_resp.json().get("data", []):
             c_resp = client.get(
                 f"{base}/{post['id']}/comments",
-                params={"fields": "id,text,username,replies{id,username}", "access_token": IG_ACCESS_TOKEN},
+                params={"fields": "id,text,username,from{id,username},replies{id,username}", "access_token": IG_ACCESS_TOKEN},
             )
             if not c_resp.is_success:
                 continue
             for comment in c_resp.json().get("data", []):
+                comment_from = comment.get("from") or {}
+                comment_from_id = str(comment_from.get("id") or "")
+                username = (comment.get("username") or comment_from.get("username") or "user").strip()
+                if comment_from_id == str(IG_USER_ID) or username.lower() in self_handles:
+                    continue
                 replies = comment.get("replies", {}).get("data") or []
-                if any(r.get("username") == "piyushshri253" for r in replies):
+                if any((r.get("username") or "").strip().lower() in self_handles for r in replies):
                     continue
                 text = (comment.get("text") or "").strip()
-                username = comment.get("username", "user")
                 if not text:
                     continue
                 public_ack = generate_short_comment_ack(text, username=username)
