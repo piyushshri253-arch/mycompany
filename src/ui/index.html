@@ -354,9 +354,9 @@
     controls.minDistance = 6;
     controls.maxDistance = 36;
 
-    // Warm Architectural Lighting
-    scene.add(new THREE.HemisphereLight(0xfffdf5, 0xa89f91, 1.05));
-    const sun = new THREE.DirectionalLight(0xfff4e0, 1.55);
+    // Warm Architectural Loft Lighting
+    scene.add(new THREE.HemisphereLight(0xffe9c9, 0x262b36, 0.92));
+    const sun = new THREE.DirectionalLight(0xffdfb3, 1.48);
     sun.position.set(13, 24, 15);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -365,18 +365,22 @@
     sun.shadow.bias = -0.0005;
     scene.add(sun);
 
-    // Procedural Wood Plank Texture for realistic floor
+    // Procedural Architectural Polished Concrete Floor Texture
     function makeWoodFloorTex() {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
       const g = c.getContext('2d');
-      g.fillStyle = '#d9c5a8';
+      g.fillStyle = '#6f747d';
       g.fillRect(0, 0, 512, 512);
-      for (let y = 0; y < 512; y += 32) {
-        g.fillStyle = (y / 32) % 2 === 0 ? '#d2bc9c' : '#decbb0';
-        g.fillRect(0, y, 512, 30);
-        g.fillStyle = 'rgba(110,80,50,0.14)';
-        g.fillRect(0, y + 30, 512, 2);
+      for (let i = 0; i < 420; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.05)';
+        g.fillRect((i * 73) % 512, (i * 137) % 512, 64, 48);
+      }
+      g.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      g.lineWidth = 2;
+      for (let p = 0; p < 512; p += 128) {
+        g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 512); g.stroke();
+        g.beginPath(); g.moveTo(0, p); g.lineTo(512, p); g.stroke();
       }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -386,17 +390,38 @@
 
     const floorBase = new THREE.Mesh(
       new THREE.BoxGeometry(22.4, 0.5, 23.4),
-      new THREE.MeshStandardMaterial({ map: makeWoodFloorTex(), roughness: 0.78 })
+      new THREE.MeshStandardMaterial({ map: makeWoodFloorTex(), roughness: 0.55, metalness: 0.08 })
     );
     floorBase.position.set(0, -0.25, 0.5);
     floorBase.receiveShadow = true;
     scene.add(floorBase);
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.72 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x222629, roughness: 0.45 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.1 });
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0xd8b78e, roughness: 0.52 });
-    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.55 });
+    // Glowing Warm-Amber Perimeter LED Strip (Architectural Loft Rim)
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0xffdca8, emissive: 0xffc978, emissiveIntensity: 1.35, roughness: 0.2 });
+    const ledFront = new THREE.Mesh(new THREE.BoxGeometry(22.5, 0.07, 0.08), ledMat);
+    ledFront.position.set(0, 0.02, 12.2); scene.add(ledFront);
+    const ledBack = new THREE.Mesh(new THREE.BoxGeometry(22.5, 0.07, 0.08), ledMat);
+    ledBack.position.set(0, 0.02, -11.2); scene.add(ledBack);
+    const ledLeft = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 23.5), ledMat);
+    ledLeft.position.set(-11.2, 0.02, 0.5); scene.add(ledLeft);
+    const ledRight = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 23.5), ledMat);
+    ledRight.position.set(11.2, 0.02, 0.5); scene.add(ledRight);
+
+    // Warm Ring Pendant Lights over CEO & Meeting Cabins
+    function addRingLight(rx, rz) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.035, 12, 48), ledMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(rx, 2.85, rz);
+      scene.add(ring);
+    }
+    addRingLight(-6, -3);
+    addRingLight(5, 10);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x565b64, roughness: 0.78 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 0.35, metalness: 0.55 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.18, roughness: 0.06, metalness: 0.25 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0xb6895b, roughness: 0.48 });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.52 });
     const doorMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.5 });
 
     function addWall(x1, z1, x2, z2, h = 2.45, isGlass = false) {
@@ -435,8 +460,8 @@
       scene.add(anchor);
       const div = document.createElement('div');
       div.className = 'label-3d';
-      div.style.background = 'rgba(15, 23, 42, 0.92)';
-      div.style.borderColor = 'rgba(251, 191, 36, 0.55)';
+      div.style.background = 'rgba(17, 24, 39, 0.65)';
+      div.style.borderColor = 'rgba(255, 255, 255, 0.24)';
       div.textContent = deptName;
       div.onclick = () => drawerMode && window.openDrawer(drawerMode);
       const label = new CSS2DObject(div);
