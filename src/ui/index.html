@@ -66,8 +66,8 @@
 
     /* Top-Right Compact Telemetry Pill */
     .topbar {
-      position: fixed; top: 18px; right: 20px; left: auto; z-index: 40;
-      display: flex; justify-content: flex-end; align-items: center; gap: 10px; pointer-events: none;
+      position: fixed; top: 18px; right: 20px; left: auto; max-width: calc(100vw - 530px); z-index: 40;
+      display: flex; justify-content: flex-end; align-items: center; gap: 8px; pointer-events: none; flex-wrap: wrap;
     }
     .topbar > * { pointer-events: auto; }
     .brand-pill {
@@ -103,14 +103,15 @@
     /* Bottom Spatial Dock */
     .dock {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 40;
-      display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+      display: flex; gap: 4px; align-items: center; flex-wrap: nowrap; max-width: calc(100vw - 40px); overflow-x: auto; scrollbar-width: none;
       background: var(--glass); backdrop-filter: blur(22px);
       border: 1px solid var(--border); border-radius: 999px;
-      padding: 7px 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      padding: 6px 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
     }
+    .dock::-webkit-scrollbar { display: none; }
     .dock-btn {
-      background: transparent; border: none; color: #cbd5e1; font-size: 12px; font-weight: 600;
-      padding: 6px 11px; border-radius: 999px; cursor: pointer; transition: 0.15s; white-space: nowrap;
+      background: transparent; border: none; color: #cbd5e1; font-size: 11.5px; font-weight: 600;
+      padding: 6px 9px; border-radius: 999px; cursor: pointer; transition: 0.15s; white-space: nowrap; flex: 0 0 auto;
     }
     .dock-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
     .dock-sep { width: 1px; height: 18px; background: var(--border); margin: 0 3px; }
@@ -281,42 +282,32 @@
   <button id="tourBtn" class="tour-pill" onclick="window.toggleOfficeTour()">Skip to reception / Guided Tour ↗</button>
 
   <div class="topbar">
-    <div class="brand-pill">
+    <div class="brand-pill" style="padding:6px 12px;gap:7px;">
       <span class="pulse"></span>
-      <strong style="font-size:13px;">AI Studio Live</strong>
-      <span id="modeTag" class="tag">Loading...</span>
-      <span id="statsTag" class="tag">0 Approved</span>
+      <span id="modeTag" class="tag" style="display:none;">Loading...</span>
+      <span id="statsTag" class="tag" style="display:none;">0 Approved</span>
       <span id="liveClockTag" class="tag" style="color:#4ade80;">🕒 --:--:-- IST</span>
       <span id="nextSlotTag" class="tag" style="color:#facc15;cursor:pointer;" onclick="openDrawer('agenda')">⏰ Next: --</span>
-    </div>
-    <div class="top-actions">
-      <button id="callMeetBtn" class="btn ghost" onclick="window.callMeetingRoom()">🔔 Call Meeting</button>
-      <button class="btn ghost" onclick="openDrawer('reels')">📂 Reels (<span id="qCount">0</span>)</button>
+      <button id="callMeetBtn" class="btn ghost" style="padding:5px 10px;font-size:11px;" onclick="window.callMeetingRoom()">🔔 Meeting</button>
+      <button class="btn ghost" style="padding:5px 10px;font-size:11px;" onclick="openDrawer('reels')">📂 Reels (<span id="qCount">0</span>)</button>
     </div>
   </div>
 
   <div class="dock">
-    <button class="dock-btn" onclick="flyTo(-6, 9.5, -3)">👔 CEO Cabin</button>
-    <button class="dock-btn" onclick="flyTo(7, 8.5, -4)">🔬 Research (2)</button>
-    <button class="dock-btn" onclick="flyTo(7, 8.5, 2.5)">✍️ Scripts (2)</button>
-    <button class="dock-btn" onclick="flyTo(-6, 8.5, 4)">🎬 Editor (4)</button>
-    <button class="dock-btn" onclick="flyTo(-6, 8.5, 10)">💼 Sales (4)</button>
-    <button class="dock-btn" onclick="flyTo(5, 8.5, 10)">🏢 Meeting Cabin</button>
-    <button class="dock-btn" onclick="flyTo(12, 13.5, 15)">Overview</button>
+    <button class="dock-btn" onclick="flyTo(-6, 9.5, -3)">👔 CEO</button>
+    <button class="dock-btn" onclick="flyTo(7, 8.5, -4)">🔬 Research</button>
+    <button class="dock-btn" onclick="flyTo(7, 8.5, 2.5)">✍️ Scripts</button>
+    <button class="dock-btn" onclick="flyTo(-6, 8.5, 4)">🎬 Editor</button>
+    <button class="dock-btn" onclick="flyTo(-6, 8.5, 10)">💼 Sales</button>
+    <button class="dock-btn" onclick="flyTo(5, 8.5, 10)">🏢 Meeting</button>
+    <button class="dock-btn" onclick="flyTo(15.5, 13.5, 18.5)">Overview</button>
     <span class="dock-sep"></span>
-    <button class="dock-btn" onclick="window.setCeoRoom('meeting')" style="color:#4ade80;">🏢 Go Meeting</button>
-    <button class="dock-btn" onclick="window.setCeoRoom('ceo')" style="color:#93c5fd;">👔 CEO Cabin</button>
-    <button class="dock-btn" onclick="window.triggerLunch()" style="color:#fbbf24;">🍽️ Lunch</button>
-    <span class="dock-sep"></span>
-    <button class="dock-btn" onclick="openDrawer('reels')">Reels</button>
-    <button class="dock-btn" onclick="openDrawer('studio')" style="color:#67e8f9;">🎛️ Reel Studio</button>
-    <button class="dock-btn" onclick="openDrawer('research')" style="color:#a7f3d0;">🔬 Research Hub</button>
-    <button class="dock-btn" onclick="openDrawer('competitors')" style="color:#fde68a;">🏆 Competitors</button>
-    <button class="dock-btn" onclick="openDrawer('flow')" style="color:#38bdf8;">🎬 Flow Clips</button>
-    <button class="dock-btn" onclick="document.getElementById('customAssetsModal').style.display='flex'" style="color:#34d399;">🖼️ Scene Assets</button>
+    <button class="dock-btn" onclick="openDrawer('studio')" style="color:#67e8f9;">🎛️ Studio</button>
+    <button class="dock-btn" onclick="openDrawer('research')" style="color:#a7f3d0;">🔬 Hub</button>
+    <button class="dock-btn" onclick="openDrawer('competitors')" style="color:#fde68a;">🏆 Rivals</button>
+    <button class="dock-btn" onclick="openDrawer('flow')" style="color:#38bdf8;">🎬 Flow</button>
     <button class="dock-btn" onclick="openDrawer('agenda')">📅 Agenda</button>
-    <button class="dock-btn" onclick="openDrawer('sales')">💼 Sales</button>
-    <button class="dock-btn" onclick="openDrawer('meeting')" style="color:#f0abfc;">🎙️ Meeting</button>
+    <button class="dock-btn" onclick="openDrawer('sales')">💼 CRM</button>
     <button class="dock-btn" onclick="openDrawer('audit')">🛡️ Audit</button>
   </div>
 
@@ -342,7 +333,7 @@
     scene.fog = new THREE.FogExp2(0x1b2230, 0.006);
 
     const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
-    camera.position.set(14, 15.0, 17.5);
+    camera.position.set(16.5, 13.5, 19.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -359,6 +350,8 @@
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.target.set(-4.2, 0.5, 1.0);
+    controls.update();
     controls.maxPolarAngle = Math.PI / 2.15;
     controls.minDistance = 6;
     controls.maxDistance = 36;
