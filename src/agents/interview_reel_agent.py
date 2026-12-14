@@ -274,8 +274,36 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
 
     total_dur = round(cursor + 0.45, 3)
 
-    # 2. Build multi-cam 1080x1920 segments (full-bleed 9:16 close-ups + wide two-shots + RGBA glass card overlay)
+    # 2. Extract crisp 9:16 portrait frames for HF Wav2Lip & build multi-cam 1080x1920 segments
     import textwrap
+
+    def _lipsync_via_hf_wav2lip(frame_png: Path, audio_mp3: Path, out_ls_mp4: Path, timeout_sec: int = 75) -> bool:
+        try:
+            from concurrent.futures import ThreadPoolExecutor
+            from gradio_client import Client, handle_file
+
+            def _call() -> Any:
+                c = Client("pragnakalp/Wav2lip-ZeroGPU")
+                return c.predict(
+                    input_image=handle_file(str(frame_png)),
+                    input_audio=handle_file(str(audio_mp3)),
+                    api_name="/run_infrence",
+                )
+
+            with ThreadPoolExecutor(max_workers=1) as ex:
+                res = ex.submit(_call).result(timeout=timeout_sec)
+            src = Path(res["video"] if isinstance(res, dict) and "video" in res else res)
+            if src.exists():
+                shutil.copy2(src, out_ls_mp4)
+                return True
+        except Exception as e:
+            print(f"[interview_reel_agent] HF Wav2Lip fallback: {e}")
+        return False
+
+    boy_hq_png = work / "boy_hq.png"
+    girl_hq_png = work / "girl_hq.png"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1.0", "-i", str(boy_clip), "-vframes", "1", "-vf", "crop=420:720:190:0,scale=720:1234:flags=lanczos", str(boy_hq_png)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "1.0", "-i", str(girl_clip), "-vframes", "1", "-vf", "crop=420:720:670:0,scale=720:1234:flags=lanczos", str(girl_hq_png)], check=True)
 
     seg_mp4s: list[Path] = []
     f_badge, f_title, f_sub, f_code = _font(22, True), _font(36, True), _font(25, False), _font(23, False)
@@ -289,29 +317,34 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
         return y_cur
 
     def _render_cam_subclip(src_path: Path, ss_sec: float, sub_dur: float, mode: str, out_sub: Path) -> None:
-        # mode: 'boy_cu' | 'girl_cu' | 'wide'
-        if mode == "boy_cu":
-            # Smooth slow dolly-in on Boy (left side of 1280x720) into full-bleed 1080x1920
+        # mode: 'boy_ls' | 'girl_ls' | 'boy_cu' | 'girl_cu' | 'wide'
+        if mode in ("boy_ls", "girl_ls"):
+            # Upscale lip-synced 9:16 video cleanly with Lanczos + unsharp so face/lips stay crisp
+            vf = (
+                "scale=1156:2056:flags=lanczos,"
+                "unsharp=5:5:1.1:5:5:0.0,"
+                "crop=1080:1920:'(iw-1080)/2':'(ih-1920)/2 - 36*min(1,t/4)',"
+                "setsar=1,fps=30,format=yuv420p"
+            )
+        elif mode == "boy_cu":
             vf = (
                 "crop=420:720:190:0,"
-                "scale=1156:2056,"
+                "scale=1156:2056:flags=lanczos,"
                 "crop=1080:1920:'(iw-1080)/2':'(ih-1920)/2 - 40*min(1,t/4)',"
                 "setsar=1,fps=30,format=yuv420p"
             )
         elif mode == "girl_cu":
-            # Smooth slow dolly-in on Girl (right side of 1280x720) into full-bleed 1080x1920
             vf = (
                 "crop=420:720:670:0,"
-                "scale=1156:2056,"
+                "scale=1156:2056:flags=lanczos,"
                 "crop=1080:1920:'(iw-1080)/2':'(ih-1920)/2 - 40*min(1,t/4)',"
                 "setsar=1,fps=30,format=yuv420p"
             )
         else:
-            # Blurred warm studio full-bleed backdrop + sharp 16:9 wide two-shot in upper-middle
             vf = (
                 "split=2[bg_in][fg_in];"
                 "[bg_in]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:4,eq=brightness=-0.22[bg];"
-                "[fg_in]scale=1080:608,setsar=1[fg];"
+                "[fg_in]scale=1080:608:flags=lanczos,setsar=1[fg];"
                 "[bg][fg]overlay=0:260,fps=30,format=yuv420p"
             )
         subprocess.run(
@@ -320,19 +353,23 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
                 "-ss", f"{ss_sec:.2f}", "-stream_loop", "-1", "-i", str(src_path),
                 "-t", f"{sub_dur:.3f}",
                 "-vf", vf,
-                "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+                "-an", "-c:v", "libx264", "-preset", "fast", "-crf", "19",
                 str(out_sub),
             ],
             check=True,
         )
 
     wide_cursor = 0.0
-    boy_cursor = 0.0
 
     for bi, b in enumerate(beat_files):
         sc = b["sc"]
         idx = b["idx"]
         seg_dur = (beat_files[bi + 1]["absStart"] - b["absStart"]) if (bi + 1 < len(beat_files)) else (total_dur - b["absStart"])
+
+        # Generate exact audio-synced lip-sync MP4 for this beat (with graceful fallback to moving clip)
+        ls_mp4 = work / f"ls_beat_{idx}.mp4"
+        src_png = girl_hq_png if b["is_girl"] else boy_hq_png
+        has_ls = _lipsync_via_hf_wav2lip(src_png, b["mp3"], ls_mp4)
 
         # Full-frame RGBA glassmorphic overlay (top clear for 3D characters, lower-middle glass card)
         card_png = work / f"card_{idx}.png"
@@ -369,35 +406,28 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
 
         cimg.save(card_png)
 
-        # Multi-cam sub-cuts every ~3.5s so shots never look static or repetitively looped
-        if b["is_girl"]:
-            cam_plan = [
-                (girl_clip, 0.0, "girl_cu"),
-                (wide_clip, (wide_cursor + 2.5) % 15.0, "wide"),
-                (wide_clip, (wide_cursor + 7.0) % 15.0, "girl_cu"),
-                (wide_clip, (wide_cursor + 11.5) % 15.0, "boy_cu"),
-            ]
-        else:
-            cam_plan = [
-                (boy_clip, boy_cursor % 6.0, "boy_cu"),
-                (wide_clip, (wide_cursor + 1.5) % 15.0, "wide"),
-                (girl_clip, 0.2, "girl_cu"),
-                (wide_clip, (wide_cursor + 6.0) % 15.0, "boy_cu"),
-            ]
-        wide_cursor = (wide_cursor + 4.5) % 15.0
-        boy_cursor = (boy_cursor + 3.5) % 6.0
-
+        # Multi-cam sub-cuts synchronized to beat audio timestamps (exact lip-sync + moving wide cutaways)
         sub_clips: list[Path] = []
-        rem = seg_dur
+        offset = 0.0
         ci = 0
-        while rem > 0.05:
-            chunk = min(3.6, rem) if rem > 4.6 else rem
-            c_src, c_ss, c_mode = cam_plan[ci % len(cam_plan)]
+        while offset < seg_dur - 0.05:
+            rem = seg_dur - offset
+            chunk = min(3.8, rem) if rem > 4.8 else rem
             sub_p = work / f"sub_{idx}_{ci}.mp4"
-            _render_cam_subclip(c_src, c_ss, chunk, c_mode, sub_p)
+            if has_ls and (ci % 2 == 0):
+                # Exact lip-synced close-up sliced at the exact audio offset
+                ls_mode = "girl_ls" if b["is_girl"] else "boy_ls"
+                _render_cam_subclip(ls_mp4, min(offset, max(0.0, b["dur"] - 0.5)), chunk, ls_mode, sub_p)
+            elif ci % 2 == 1:
+                _render_cam_subclip(wide_clip, (wide_cursor + ci * 2.5) % 15.0, chunk, "wide", sub_p)
+            else:
+                fb_src = girl_clip if b["is_girl"] else boy_clip
+                fb_mode = "girl_cu" if b["is_girl"] else "boy_cu"
+                _render_cam_subclip(fb_src, 0.0, chunk, fb_mode, sub_p)
             sub_clips.append(sub_p)
-            rem -= chunk
+            offset += chunk
             ci += 1
+        wide_cursor = (wide_cursor + 4.5) % 15.0
 
         sub_list = work / f"sub_list_{idx}.txt"
         sub_list.write_text("\n".join(f"file '{p.resolve().as_posix()}'" for p in sub_clips), encoding="utf-8")
@@ -452,7 +482,7 @@ PlayResY: 1920
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Arial,54,&H00FFFFFF,&H0000FFFF,&H0009090B,&H90020617,-1,0,0,0,100,100,0,0,1,4,2,2,70,70,190,1
+Style: Default,Arial,62,&H00FFFFFF,&H0000FFFF,&H0009090B,&H90020617,-1,0,0,0,100,100,0,0,1,5,2,2,64,64,135,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -460,11 +490,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ev: list[str] = []
     for b in beat_files:
         toks = b["spoken"].split()
-        for i in range(0, len(toks), 4):
-            ch = toks[i : i + 4]
+        for i in range(0, len(toks), 3):
+            ch = toks[i : i + 3]
             cs = b["absStart"] + b["dur"] * i / max(1, len(toks))
             ce = b["absStart"] + b["dur"] * (i + len(ch)) / max(1, len(toks))
-            ev.append(f"Dialogue: 0,{_ass_t(cs)},{_ass_t(max(cs + 0.3, ce))},Default,,0,0,0,,{' '.join(ch)}")
+            ev.append(f"Dialogue: 0,{_ass_t(cs)},{_ass_t(max(cs + 0.28, ce))},Default,,0,0,0,,{' '.join(ch)}")
     ass_p.write_text(ass_hdr + "\n".join(ev) + "\n", encoding="utf-8")
 
     bgm_path = str(ensure_sound_library()["tech_ambient_35s"][0])
