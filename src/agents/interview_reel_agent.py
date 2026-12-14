@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
+import base64
 import json
+import os
+import shutil
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from src.agents.hyperframes_renderer import render_hyperframes_nick_style
-from src.config import OUTPUT_DIR
+import httpx
+from PIL import Image, ImageDraw, ImageFont
+
+from src.agents.hyperframes_renderer import _normalize_tts_hinglish, render_hyperframes_nick_style
+from src.agents.sound_designer import ensure_sound_library
+from src.config import BASE_DIR, ELEVENLABS_API_KEY, OUTPUT_DIR
 from src.integrations.instagram_api import is_instagram_configured, post_first_comment, publish_reel, upload_media_public
 from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
 from src.llm import call_llm_json, is_demo_mode
@@ -200,17 +209,220 @@ Return a strict JSON object:
     }
 
 
+def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) -> Path | None:
+    """Compose a 1080x1920 3D Character Interview Reel using Google Flow clips, dual voices & synced cards."""
+    clips_dir = BASE_DIR / "assets" / "interview_clips"
+    boy_clip = clips_dir / "interviewer_talking.mp4"
+    girl_clip = clips_dir / "candidate_talking.mp4"
+    wide_clip = clips_dir / "discussion_wide.mp4"
+    if not (boy_clip.exists() and girl_clip.exists()):
+        return None
+    if not wide_clip.exists():
+        wide_clip = boy_clip
+
+    import edge_tts
+
+    work = OUTPUT_DIR / f"_i3d_work_{out_mp4.stem}"
+    work.mkdir(parents=True, exist_ok=True)
+    scenes = script.get("scenes") or []
+    if not scenes:
+        return None
+
+    # 1. Dual-voice synthesis (Interviewer = Boy, Scene 2 Candidate = Girl)
+    el_key = (ELEVENLABS_API_KEY or os.getenv("ELEVENLABS_API_KEY") or "").strip()
+    beat_files: list[dict[str, Any]] = []
+    cursor = 0.20
+
+    def _font(sz: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+        for p in ([r"C:\Windows\Fonts\arialbd.ttf" if bold else r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]):
+            if os.path.exists(p):
+                return ImageFont.truetype(p, sz)
+        return ImageFont.load_default()
+
+    with httpx.Client(timeout=30.0) as client:
+        for idx, sc in enumerate(scenes):
+            spoken = (sc.get("spoken") or sc.get("narration") or "").strip()
+            is_girl = (idx == 1)
+            el_voice = "hpp4J3VqNfWAUOO0d1Us" if is_girl else "dtb2DcRUiZX01F9bvBi0"
+            edge_voice = "en-IN-NeerjaNeural" if is_girl else "en-IN-PrabhatNeural"
+            mp3_p = work / f"vo_{idx}.mp3"
+
+            ok_el = False
+            if el_key and spoken:
+                try:
+                    tts_txt = _normalize_tts_hinglish(spoken, use_devanagari=True)
+                    r = client.post(
+                        f"https://api.elevenlabs.io/v1/text-to-speech/{el_voice}/with-timestamps",
+                        headers={"xi-api-key": el_key, "Content-Type": "application/json"},
+                        json={"text": tts_txt, "model_id": "eleven_multilingual_v2", "voice_settings": {"stability": 0.35, "similarity_boost": 0.78, "style": 0.55, "use_speaker_boost": True, "speed": 1.06}},
+                    )
+                    if r.is_success:
+                        mp3_p.write_bytes(base64.b64decode(r.json()["audio_base64"]))
+                        ok_el = True
+                except Exception:
+                    pass
+            if not ok_el:
+                edge_txt = _normalize_tts_hinglish(spoken, use_devanagari=False)
+                asyncio.run(edge_tts.Communicate(edge_txt, edge_voice, rate="+6%").save(str(mp3_p)))
+
+            pr = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3_p)], capture_output=True, text=True, check=True)
+            dur = max(2.0, float(pr.stdout.strip()))
+            abs_s = round(cursor, 3)
+            abs_e = round(cursor + dur, 3)
+            beat_files.append({"idx": idx, "sc": sc, "mp3": mp3_p, "dur": dur, "absStart": abs_s, "absEnd": abs_e, "spoken": spoken, "is_girl": is_girl})
+            cursor += dur + 0.18
+
+    total_dur = round(cursor + 0.45, 3)
+
+    # 2. Build scene-by-scene 1080x1920 segments (Top 1080x960 animated 3D clip + Bottom 1080x960 Card)
+    seg_mp4s: list[Path] = []
+    f_badge, f_title, f_sub, f_code = _font(24, True), _font(42, True), _font(28, False), _font(24, False)
+
+    for bi, b in enumerate(beat_files):
+        sc = b["sc"]
+        idx = b["idx"]
+        seg_dur = (beat_files[bi + 1]["absStart"] - b["absStart"]) if (bi + 1 < len(beat_files)) else (total_dur - b["absStart"])
+
+        # Bottom card PNG (1080x960)
+        card_png = work / f"card_{idx}.png"
+        cimg = Image.new("RGB", (1080, 960), (15, 23, 42))
+        cd = ImageDraw.Draw(cimg)
+        accent = (245, 158, 11) if b["is_girl"] else (56, 189, 248)
+        badge_bg = (180, 83, 9) if b["is_girl"] else (29, 78, 216)
+
+        cd.rounded_rectangle([48, 36, 1032, 620], radius=26, fill=(30, 41, 59), outline=accent, width=3)
+        badge_txt = str(sc.get("card_badge") or sc.get("stage") or "INTERVIEW").upper()[:24]
+        cd.rounded_rectangle([84, 72, 84 + max(200, len(badge_txt) * 16 + 40), 120], radius=10, fill=badge_bg)
+        cd.text((104, 83), badge_txt, font=f_badge, fill=(255, 255, 255))
+
+        title_txt = str(sc.get("on_screen_text") or sc.get("card_title") or "Tech Interview Q&A")[:44]
+        cd.text((84, 150), title_txt, font=f_title, fill=(255, 255, 255))
+
+        sub_txt = str(sc.get("card_metric") or sc.get("cta_subtext") or "")[:48]
+        if sub_txt:
+            cd.text((84, 214), sub_txt, font=f_sub, fill=(203, 213, 225))
+
+        code_lines = sc.get("code_lines") or []
+        if code_lines:
+            cd.rounded_rectangle([84, 274, 996, 560], radius=16, fill=(2, 6, 23), outline=(51, 65, 85), width=2)
+            for li, cl in enumerate(code_lines[:5]):
+                cd.text((108, 300 + li * 48), f"{li + 1}  {str(cl)[:44]}", font=f_code, fill=(226, 232, 240))
+        elif sc.get("before_text") and sc.get("after_text"):
+            cd.rounded_rectangle([84, 286, 520, 480], radius=16, fill=(69, 10, 10), outline=(239, 68, 68), width=2)
+            cd.text((108, 308), "TRAP:", font=f_badge, fill=(252, 165, 165))
+            cd.text((108, 354), str(sc["before_text"])[:22], font=f_sub, fill=(255, 255, 255))
+            cd.rounded_rectangle([556, 286, 996, 480], radius=16, fill=(6, 78, 59), outline=(16, 185, 129), width=2)
+            cd.text((580, 308), "FIX:", font=f_badge, fill=(110, 231, 183))
+            cd.text((580, 354), str(sc["after_text"])[:22], font=f_sub, fill=(255, 255, 255))
+
+        cimg.save(card_png)
+
+        if idx == 0:
+            src_vid, crop_vf = boy_clip, "crop=720:720:40:0,scale=1080:960,setsar=1"
+        elif idx == 1:
+            src_vid, crop_vf = girl_clip, "crop=720:720:520:0,scale=1080:960,setsar=1"
+        else:
+            src_vid, crop_vf = wide_clip, "scale=1080:608,pad=1080:960:0:176:#0f172a,setsar=1"
+
+        seg_mp4 = work / f"seg_{idx}.mp4"
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-loglevel", "error",
+                "-stream_loop", "-1", "-i", str(src_vid),
+                "-loop", "1", "-i", str(card_png),
+                "-filter_complex",
+                f"[0:v]{crop_vf},fps=30,format=yuv420p[top];"
+                f"[1:v]fps=30,format=yuv420p[bot];"
+                f"[top][bot]vstack=inputs=2,"
+                f"drawbox=x=690:y=46:w=330:h=52:color=0x0f172a@0.88:t=fill,"
+                f"drawbox=x=690:y=46:w=330:h=52:color=0x38bdf8@0.9:t=2,"
+                f"drawtext=text='@codewithpiyush.ai':fontsize=26:fontcolor=white:x=712:y=60[v]",
+                "-map", "[v]", "-t", f"{seg_dur:.3f}",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "20",
+                str(seg_mp4),
+            ],
+            check=True,
+        )
+        seg_mp4s.append(seg_mp4)
+
+    # 3. Concatenate segments, build VO track, burn .ass captions, mix ducked BGM
+    v_list = work / "v_list.txt"
+    v_list.write_text("\n".join(f"file '{p.resolve().as_posix()}'" for p in seg_mp4s), encoding="utf-8")
+    merged_v = work / "merged_v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(v_list), "-c", "copy", str(merged_v)], check=True)
+
+    vo_inputs: list[str] = []
+    vo_filters: list[str] = []
+    vo_labels: list[str] = []
+    for i, b in enumerate(beat_files):
+        vo_inputs.extend(["-i", str(b["mp3"])])
+        ms = max(0, int(round(b["absStart"] * 1000)))
+        vo_filters.append(f"[{i}:a]aresample=44100,adelay={ms}|{ms}[a{i}]")
+        vo_labels.append(f"[a{i}]")
+    vo_filters.append(f"{''.join(vo_labels)}amix=inputs={len(beat_files)}:duration=longest:normalize=0[vo_out]")
+    vo_full = work / "vo_full.mp3"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *vo_inputs, "-filter_complex", ";".join(vo_filters), "-map", "[vo_out]", "-c:a", "libmp3lame", "-q:a", "2", str(vo_full)], check=True)
+
+    def _ass_t(t: float) -> str:
+        return f"{int(t // 3600)}:{int((t % 3600) // 60):02d}:{int(t % 60):02d}.{min(99, int(round((t - int(t)) * 100))):02d}"
+
+    ass_p = work / "caps.ass"
+    ass_hdr = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,54,&H00FFFFFF,&H0000FFFF,&H0009090B,&H90020617,-1,0,0,0,100,100,0,0,1,4,2,2,70,70,190,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    ev: list[str] = []
+    for b in beat_files:
+        toks = b["spoken"].split()
+        for i in range(0, len(toks), 4):
+            ch = toks[i : i + 4]
+            cs = b["absStart"] + b["dur"] * i / max(1, len(toks))
+            ce = b["absStart"] + b["dur"] * (i + len(ch)) / max(1, len(toks))
+            ev.append(f"Dialogue: 0,{_ass_t(cs)},{_ass_t(max(cs + 0.3, ce))},Default,,0,0,0,,{' '.join(ch)}")
+    ass_p.write_text(ass_hdr + "\n".join(ev) + "\n", encoding="utf-8")
+
+    bgm_path = str(ensure_sound_library()["tech_ambient_35s"][0])
+    ass_esc = str(ass_p).replace("\\", "/").replace(":", "\\:")
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-loglevel", "error",
+            "-i", str(merged_v), "-i", str(vo_full), "-i", bgm_path,
+            "-filter_complex",
+            f"[0:v]ass='{ass_esc}'[vout];"
+            f"[1:a]aresample=44100,apad=whole_dur={total_dur:.3f},asplit=2[vosc][vomix];"
+            f"[2:a]aresample=44100,aloop=loop=-1:size=2000000,atrim=0:{total_dur:.3f},volume=0.14[bgm];"
+            f"[bgm][vosc]sidechaincompress=threshold=0.03:ratio=6:attack=50:release=300[bgmd];"
+            f"[vomix][bgmd]amix=inputs=2:duration=first:dropout_transition=0,loudnorm=I=-14:TP=-1.5:LRA=7[aout]",
+            "-map", "[vout]", "-map", "[aout]",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-c:a", "aac", "-b:a", "192k",
+            "-t", f"{total_dur:.3f}", str(out_mp4),
+        ],
+        check=True,
+    )
+    shutil.rmtree(work, ignore_errors=True)
+    return out_mp4 if out_mp4.exists() else None
+
+
 def run_morning_interview_reel(publish: bool = True) -> dict[str, Any]:
-    """Generate, render via HyperFrames, and publish the 09:00 AM IST Tech Interview Q&A Reel."""
+    """Generate, render (using 3D animated clips if present, else HyperFrames), and publish the 09:00 AM IST Tech Interview Q&A Reel."""
     script = generate_interview_qa_script()
     PENDING_DIR.mkdir(parents=True, exist_ok=True)
     ts_id = int(datetime.now().strftime("%H%M%S")) % 900 + 700
     out_mp4 = PENDING_DIR / f"interview_reel_{ts_id}.mp4"
     reel_data = {"id": ts_id, "script": script}
 
-    rendered = render_hyperframes_nick_style(reel_data, out_mp4)
+    rendered = render_3d_character_interview_reel(script, out_mp4) or render_hyperframes_nick_style(reel_data, out_mp4)
     if not rendered or not rendered.exists():
-        return {"ok": False, "error": "HyperFrames interview reel render failed."}
+        return {"ok": False, "error": "Interview reel render failed."}
 
     caption = f"{script.get('caption', '')}\n\n{' '.join(script.get('hashtags', []))}".strip()
     ig_id = None
