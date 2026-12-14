@@ -59,8 +59,8 @@ def _load_reels_safe(folder: Path) -> list[dict[str, Any]]:
     return items
 
 
-def _trigger_github_hyperframes_workflow() -> tuple[bool, str]:
-    """Dispatch the 24x7 Cloud HyperFrames Reels workflow on GitHub Actions."""
+def _trigger_github_hyperframes_workflow(workflow_file: str = "hyperframes_daily_reels.yml") -> tuple[bool, str]:
+    """Dispatch a 24x7 Cloud workflow on GitHub Actions."""
     import os
     import urllib.request
 
@@ -68,7 +68,7 @@ def _trigger_github_hyperframes_workflow() -> tuple[bool, str]:
     repo = os.getenv("GITHUB_REPO", "piyushshri253-arch/mycompany").strip()
     if not token:
         return False, "GITHUB_TOKEN not set"
-    url = f"https://api.github.com/repos/{repo}/actions/workflows/hyperframes_daily_reels.yml/dispatches"
+    url = f"https://api.github.com/repos/{repo}/actions/workflows/{workflow_file}/dispatches"
     req = urllib.request.Request(
         url,
         data=json.dumps({"ref": "main"}).encode("utf-8"),
@@ -217,12 +217,12 @@ def _handle_tick() -> dict[str, Any]:
                     diff_min = (ist_now.hour * 60 + ist_now.minute) - (hh * 60 + mm)
                     if 0 <= diff_min <= 240:
                         is_gfx = slot.get("type") == "graphic"
-                        if slot.get("type") == "interview_reel":
-                            continue
-                        # Render Free (512MB) handles Replies; Reels dispatch to GitHub Actions HyperFrames
+                        is_interview = slot.get("type") == "interview_reel"
+                        # Render Free (512MB) handles Replies; Reels & Interview Reels dispatch to GitHub Actions HyperFrames
                         import os as _os_tick
                         if _os_tick.getenv("RENDER") and not is_gfx:
-                            ok_gh, msg_gh = _trigger_github_hyperframes_workflow()
+                            wf = "morning_interview_reel.yml" if is_interview else "hyperframes_daily_reels.yml"
+                            ok_gh, msg_gh = _trigger_github_hyperframes_workflow(wf)
                             if ok_gh:
                                 slot["attempt_date"] = today
                                 slot["attempt_ts"] = now_ts
@@ -927,10 +927,10 @@ def _background_comment_poller() -> None:
                         diff_min = (now.hour * 60 + now.minute) - (hh * 60 + mm)
                         if 0 <= diff_min <= 10:
                             is_gfx = slot.get("type") == "graphic"
-                            if slot.get("type") == "interview_reel":
-                                continue
+                            is_interview = slot.get("type") == "interview_reel"
                             if os.getenv("RENDER") and not is_gfx:
-                                ok_gh, _ = _trigger_github_hyperframes_workflow()
+                                wf = "morning_interview_reel.yml" if is_interview else "hyperframes_daily_reels.yml"
+                                ok_gh, _ = _trigger_github_hyperframes_workflow(wf)
                                 if ok_gh:
                                     slot["posted_date"] = today
                                     changed = True
