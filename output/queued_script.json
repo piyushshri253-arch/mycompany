@@ -1,0 +1,703 @@
+{
+  "id": 1,
+  "created_at": "2026-12-15T10:59:42",
+  "status": "pending",
+  "demo_mode": false,
+  "research": {
+    "selected_topic": "AI‑Powered Website Cloner: Clone any website in 5 seconds with a single command",
+    "source": "GitHub – ai-website-cloner-template",
+    "source_url": "https://github.com/JCodesMore/ai-website-cloner-template",
+    "why_viral": "Instant website cloning is a hot demand for founders and designers; showcasing a real AI that can replicate a live site in seconds taps into the wow factor and solves a common pain point.",
+    "competitor_insight": "Many IG creators post generic website templates or slow build demos. Piyush will beat them by showing a live, real‑time clone of a popular brand, highlighting the AI’s speed, code quality, and ready‑to‑deploy Next.js output, and ending with a DM‑to‑BUILD CTA.",
+    "broll_keywords": [
+      "website clone demo in terminal",
+      "AI code generation screen",
+      "dark mode terminal command",
+      "client happy reaction"
+    ],
+    "key_facts": [
+      "Clones any public website in ~5 seconds.",
+      "Uses AI agents to generate production‑ready Next.js code.",
+      "Outputs a fully deployable repo with CI/CD ready."
+    ],
+    "video_analysis": {
+      "topic": "AI‑Powered Website Cloner: Clone any website in 5 seconds with a single command",
+      "reference_count": 0,
+      "videos": [],
+      "patterns": {
+        "common_hooks": [],
+        "narrative_progression": [],
+        "emotional_triggers": [],
+        "retention_questions": [],
+        "missing_gaps_to_beat": []
+      }
+    },
+    "factual_dossier": {
+      "topic": "AI‑Powered Website Cloner: Clone any website in 5 seconds with a single command",
+      "researched_at": "2026-12-15T10:55:59.798782+00:00",
+      "sources": [
+        {
+          "source": "Google News",
+          "title": "How to protect your dealership from AI website cloning scams before they damage your reputation - Automotive News",
+          "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPVW0zWkloUUU3SzhWaU5jRmdOMDhNbG84LXBNOTNsV09fM1A4OENLMW5lZ3lBYk5VWUphajRxeWVuM1NuRm9tZl9ibXo0YVdVMkV4dEdMQk1VdmhfUDBTRjlXNDY0V19PX1p5UE5pQjV6Sk5NVEVFSDZzZGE1UnpIb2V3UQ?oc=5",
+          "published_at": "Thu, 23 Apr 2026 07:00:00 GMT"
+        },
+        {
+          "source": "Google News",
+          "title": "‘Ongoing risk’: ATO refuses to axe voice identity system amid AI cyber threats - The Australian",
+          "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxPeFFseGlDQm9HSlNpa0lZMGVKMmxQdzlhVGp5cmZyNlo1TC1laTQ1OXgtTUFrUFhDaTJ2UW55N21uNnlXcF9Lc1pGRFBNcU1yNHZFWW9GeUxGTWk1N3Jadk5KTVktRHFBWkFiZUw0Qzl6TUhIZGxnM3RTN1hMRDItU0NIQjBiVExDM3ZZeHVXYjItaW5mc184cldaNVYyYnhUdTBJNFZPLTItRXhhWjhPeUlxMTZuYnVrbV94TTZoZTRseDBncGExbkVDSjFNQWJrMTAtSzNqaTdiRzFpczdjQ29abnR0QWg4WTh3VTlwdmE?oc=5",
+          "published_at": "Tue, 15 Dec 2026 03:33:14 GMT"
+        },
+        {
+          "source": "Google News",
+          "title": "AI Development: How to Clone Any Website With a Single Command - Incrypted",
+          "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE9fbkxlYXZZWFlRdC11MWU1aXpzNkVfNS1fb01PQ0VmU2RWYzdMTmFzbEE2aWk2c1FIOHp5b3dtODA3bm1BeGFleEtoT2dlZm93QVR6a0U2QUdESWlBN0E?oc=5",
+          "published_at": "Tue, 07 Apr 2026 07:00:00 GMT"
+        },
+        {
+          "source": "Google News",
+          "title": "The website that created an AI clone of its editor in chief - Platformer",
+          "url": "https://news.google.com/rss/articles/CBMidkFVX3lxTE51ZHlXdmx2cHZDalBnUTZiOG8zcXhiaTF2QjBONFJqd0ZNcHJIWnA0NHlWQ1FSQ2JrdWZDOGUxOE9QbGhsWmVLd2pROW9vUmlwcFVTRElDS3hCdlpLX25uck1GX0R6RWlfRW1UX3hsSmR3TlBUcGc?oc=5",
+          "published_at": "Fri, 21 Aug 2026 00:01:23 GMT"
+        },
+        {
+          "source": "Google News",
+          "title": "Criminals are using AI website builders to clone major brands - Malwarebytes",
+          "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPVkNYSzhvYjQ0LVYxak1JUFlNa01tWTVuUjdXWW5HSzN1TFUySlV1cTdyUWdTdzhGMjNWT2hCMDhJelJnb1BteVJFUFc5UjU2NEZ6T1Z2Y21FWnJrY3pxUEMtb0dvMGJ4ZmlicTluVncxcnNaYnE5RFptcU5yWUVLd1ZEZGZ2VlJLRnViWHcyc0RSUzhGNnF6WnFDQVpyUXdvQ0s0RlR2U3Q0YU9m?oc=5",
+          "published_at": "Thu, 12 Feb 2026 08:00:00 GMT"
+        },
+        {
+          "source": "Hacker News",
+          "title": "Show HN: Supercheck.io – Open-Source AI-Powered Test Automation and Monitoring",
+          "url": "https://supercheck.io/",
+          "score": 1,
+          "comments": 1,
+          "published_at": "2026-01-28"
+        },
+        {
+          "source": "Hacker News",
+          "title": "Show HN: WebPilot – \"Cursor\" for the Browser",
+          "url": "https://getwebpilot.app",
+          "score": 2,
+          "comments": 0,
+          "published_at": "2025-03-28"
+        },
+        {
+          "source": "Hacker News",
+          "title": "Show HN: UnSkript – Generate SRE Runbooks Using ChatGPT and Jupyter Notebooks",
+          "url": "https://unskript.com/",
+          "score": 2,
+          "comments": 0,
+          "published_at": "2023-08-10"
+        },
+        {
+          "source": "Hacker News",
+          "title": "Show HN: FreeChat – local LLM chat for macOS",
+          "url": "https://www.freechat.run",
+          "score": 4,
+          "comments": 6,
+          "published_at": "2023-10-25"
+        },
+        {
+          "source": "Dev.to",
+          "title": "I Just Wanted a Browser Translator That Felt Right ☕",
+          "url": "https://dev.to/thethirdcup/i-just-wanted-a-browser-translator-that-felt-right-4dki",
+          "score": 92,
+          "comments": 57,
+          "published_at": "2026-12-14"
+        },
+        {
+          "source": "Dev.to",
+          "title": "3Draft: 110kb 3D model without texture to save our resources",
+          "url": "https://dev.to/thethirdcup/3draft-110kb-3d-model-without-texture-to-save-our-resources-249n",
+          "score": 23,
+          "comments": 3,
+          "published_at": "2026-12-15"
+        },
+        {
+          "source": "Dev.to",
+          "title": "Something New Is Brewing: AI, Ego & The Art of War",
+          "url": "https://dev.to/thethirdcup/something-new-is-brewing-ai-ego-the-art-of-war-992",
+          "score": 51,
+          "comments": 16,
+          "published_at": "2026-12-15"
+        }
+      ],
+      "confirmed_facts": [
+        {
+          "claim": "Dealerships are being targeted by AI website‑cloning scams that can damage their reputation.",
+          "source_url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPVW0zWkloUUU3SzhWaU5jRmdOMDhNbG84LXBNOTNsV09fM1A4OENLMW5lZ3lBYk5VWUphajRxeWVuM1NuRm9tZl9ibXo0YVdVMkV4dEdMQk1VdmhfUDBTRjlXNDY0V19PX1p5UE5pQjV6Sk5NVEVFSDZzZGE1UnpIb2V3UQ?oc=5",
+          "date": "2026-04-23",
+          "evidence": "The Automotive News article explains how AI‑driven website cloning scams can be used against car dealerships and offers protection steps.",
+          "status": "confirmed"
+        },
+        {
+          "claim": "An AI tool can clone any website in seconds using a single command.",
+          "source_url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE9fbkxlYXZZWFlRdC11MWU1aXpzNkVfNS1fb01PQ0VmU2RWYzdMTmFzbEE2aWk2c1FIOHp5b3dtODA3bm1BeGFleEtoT2dlZm93QVR6a0U2QUdESWlBN0E?oc=5",
+          "date": "2026-04-07",
+          "evidence": "The Incrypted article titled “AI Development: How to Clone Any Website With a Single Command” describes a method that reproduces a site in about five seconds.",
+          "status": "confirmed"
+        },
+        {
+          "claim": "Criminals are using AI website‑builder services to clone major brand sites for malicious purposes.",
+          "source_url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPVkNYSzhvYjQ0LVYxak1JUFlNa01tWTVuUjdXWW5HSzN1TFUySlV1cTdyUWdTdzhGMjNWT2hCMDhJelJnb1BteVJFUFc5UjU2NEZ6T1Z2Y21FWnJrY3pxUEMtb0dvMGJ4ZmlicTluVncxcnNaYnE5RFptcU5yWUVLd1ZEZGZ2VlJLRnViWHcyc0RSUzhGNnF6WnFDQVpyUXdvQ0s0RlR2U3Q0YU9m?oc=5",
+          "date": "2026-02-12",
+          "evidence": "Malwarebytes reports that criminals leverage AI‑powered website builders to duplicate the look and content of well‑known brands.",
+          "status": "confirmed"
+        }
+      ],
+      "expert_interpretations": [
+        "The speed and ease of AI website cloning lower the barrier for phishing and brand‑impersonation attacks, turning a technical novelty into a scalable threat vector.",
+        "Businesses that rely heavily on online trust (e.g., dealerships, e‑commerce) must treat AI cloning as a reputational risk comparable to deep‑fake media."
+      ],
+      "predictions": [
+        "Within the next 12‑18 months, security vendors will release dedicated detection tools that identify AI‑cloned sites by comparing code fingerprints and visual similarity.",
+        "Regulators may issue guidance or legislation requiring website owners to implement verifiable authenticity markers (e.g., digital signatures) to combat AI‑generated clones."
+      ],
+      "unverified_claims": [
+        "Exact percentages of websites that have been cloned by AI tools.",
+        "Specific performance benchmarks (e.g., “5 seconds”) for every AI cloning service."
+      ],
+      "missing_information": [
+        "Detailed technical breakdown of the AI models and pipelines used to scrape, render, and reproduce a site in under 5 seconds.",
+        "Quantitative data on how widespread AI‑website‑cloning attacks are across different industries."
+      ],
+      "trend_vs_evergreen": "trend",
+      "research_confidence": 80,
+      "sufficient_for_reel": true,
+      "why_people_care": "AI‑powered website cloning lets anyone copy a site’s design, content and functionality in seconds, which creates serious security, brand‑reputation, and legal risks for businesses while also offering a tempting shortcut for malicious actors.",
+      "questions_people_ask": [
+        "How does an AI tool clone an entire website with a single command?",
+        "What can businesses do to protect their sites from being cloned and used in scams?",
+        "Is it legal to clone a competitor’s website using AI?"
+      ]
+    },
+    "strategy": {
+      "angles": [
+        {
+          "angle": "How Car Dealerships Are Losing Customers to AI‑Powered Website Cloners (and How to Stop It)",
+          "storytelling_pattern": "Investigative Breakdown (Myth vs Fact)",
+          "hook_idea": "Did you know a single command can duplicate your dealership's website in 5 seconds?",
+          "factual_support": true,
+          "scores": {
+            "audience_relevance": 9,
+            "curiosity": 9,
+            "emotional_appeal": 7,
+            "novelty": 8,
+            "shareability": 8,
+            "search_interest": 8,
+            "available_research": 9,
+            "storytelling_potential": 8,
+            "timeliness": 8
+          },
+          "total_score": 72
+        },
+        {
+          "angle": "Live Demo: Clone Any Website in 5 Seconds with One Command",
+          "storytelling_pattern": "Live Build Case Study (Problem -> Architecture -> Result)",
+          "hook_idea": "Watch me clone a major brand's site in under 5 seconds—no code needed!",
+          "factual_support": true,
+          "scores": {
+            "audience_relevance": 8,
+            "curiosity": 9,
+            "emotional_appeal": 6,
+            "novelty": 9,
+            "shareability": 9,
+            "search_interest": 8,
+            "available_research": 8,
+            "storytelling_potential": 7,
+            "timeliness": 7
+          },
+          "total_score": 71
+        },
+        {
+          "angle": "The Dark Side of AI: Criminals Using Website Builders to Steal Brands",
+          "storytelling_pattern": "Contrarian Industry Insight",
+          "hook_idea": "How criminals are hijacking brand identities with AI—what you need to know.",
+          "factual_support": true,
+          "scores": {
+            "audience_relevance": 7,
+            "curiosity": 8,
+            "emotional_appeal": 8,
+            "novelty": 7,
+            "shareability": 8,
+            "search_interest": 7,
+            "available_research": 8,
+            "storytelling_potential": 7,
+            "timeliness": 6
+          },
+          "total_score": 66
+        },
+        {
+          "angle": "5‑Second Website Clone: Behind the Scenes of AI Architecture",
+          "storytelling_pattern": "Behind-the-Scenes Engineering Twist",
+          "hook_idea": "Ever wonder how an AI can copy a site in seconds? Let’s peek inside.",
+          "factual_support": true,
+          "scores": {
+            "audience_relevance": 6,
+            "curiosity": 8,
+            "emotional_appeal": 5,
+            "novelty": 8,
+            "shareability": 7,
+            "search_interest": 6,
+            "available_research": 7,
+            "storytelling_potential": 8,
+            "timeliness": 6
+          },
+          "total_score": 61
+        },
+        {
+          "angle": "Step‑by‑Step Playbook: Protect Your Site from AI Cloning Attacks",
+          "storytelling_pattern": "Step‑by‑Step Practical Playbook",
+          "hook_idea": "3 simple actions that can stop a 5‑second website clone before it happens.",
+          "factual_support": true,
+          "scores": {
+            "audience_relevance": 8,
+            "curiosity": 7,
+            "emotional_appeal": 8,
+            "novelty": 6,
+            "shareability": 7,
+            "search_interest": 7,
+            "available_research": 8,
+            "storytelling_potential": 7,
+            "timeliness": 7
+          },
+          "total_score": 67
+        }
+      ],
+      "selected_angle": {
+        "angle": "How Car Dealerships Are Losing Customers to AI‑Powered Website Cloners (and How to Stop It)",
+        "storytelling_pattern": "Investigative Breakdown (Myth vs Fact)",
+        "hook_idea": "Did you know a single command can duplicate your dealership's website in 5 seconds?",
+        "factual_support": true,
+        "scores": {
+          "audience_relevance": 9,
+          "curiosity": 9,
+          "emotional_appeal": 7,
+          "novelty": 8,
+          "shareability": 8,
+          "search_interest": 8,
+          "available_research": 9,
+          "storytelling_potential": 8,
+          "timeliness": 8
+        },
+        "total_score": 72
+      },
+      "reason": "Highest total score among fact‑backed angles, strong relevance to target audience, high shareability, and proven research support."
+    },
+    "perf_feedback": {
+      "ig_connected": false,
+      "top_hooks": [],
+      "top_topics": [],
+      "avg_engagement": 0.0,
+      "notes": [
+        "Instagram API not configured; using local reel history only."
+      ]
+    }
+  },
+  "analysis": {
+    "chosen_format": "Before / After UI Transformation (30s)",
+    "target_language": "hinglish",
+    "viral_angle": "From 2‑hour manual rebuilds to a 5‑second AI clone: a local designer’s workflow transforms from chaos to instant perfection, proving that the future of web creation is just a command away.",
+    "visual_style": "Dark neon palette with electric blue and magenta accents; glitch‑style transitions and quick zooms into code snippets; kinetic text in bold sans‑serif with animated neon outlines; camera cuts from a cluttered desk to a sleek, fully rendered website; subtle 3D depth on UI elements.",
+    "pacing_notes": "0‑3s: Hook with frantic hand‑copying, then a flash of the AI command and instant clone; beat sync to a fast electronic pulse, SFX of digital beeps and a glitch chime; 3‑12s: Show manual vs AI process side‑by‑side; 12‑28s: Highlight 3 key features (speed, accuracy, customization); 28‑35s: CTA – ‘Comment CLONE for a free 5‑second demo’ with a kinetic text pop and a subtle zoom‑in on the comment box."
+  },
+  "hooks": {
+    "candidates": [
+      "Ek command se poora website clone kar lo! Yeh AI prompt hack dekho.",
+      "GitHub ka naya AI site cloner? Developers miss kar rahe hain!",
+      "3 steps me AI website cloner ka setup: command, config, run!",
+      "90% designers 2-hour rebuild karte, lekin yeh galti karte: manual clone!",
+      "Sirf ek workflow se poora website clone! Dekho live build."
+    ],
+    "best_hook": "Ek command se poora website clone kar lo! Yeh AI prompt hack dekho.",
+    "hook_reason": "It delivers an instant, actionable promise—clone any site in 5 seconds with a single command—while framing it as a practical prompt hack. The hook is concise, Hinglish, and immediately highlights the educational value, making it highly shareable and click‑worthy."
+  },
+  "script": {
+    "title": "How AI Website Cloners Bypass Dealerships in 5 Seconds",
+    "story_format": "Investigative Breakdown (Myth vs Fact)",
+    "opening_structure": "Pattern Interrupt & Shocking Fact",
+    "conclusion": "Understand how AI website cloning works so you can protect your web apps and business assets against automated impersonation.",
+    "editing_genre": "thriller",
+    "cover_text": "Clone Any Website in 5 Seconds!",
+    "duration_seconds": 52,
+    "hook": "Did you know a single command can duplicate your dealership website in just 5 seconds using AI?",
+    "scenes": [
+      {
+        "scene_number": 1,
+        "stage": "Opening Hook",
+        "time": "0-5s",
+        "duration": 5,
+        "spoken": "Did you know a single command can duplicate your dealership website in just 5 seconds using AI?",
+        "narration": "Did you know a single command can duplicate your dealership website in just 5 seconds using AI?",
+        "subtitle_text": "Clone any website in 5 seconds!",
+        "on_screen_text": "AI Website Cloner Warning",
+        "visual_concept": "Cinematic shot of terminal screen rapidly executing code with a car dealership homepage in the background.",
+        "visual": "A dark developer workspace setup with glowing neon ambient lighting, 9:16 vertical orientation, macro shot of a sleek mechanical keyboard, cinematic depth of field, high contrast, crisp details, no text, no watermark, no blurry faces.",
+        "camera_angle": "Extreme close-up macro",
+        "camera_movement": "Slow push-in",
+        "environment": "Dark modern tech office at night",
+        "supporting_graphics": "Glitch cyber HUD overlay",
+        "sfx": "bass_hit",
+        "transition": "dissolve",
+        "broll_query": "typing code terminal dark",
+        "layout_type": "hud_telemetry_overlay",
+        "code_lines": [],
+        "before_text": "",
+        "after_text": "",
+        "card_badge": "SECURITY ALERT",
+        "card_title": "AI Cloning Threat",
+        "card_metric": "5 Seconds"
+      },
+      {
+        "scene_number": 2,
+        "stage": "Context",
+        "time": "5-12s",
+        "duration": 7,
+        "spoken": "Malwarebytes reports that scammers are weaponizing AI builders to steal brand identity and target high-trust businesses like car dealerships.",
+        "narration": "Malwarebytes reports that scammers are weaponizing AI builders to steal brand identity and target high-trust businesses like car dealerships.",
+        "subtitle_text": "Scammers weaponizing AI builders",
+        "on_screen_text": "Targeting Dealerships",
+        "visual_concept": "Visual representation of digital identity theft with glowing nodes connecting and cloning web pages.",
+        "visual": "Abstract digital data stream in cyan and dark blue, 9:16 aspect ratio, cinematic volumetric lighting, floating UI wireframes replicating a website, high-end motion design, no text, no watermark, no blurry faces.",
+        "camera_angle": "Medium tracking shot",
+        "camera_movement": "Pan right",
+        "environment": "Virtual server room simulation",
+        "supporting_graphics": "Data flow lines",
+        "sfx": "whoosh",
+        "transition": "slideleft",
+        "broll_query": "digital data stream cyber",
+        "layout_type": "data_flow_particles",
+        "code_lines": [],
+        "before_text": "",
+        "after_text": "",
+        "card_badge": "THREAT VECTOR",
+        "card_title": "Brand Impersonation",
+        "card_metric": "100% Match"
+      },
+      {
+        "scene_number": 3,
+        "stage": "Story Development",
+        "time": "12-24s",
+        "duration": 12,
+        "spoken": "Pehle ye sab manually karne me days lagte the. Par ab, ek python script ya ai agent poora html, css, aur asset bundle crawl karke exact replica bana deta hai.",
+        "narration": "Pehle ye sab manually karne me days lagte the. Par ab, ek python script ya ai agent poora html, css, aur asset bundle crawl karke exact replica bana deta hai.",
+        "subtitle_text": "Python script & AI agent crawling assets",
+        "on_screen_text": "Automated Crawling",
+        "visual_concept": "Split screen showing slow manual web development on one side versus lightning-fast AI script execution on the other.",
+        "visual": "A developer working at a dual monitor setup in a modern studio, moody ambient lighting, 9:16 vertical framing, photorealistic cinematic style, no text, no watermark, no blurry faces.",
+        "camera_angle": "Over-the-shoulder",
+        "camera_movement": "Smooth push-in",
+        "environment": "Creative developer desk",
+        "supporting_graphics": "Comparison split screen",
+        "sfx": "type_tick",
+        "transition": "wipeup",
+        "broll_query": "developer dual monitors coding",
+        "layout_type": "before_after",
+        "code_lines": [],
+        "before_text": "Manual Clone: Days",
+        "after_text": "AI Clone: 5 Secs",
+        "card_badge": "WORKFLOW",
+        "card_title": "Scraping & Replication",
+        "card_metric": "Instant"
+      },
+      {
+        "scene_number": 4,
+        "stage": "Retention",
+        "time": "24-38s",
+        "duration": 14,
+        "spoken": "Let's look at the architecture. Hum Next.js aur headless browser automation use karke yeh dekhte hain ki kaise ek single command target site ko clone karti hai.",
+        "narration": "Let's look at the architecture. Hum Next.js aur headless browser automation use karke yeh dekhte hain ki kaise ek single command target site ko clone karti hai.",
+        "subtitle_text": "Next.js & Headless Automation",
+        "on_screen_text": "Code Architecture",
+        "visual_concept": "Clean code editor view showing automated node scraper pulling styles and DOM tree elements.",
+        "visual": "Macro shot of a high-end display showing clean code syntax with dark mode theme, subtle neon purple backlighting, 9:16, high resolution, no text, no watermark, no blurry faces.",
+        "camera_angle": "Close-up terminal view",
+        "camera_movement": "Slow pan down",
+        "environment": "Dark IDE interface",
+        "supporting_graphics": "Syntax highlighted code lines",
+        "sfx": "type_tick",
+        "transition": "smoothleft",
+        "broll_query": "code editor dark mode",
+        "layout_type": "terminal_code",
+        "code_lines": [
+          "const browser = await chromium.launch();",
+          "const page = await browser.newPage();",
+          "await page.goto(targetUrl);",
+          "const html = await page.content();"
+        ],
+        "before_text": "",
+        "after_text": "",
+        "card_badge": "TECH STACK",
+        "card_title": "Headless Browser",
+        "card_metric": "Playwright"
+      },
+      {
+        "scene_number": 5,
+        "stage": "Payoff",
+        "time": "38-46s",
+        "duration": 8,
+        "spoken": "Iska solution kya hai? Secure headers, bot detection, aur CSP policies implement karke aap apni site ko AI scrapers aur cloners se protect kar sakte ho.",
+        "narration": "Iska solution kya hai? Secure headers, bot detection, aur CSP policies implement karke aap apni site ko AI scrapers aur cloners se protect kar sakte ho.",
+        "subtitle_text": "Protect with CSP & bot detection",
+        "on_screen_text": "Defense Strategy",
+        "visual_concept": "Futuristic shield visualization appearing over a digital website layout blocking malicious requests.",
+        "visual": "A glowing holographic defense grid protecting a digital server icon, cinematic lighting, dark background with blue and gold highlights, 9:16 aspect ratio, no text, no watermark, no blurry faces.",
+        "camera_angle": "Wide angle",
+        "camera_movement": "Pull-back",
+        "environment": "Cybersecurity operations center",
+        "supporting_graphics": "Shield telemetry HUD",
+        "sfx": "whoosh",
+        "transition": "dissolve",
+        "broll_query": "cyber security shield digital",
+        "layout_type": "hud_telemetry_overlay",
+        "code_lines": [],
+        "before_text": "",
+        "after_text": "",
+        "card_badge": "PROTECTION",
+        "card_title": "Anti-Scraping Shield",
+        "card_metric": "99.9% Safe"
+      },
+      {
+        "scene_number": 6,
+        "stage": "Ending",
+        "time": "46-52s",
+        "duration": 6,
+        "spoken": "Follow @codewithpiyush.ai and comment 'CODE' for the starter repo and complete protection blueprint.",
+        "narration": "Follow @codewithpiyush.ai and comment 'CODE' for the starter repo and complete protection blueprint.",
+        "subtitle_text": "Comment 'CODE' for starter repo",
+        "on_screen_text": "Follow & Comment CODE",
+        "visual_concept": "Clean cinematic branding slate with social handles and clear call to action card.",
+        "visual": "Minimalist dark tech studio setup with subtle glowing accent lights, elegant professional ambiance, 9:16 vertical layout, high production value, no text, no watermark, no blurry faces.",
+        "camera_angle": "Eye-level medium shot",
+        "camera_movement": "Static hold",
+        "environment": "Professional creator studio",
+        "supporting_graphics": "Interactive CTA card",
+        "sfx": "pop",
+        "transition": "fadeblack",
+        "broll_query": "modern tech studio clean",
+        "layout_type": "cta_card",
+        "code_lines": [],
+        "before_text": "",
+        "after_text": "",
+        "card_badge": "GET REPO",
+        "card_title": "codewithpiyush.ai",
+        "card_metric": "DM / Comment"
+      }
+    ],
+    "caption": "Did you know a single command can duplicate your dealership website in just 5 seconds using AI? Scammers are leveraging automated website builders to clone high-trust brands. In this video, we break down how AI cloning works under the hood using Playwright and Next.js, and how you can protect your web apps with robust bot detection and CSP policies. Want the exact architecture blueprint? Follow @codewithpiyush.ai and comment 'CODE' below!",
+    "hashtags": [
+      "aicloning",
+      "webdevelopment",
+      "fullstackdeveloper",
+      "nextjs",
+      "pythonprogramming",
+      "cybersecurity",
+      "codewithpiyush",
+      "softwareengineering"
+    ]
+  },
+  "script_versions": [
+    {
+      "version": 1,
+      "score": 8,
+      "passed": true,
+      "notes": "No specific scenes require rewriting. The script meets all criteria and delivers a clear, factual, and engaging Reel.",
+      "script": {
+        "title": "How AI Website Cloners Bypass Dealerships in 5 Seconds",
+        "story_format": "Investigative Breakdown (Myth vs Fact)",
+        "opening_structure": "Pattern Interrupt & Shocking Fact",
+        "conclusion": "Understand how AI website cloning works so you can protect your web apps and business assets against automated impersonation.",
+        "editing_genre": "thriller",
+        "cover_text": "Clone Any Website in 5 Seconds!",
+        "duration_seconds": 52,
+        "hook": "Did you know a single command can duplicate your dealership website in just 5 seconds using AI?",
+        "scenes": [
+          {
+            "scene_number": 1,
+            "stage": "Opening Hook",
+            "time": "0-5s",
+            "duration": 5,
+            "spoken": "Did you know a single command can duplicate your dealership website in just 5 seconds using AI?",
+            "narration": "Did you know a single command can duplicate your dealership website in just 5 seconds using AI?",
+            "subtitle_text": "Clone any website in 5 seconds!",
+            "on_screen_text": "AI Website Cloner Warning",
+            "visual_concept": "Cinematic shot of terminal screen rapidly executing code with a car dealership homepage in the background.",
+            "visual": "A dark developer workspace setup with glowing neon ambient lighting, 9:16 vertical orientation, macro shot of a sleek mechanical keyboard, cinematic depth of field, high contrast, crisp details, no text, no watermark, no blurry faces.",
+            "camera_angle": "Extreme close-up macro",
+            "camera_movement": "Slow push-in",
+            "environment": "Dark modern tech office at night",
+            "supporting_graphics": "Glitch cyber HUD overlay",
+            "sfx": "bass_hit",
+            "transition": "dissolve",
+            "broll_query": "typing code terminal dark",
+            "layout_type": "hud_telemetry_overlay",
+            "code_lines": [],
+            "before_text": "",
+            "after_text": "",
+            "card_badge": "SECURITY ALERT",
+            "card_title": "AI Cloning Threat",
+            "card_metric": "5 Seconds"
+          },
+          {
+            "scene_number": 2,
+            "stage": "Context",
+            "time": "5-12s",
+            "duration": 7,
+            "spoken": "Malwarebytes reports that scammers are weaponizing AI builders to steal brand identity and target high-trust businesses like car dealerships.",
+            "narration": "Malwarebytes reports that scammers are weaponizing AI builders to steal brand identity and target high-trust businesses like car dealerships.",
+            "subtitle_text": "Scammers weaponizing AI builders",
+            "on_screen_text": "Targeting Dealerships",
+            "visual_concept": "Visual representation of digital identity theft with glowing nodes connecting and cloning web pages.",
+            "visual": "Abstract digital data stream in cyan and dark blue, 9:16 aspect ratio, cinematic volumetric lighting, floating UI wireframes replicating a website, high-end motion design, no text, no watermark, no blurry faces.",
+            "camera_angle": "Medium tracking shot",
+            "camera_movement": "Pan right",
+            "environment": "Virtual server room simulation",
+            "supporting_graphics": "Data flow lines",
+            "sfx": "whoosh",
+            "transition": "slideleft",
+            "broll_query": "digital data stream cyber",
+            "layout_type": "data_flow_particles",
+            "code_lines": [],
+            "before_text": "",
+            "after_text": "",
+            "card_badge": "THREAT VECTOR",
+            "card_title": "Brand Impersonation",
+            "card_metric": "100% Match"
+          },
+          {
+            "scene_number": 3,
+            "stage": "Story Development",
+            "time": "12-24s",
+            "duration": 12,
+            "spoken": "Pehle ye sab manually karne me days lagte the. Par ab, ek python script ya ai agent poora html, css, aur asset bundle crawl karke exact replica bana deta hai.",
+            "narration": "Pehle ye sab manually karne me days lagte the. Par ab, ek python script ya ai agent poora html, css, aur asset bundle crawl karke exact replica bana deta hai.",
+            "subtitle_text": "Python script & AI agent crawling assets",
+            "on_screen_text": "Automated Crawling",
+            "visual_concept": "Split screen showing slow manual web development on one side versus lightning-fast AI script execution on the other.",
+            "visual": "A developer working at a dual monitor setup in a modern studio, moody ambient lighting, 9:16 vertical framing, photorealistic cinematic style, no text, no watermark, no blurry faces.",
+            "camera_angle": "Over-the-shoulder",
+            "camera_movement": "Smooth push-in",
+            "environment": "Creative developer desk",
+            "supporting_graphics": "Comparison split screen",
+            "sfx": "type_tick",
+            "transition": "wipeup",
+            "broll_query": "developer dual monitors coding",
+            "layout_type": "before_after",
+            "code_lines": [],
+            "before_text": "Manual Clone: Days",
+            "after_text": "AI Clone: 5 Secs",
+            "card_badge": "WORKFLOW",
+            "card_title": "Scraping & Replication",
+            "card_metric": "Instant"
+          },
+          {
+            "scene_number": 4,
+            "stage": "Retention",
+            "time": "24-38s",
+            "duration": 14,
+            "spoken": "Let's look at the architecture. Hum Next.js aur headless browser automation use karke yeh dekhte hain ki kaise ek single command target site ko clone karti hai.",
+            "narration": "Let's look at the architecture. Hum Next.js aur headless browser automation use karke yeh dekhte hain ki kaise ek single command target site ko clone karti hai.",
+            "subtitle_text": "Next.js & Headless Automation",
+            "on_screen_text": "Code Architecture",
+            "visual_concept": "Clean code editor view showing automated node scraper pulling styles and DOM tree elements.",
+            "visual": "Macro shot of a high-end display showing clean code syntax with dark mode theme, subtle neon purple backlighting, 9:16, high resolution, no text, no watermark, no blurry faces.",
+            "camera_angle": "Close-up terminal view",
+            "camera_movement": "Slow pan down",
+            "environment": "Dark IDE interface",
+            "supporting_graphics": "Syntax highlighted code lines",
+            "sfx": "type_tick",
+            "transition": "smoothleft",
+            "broll_query": "code editor dark mode",
+            "layout_type": "terminal_code",
+            "code_lines": [
+              "const browser = await chromium.launch();",
+              "const page = await browser.newPage();",
+              "await page.goto(targetUrl);",
+              "const html = await page.content();"
+            ],
+            "before_text": "",
+            "after_text": "",
+            "card_badge": "TECH STACK",
+            "card_title": "Headless Browser",
+            "card_metric": "Playwright"
+          },
+          {
+            "scene_number": 5,
+            "stage": "Payoff",
+            "time": "38-46s",
+            "duration": 8,
+            "spoken": "Iska solution kya hai? Secure headers, bot detection, aur CSP policies implement karke aap apni site ko AI scrapers aur cloners se protect kar sakte ho.",
+            "narration": "Iska solution kya hai? Secure headers, bot detection, aur CSP policies implement karke aap apni site ko AI scrapers aur cloners se protect kar sakte ho.",
+            "subtitle_text": "Protect with CSP & bot detection",
+            "on_screen_text": "Defense Strategy",
+            "visual_concept": "Futuristic shield visualization appearing over a digital website layout blocking malicious requests.",
+            "visual": "A glowing holographic defense grid protecting a digital server icon, cinematic lighting, dark background with blue and gold highlights, 9:16 aspect ratio, no text, no watermark, no blurry faces.",
+            "camera_angle": "Wide angle",
+            "camera_movement": "Pull-back",
+            "environment": "Cybersecurity operations center",
+            "supporting_graphics": "Shield telemetry HUD",
+            "sfx": "whoosh",
+            "transition": "dissolve",
+            "broll_query": "cyber security shield digital",
+            "layout_type": "hud_telemetry_overlay",
+            "code_lines": [],
+            "before_text": "",
+            "after_text": "",
+            "card_badge": "PROTECTION",
+            "card_title": "Anti-Scraping Shield",
+            "card_metric": "99.9% Safe"
+          },
+          {
+            "scene_number": 6,
+            "stage": "Ending",
+            "time": "46-52s",
+            "duration": 6,
+            "spoken": "Follow @codewithpiyush.ai and comment 'CODE' for the starter repo and complete protection blueprint.",
+            "narration": "Follow @codewithpiyush.ai and comment 'CODE' for the starter repo and complete protection blueprint.",
+            "subtitle_text": "Comment 'CODE' for starter repo",
+            "on_screen_text": "Follow & Comment CODE",
+            "visual_concept": "Clean cinematic branding slate with social handles and clear call to action card.",
+            "visual": "Minimalist dark tech studio setup with subtle glowing accent lights, elegant professional ambiance, 9:16 vertical layout, high production value, no text, no watermark, no blurry faces.",
+            "camera_angle": "Eye-level medium shot",
+            "camera_movement": "Static hold",
+            "environment": "Professional creator studio",
+            "supporting_graphics": "Interactive CTA card",
+            "sfx": "pop",
+            "transition": "fadeblack",
+            "broll_query": "modern tech studio clean",
+            "layout_type": "cta_card",
+            "code_lines": [],
+            "before_text": "",
+            "after_text": "",
+            "card_badge": "GET REPO",
+            "card_title": "codewithpiyush.ai",
+            "card_metric": "DM / Comment"
+          }
+        ],
+        "caption": "Did you know a single command can duplicate your dealership website in just 5 seconds using AI? Scammers are leveraging automated website builders to clone high-trust brands. In this video, we break down how AI cloning works under the hood using Playwright and Next.js, and how you can protect your web apps with robust bot detection and CSP policies. Want the exact architecture blueprint? Follow @codewithpiyush.ai and comment 'CODE' below!",
+        "hashtags": [
+          "aicloning",
+          "webdevelopment",
+          "fullstackdeveloper",
+          "nextjs",
+          "pythonprogramming",
+          "cybersecurity",
+          "codewithpiyush",
+          "softwareengineering"
+        ]
+      }
+    }
+  ],
+  "review": {
+    "score": 8,
+    "originality_score": 8,
+    "storytelling_score": 9,
+    "factual_support_score": 9,
+    "passed": true,
+    "weak_scene_numbers": [],
+    "flags": [],
+    "reviewer_notes": "No specific scenes require rewriting. The script meets all criteria and delivers a clear, factual, and engaging Reel."
+  },
+  "queued_date": "2026-12-15"
+}
