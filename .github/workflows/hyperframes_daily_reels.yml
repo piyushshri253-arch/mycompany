@@ -39,11 +39,15 @@ jobs:
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
           python - << 'PY'
-          import json, os
+          import json, os, httpx
           from pathlib import Path
           from src.integrations.instagram_api import publish_reel, post_first_comment
+          from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
 
           p = Path("output/scheduled_8pm_reel.json")
           if p.exists():
@@ -56,6 +60,22 @@ jobs:
                           post_first_comment(ig_id, data["first_comment"])
                       except Exception as exc:
                           print("First comment warning:", exc)
+                  if is_youtube_configured():
+                      try:
+                          tmp_mp4 = Path("output/pending/_8pm_yt.mp4")
+                          tmp_mp4.parent.mkdir(parents=True, exist_ok=True)
+                          tmp_mp4.write_bytes(httpx.get(data["video_url"], timeout=90.0).content)
+                          yt_res = upload_youtube_video(
+                              tmp_mp4,
+                              title="Google Stitch AI: Generate Complete App UI in Seconds #Shorts",
+                              description=data["caption"],
+                              tags=["GoogleStitch", "UIDesign", "AITools", "FullStackDeveloper", "Shorts"],
+                              is_short=True,
+                          )
+                          print("PUBLISHED 8 PM YOUTUBE:", yt_res.get("url"))
+                          tmp_mp4.unlink(missing_ok=True)
+                      except Exception as exc:
+                          print("YouTube 8 PM warning:", exc)
                   data["published"] = True
                   data["published_ig_id"] = ig_id
                   p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
