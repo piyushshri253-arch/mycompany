@@ -21,17 +21,21 @@ jobs:
           python-version: "3.12"
 
       - name: Install Python dependencies
-        run: pip install httpx python-dotenv
+        run: pip install httpx python-dotenv google-api-python-client google-auth-oauthlib
 
-      - name: Publish Queued Custom Reel if Pending
+      - name: Publish Queued Custom Reel if Pending (IG + YouTube)
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
           python - << 'PY'
-          import json
+          import json, httpx
           from pathlib import Path
           from src.integrations.instagram_api import publish_reel, post_first_comment
+          from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
 
           p = Path("output/scheduled_custom_reel.json")
           if not p.exists():
@@ -43,13 +47,30 @@ jobs:
               print("Already published:", data.get("published_ig_id"))
               raise SystemExit(0)
 
-          res = publish_reel(data["video_url"], data["caption"], force=True)
+          res = publish_reel(data["video_url"], data["caption"], cover_url=data.get("cover_url", ""), force=True)
           ig_id = str(res.get("id") or "")
           if ig_id and data.get("first_comment"):
               try:
                   post_first_comment(ig_id, data["first_comment"])
               except Exception as exc:
                   print("First comment warning:", exc)
+
+          if is_youtube_configured():
+              try:
+                  tmp_mp4 = Path("output/pending/_custom_yt.mp4")
+                  tmp_mp4.parent.mkdir(parents=True, exist_ok=True)
+                  tmp_mp4.write_bytes(httpx.get(data["video_url"], timeout=90.0).content)
+                  yt_res = upload_youtube_video(
+                      tmp_mp4,
+                      title=data.get("yt_title") or "Custom Software & AI Automation #Shorts",
+                      description=data["caption"],
+                      tags=["WebApp", "Automation", "FullStackDeveloper", "SaaS", "Shorts"],
+                      is_short=True,
+                  )
+                  print("PUBLISHED CUSTOM YOUTUBE:", yt_res.get("url"))
+                  tmp_mp4.unlink(missing_ok=True)
+              except Exception as exc:
+                  print("YouTube custom warning:", exc)
 
           data["published"] = True
           data["published_ig_id"] = ig_id
@@ -62,4 +83,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add output/scheduled_custom_reel.json || true
-          git diff --staged --quiet || (git commit -m "chore: mark custom scheduled reel published" && git push)
+          git diff --staged --quiet || (git commit -m "chore: mark custom scheduled reel published" && git pull --rebase origin main && git push)
