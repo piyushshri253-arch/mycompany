@@ -281,6 +281,22 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.wfile.write(html)
             return
 
+        if self.path.split("?", 1)[0] == "/privacy":
+            priv_html = (
+                b"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Privacy Policy - CodeWithPiyush.ai</title></head>"
+                b"<body style='font-family:sans-serif;max-width:720px;margin:40px auto;line-height:1.6;padding:0 16px;'>"
+                b"<h1>Privacy Policy - Piyush Srivastava (@codewithpiyush.ai)</h1>"
+                b"<p>This application automates content publishing, comment replies, and direct message responses exclusively for the connected business account (@codewithpiyush.ai).</p>"
+                b"<p>We do not sell, rent, or share user data with third parties. Messages and comments are processed solely to respond to user inquiries. For data deletion requests, contact piyushshri253@gmail.com.</p>"
+                b"</body></html>"
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(priv_html)))
+            self.end_headers()
+            self.wfile.write(priv_html)
+            return
+
         if self.path.startswith("/media/"):
             from urllib.parse import unquote
             rel = unquote(self.path.split("?", 1)[0]).removeprefix("/media/").lstrip("/")
