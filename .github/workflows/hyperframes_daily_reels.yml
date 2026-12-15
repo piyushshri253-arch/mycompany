@@ -49,7 +49,7 @@ jobs:
           if p.exists():
               data = json.loads(p.read_text(encoding="utf-8"))
               if not data.get("published"):
-                  res = publish_reel(data["video_url"], data["caption"], force=True)
+                  res = publish_reel(data["video_url"], data["caption"], cover_url=data.get("cover_url", ""), force=True)
                   ig_id = str(res.get("id") or "")
                   if ig_id and data.get("first_comment"):
                       try:
