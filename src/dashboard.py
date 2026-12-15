@@ -617,6 +617,28 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
             return
 
+        if self.path == "/api/manychat-webhook":
+            try:
+                from src.agents.lead_responder import generate_lead_reply, generate_short_comment_ack
+                from src.integrations.instagram_api import _log_sales_event
+
+                ev_type = str(body.get("type") or "dm").strip().lower()
+                username = str(body.get("username") or body.get("ig_username") or body.get("first_name") or "user").strip()
+                text = str(body.get("text") or body.get("last_input_text") or body.get("comment") or "").strip()
+                post_ctx = str(body.get("post_caption") or "").strip()
+                if not text:
+                    self._send_json({"ok": False, "error": "Missing text"}, status=400)
+                    return
+
+                hist = [f"Post Context: {post_ctx[:220]}"] if post_ctx else None
+                dm_reply = generate_lead_reply(text, channel=ev_type, conversation_history=hist, sender_name=username)
+                public_reply = generate_short_comment_ack(text, username=username) if ev_type == "comment" else ""
+                _log_sales_event(f"manychat_{ev_type}", username, text, dm_reply, "sent")
+                self._send_json({"ok": True, "public_reply": public_reply, "dm_reply": dm_reply})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+            return
+
         if self.path == "/api/meeting":
             question = body.get("question", "Kya work chal raha hai?")
             participants = body.get("participants") or ["Ananya (HR)"]
