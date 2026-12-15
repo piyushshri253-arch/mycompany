@@ -45,9 +45,17 @@ jobs:
         run: |
           python - << 'PY'
           import json, os, httpx
+          from datetime import datetime, timedelta, timezone
           from pathlib import Path
           from src.integrations.instagram_api import publish_reel, post_first_comment
           from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
+
+          ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+          if (ist_now.hour, ist_now.minute) < (19, 45):
+              print(f"Too early for 08:00 PM IST slot ({ist_now.strftime('%H:%M IST')}). Skipping publish.")
+              with open(os.environ["GITHUB_ENV"], "a") as ef:
+                  ef.write("CUSTOM_8PM_PUBLISHED=1\n")
+              raise SystemExit(0)
 
           p = Path("output/scheduled_8pm_reel.json")
           if p.exists():
