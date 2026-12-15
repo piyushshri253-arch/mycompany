@@ -379,7 +379,7 @@ def auto_reply_to_leads(dry_run: bool = False) -> list[dict[str, str]]:
 
         media_resp = client.get(
             f"{base}/{IG_USER_ID}/media",
-            params={"fields": "id,caption", "limit": 10, "access_token": IG_ACCESS_TOKEN},
+            params={"fields": "id,caption", "limit": 30, "access_token": IG_ACCESS_TOKEN},
         )
         media_resp.raise_for_status()
         for post in media_resp.json().get("data", []):
