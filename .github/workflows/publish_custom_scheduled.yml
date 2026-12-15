@@ -1,0 +1,65 @@
+name: Publish Scheduled Custom Reel (01:50 PM IST)
+
+on:
+  schedule:
+    # 01:50 PM IST = 08:20 UTC
+    - cron: "20 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-custom-reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install httpx python-dotenv
+
+      - name: Publish Queued Custom Reel if Pending
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          python - << 'PY'
+          import json
+          from pathlib import Path
+          from src.integrations.instagram_api import publish_reel, post_first_comment
+
+          p = Path("output/scheduled_custom_reel.json")
+          if not p.exists():
+              print("No scheduled_custom_reel.json found.")
+              raise SystemExit(0)
+
+          data = json.loads(p.read_text(encoding="utf-8"))
+          if data.get("published"):
+              print("Already published:", data.get("published_ig_id"))
+              raise SystemExit(0)
+
+          res = publish_reel(data["video_url"], data["caption"], force=True)
+          ig_id = str(res.get("id") or "")
+          if ig_id and data.get("first_comment"):
+              try:
+                  post_first_comment(ig_id, data["first_comment"])
+              except Exception as exc:
+                  print("First comment warning:", exc)
+
+          data["published"] = True
+          data["published_ig_id"] = ig_id
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+          print("PUBLISHED CUSTOM REEL:", ig_id)
+          PY
+
+      - name: Mark Scheduled Reel as Published
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add output/scheduled_custom_reel.json || true
+          git diff --staged --quiet || (git commit -m "chore: mark custom scheduled reel published" && git push)
