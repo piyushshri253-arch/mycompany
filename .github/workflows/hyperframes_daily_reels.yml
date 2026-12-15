@@ -35,7 +35,37 @@ jobs:
           npm install -g hyperframes
           hyperframes browser ensure
 
+      - name: Publish Queued 8 PM Custom Reel (if pending)
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          python - << 'PY'
+          import json, os
+          from pathlib import Path
+          from src.integrations.instagram_api import publish_reel, post_first_comment
+
+          p = Path("output/scheduled_8pm_reel.json")
+          if p.exists():
+              data = json.loads(p.read_text(encoding="utf-8"))
+              if not data.get("published"):
+                  res = publish_reel(data["video_url"], data["caption"], force=True)
+                  ig_id = str(res.get("id") or "")
+                  if ig_id and data.get("first_comment"):
+                      try:
+                          post_first_comment(ig_id, data["first_comment"])
+                      except Exception as exc:
+                          print("First comment warning:", exc)
+                  data["published"] = True
+                  data["published_ig_id"] = ig_id
+                  p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+                  with open(os.environ["GITHUB_ENV"], "a") as ef:
+                      ef.write("CUSTOM_8PM_PUBLISHED=1\n")
+                  print("PUBLISHED 8 PM CUSTOM REEL:", ig_id)
+          PY
+
       - name: Run 12-Phase Research + HyperFrames @nick_saraev Render + IG/YT Publish
+        if: env.CUSTOM_8PM_PUBLISHED != '1'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -55,9 +85,9 @@ jobs:
         run: |
           python -m src.cli run --count 1 --with-mp4 --auto
 
-      - name: Clear Consumed Queued Script
+      - name: Clear Consumed Queued Script & Persist 8 PM Custom State
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -u output/queued_script.json || true
-          git diff --staged --quiet || (git commit -m "chore: clear consumed queued script" && git push)
+          git add -u output/queued_script.json output/scheduled_8pm_reel.json || true
+          git diff --staged --quiet || (git commit -m "chore: clear consumed queued script / mark 8pm custom reel" && git pull --rebase origin main && git push)
