@@ -128,6 +128,83 @@ def _build_scene_image_prompt(sc: dict[str, Any], title: str, bi: int) -> str:
     return f"{real_ctx}, {vis[:90]}, photorealistic real life photo, 35mm lens, shallow depth of field, no text, no watermark"
 
 
+def _scene_html_gsap_3d_bento(comp_id: str, sc: dict[str, Any], title: str) -> str:
+    """Trending Instagram 3D GSAP Motion Scene: Kinetic 3D Split-Text + Exploding 3D Bento Layers."""
+    heading = _esc(sc.get("on_screen_text") or title)[:36]
+    metric = _esc(sc.get("card_metric") or "60 FPS 3D")[:14]
+    sub = _esc(sc.get("cta_subtext") or "GSAP 3D Perspective + Layer Depth")[:46]
+    words_html = "".join(
+        f'<span class="k-word" style="display:inline-block;margin:0 10px;">{_esc(w)}</span>'
+        for w in heading.split()
+    )
+    return f"""<template>
+  <style>
+    #root {{
+      width:1080px; height:1920px; background:radial-gradient(circle at 50% 25%, #162436 0%, #070b12 60%, #030508 100%);
+      color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:110px 64px; position:relative; overflow:hidden;
+    }}
+    .top-hl {{ text-align:center; font-size:66px; font-weight:900; line-height:1.12; margin-bottom:18px; perspective:900px; }}
+    .sub-m {{ text-align:center; font-family:'Consolas',monospace; font-size:24px; color:#38bdf8; margin-bottom:58px; }}
+    .stage-3d {{
+      width:920px; height:860px; margin:0 auto; perspective:1400px; display:flex; align-items:center; justify-content:center;
+    }}
+    .card-stack {{
+      width:820px; height:640px; position:relative; transform-style:preserve-3d;
+    }}
+    .layer-base {{
+      position:absolute; inset:0; border-radius:36px; background:rgba(15,23,42,.92);
+      border:2px solid rgba(56,189,248,.45); box-shadow:0 40px 90px rgba(0,0,0,.75);
+      padding:36px; transform:translateZ(0px);
+    }}
+    .layer-mid {{
+      position:absolute; left:48px; right:48px; top:140px; height:270px; border-radius:28px;
+      background:linear-gradient(135deg, rgba(30,58,138,.85), rgba(15,118,110,.85));
+      backdrop-filter:blur(14px); border:2px solid rgba(190,242,100,.65);
+      box-shadow:0 30px 60px rgba(0,0,0,.6); padding:32px; transform:translateZ(75px);
+    }}
+    .layer-top {{
+      position:absolute; right:36px; bottom:54px; padding:22px 38px; border-radius:22px;
+      background:#bef264; color:#070a08; font-size:34px; font-weight:900;
+      box-shadow:0 24px 50px rgba(190,242,100,.4); transform:translateZ(150px);
+    }}
+    .grid-3 {{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:24px; }}
+    .bento-tile {{ background:#090f1d; border:1px solid #334155; border-radius:18px; padding:18px; text-align:center; }}
+  </style>
+  <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+    <div class="top-hl">{words_html}</div>
+    <div class="sub-m">● {sub}</div>
+    <div class="stage-3d">
+      <div id="stack" class="card-stack">
+        <div class="layer-base">
+          <div style="display:flex;justify-content:space-between;font-family:'Consolas',monospace;font-size:20px;color:#7dd3fc;">
+            <span>GSAP 3.15 // PRESERVE-3D</span><span>Z-DEPTH: 150px</span>
+          </div>
+          <div class="grid-3" style="margin-top:360px;">
+            <div class="bento-tile"><div style="font-size:18px;color:#94a3b8;">EASE</div><div style="font-size:24px;font-weight:900;">power3.out</div></div>
+            <div class="bento-tile"><div style="font-size:18px;color:#94a3b8;">SCRUB</div><div style="font-size:24px;font-weight:900;color:#bef264;">TRUE</div></div>
+            <div class="bento-tile"><div style="font-size:18px;color:#94a3b8;">FPS</div><div style="font-size:24px;font-weight:900;">60 FPS</div></div>
+          </div>
+        </div>
+        <div id="lmid" class="layer-mid">
+          <div style="font-family:'Consolas',monospace;font-size:20px;color:#bef264;">LIQUID GLASS LAYER · Z+75</div>
+          <div style="font-size:40px;font-weight:900;color:#fff;margin-top:16px;">Interactive 3D Bento Stack</div>
+          <div style="font-size:24px;color:#cbd5e1;margin-top:12px;">Real CSS Perspective + GSAP Timeline</div>
+        </div>
+        <div id="ltop" class="layer-top">⚡ {metric}</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    tl.from(".k-word", {{ rotationX: -85, y: 30, opacity: 0, stagger: 0.08, duration: 0.45, ease: "back.out(1.6)" }}, 0.02);
+    tl.fromTo("#stack", {{ rotationX: 28, rotationY: -24, scale: 0.88 }}, {{ rotationX: 12, rotationY: 16, scale: 1.0, duration: 3.4, ease: "power2.inOut" }}, 0.1);
+    tl.from("#lmid", {{ y: 40, opacity: 0, duration: 0.5, ease: "power3.out" }}, 0.25);
+    tl.from("#ltop", {{ scale: 0.7, opacity: 0, duration: 0.45, ease: "back.out(1.8)" }}, 0.55);
+    window.__timelines["{comp_id}"] = tl; tl.seek(0);
+  </script>
+</template>"""
+
+
 def _scene_html_repo_runner(comp_id: str, sc: dict[str, Any], title: str, bi: int) -> str:
     """Bespoke GitHub / Repo / Engine runner UI (matches reference video's lime/obsidian REPO card)."""
     heading = _esc(sc.get("on_screen_text") or title)[:44]
@@ -689,6 +766,8 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
             html_txt = _scene_html_cta(comp_id, sc, img_src=img_src)
         elif sc.get("code_lines"):
             html_txt = _scene_html_phone_code(comp_id, sc, title, img_src=img_src)
+        elif any(k in blob for k in ("gsap", "3d", "bento", "parallax", "scrolltrigger", "splittext", "liquid glass")):
+            html_txt = _scene_html_gsap_3d_bento(comp_id, sc, title)
         elif any(k in blob for k in ("github", "repo", "open source", "open-source", "engine", "url", "link")):
             html_txt = _scene_html_repo_runner(comp_id, sc, title, bi + 1)
         elif any(k in blob for k in ("audio", "voice", "sound", "aawaaz", "sunta", "mic", "listen")):
