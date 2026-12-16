@@ -15,7 +15,7 @@ from typing import Any
 import httpx
 from PIL import Image, ImageDraw, ImageFont
 
-from src.agents.hyperframes_renderer import _normalize_tts_hinglish, render_hyperframes_nick_style
+from src.agents.hyperframes_renderer import _master_human_voice, _normalize_tts_hinglish, render_hyperframes_nick_style
 from src.agents.sound_designer import ensure_sound_library
 from src.config import BASE_DIR, ELEVENLABS_API_KEY, OUTPUT_DIR
 from src.integrations.instagram_api import is_instagram_configured, post_first_comment, publish_reel, upload_media_public
@@ -243,7 +243,7 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
         for idx, sc in enumerate(scenes):
             spoken = (sc.get("spoken") or sc.get("narration") or "").strip()
             is_girl = (idx == 1)
-            el_voice = "hpp4J3VqNfWAUOO0d1Us" if is_girl else "dtb2DcRUiZX01F9bvBi0"
+            el_voice = "hpp4J3VqNfWAUOO0d1Us" if is_girl else "2qk7Tgw15D6YNXpGkjo5"
             edge_voice = "en-IN-NeerjaNeural" if is_girl else "en-IN-PrabhatNeural"
             mp3_p = work / f"vo_{idx}.mp3"
 
@@ -254,7 +254,7 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
                     r = client.post(
                         f"https://api.elevenlabs.io/v1/text-to-speech/{el_voice}/with-timestamps",
                         headers={"xi-api-key": el_key, "Content-Type": "application/json"},
-                        json={"text": tts_txt, "model_id": "eleven_multilingual_v2", "voice_settings": {"stability": 0.35, "similarity_boost": 0.78, "style": 0.55, "use_speaker_boost": True, "speed": 1.06}},
+                        json={"text": tts_txt, "model_id": "eleven_v4", "voice_settings": {"stability": 0.28, "similarity_boost": 0.82, "style": 0.72, "use_speaker_boost": True, "speed": 1.07}},
                     )
                     if r.is_success:
                         mp3_p.write_bytes(base64.b64decode(r.json()["audio_base64"]))
@@ -264,6 +264,7 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
             if not ok_el:
                 edge_txt = _normalize_tts_hinglish(spoken, use_devanagari=False)
                 asyncio.run(edge_tts.Communicate(edge_txt, edge_voice, rate="+6%").save(str(mp3_p)))
+            _master_human_voice(mp3_p)
 
             pr = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3_p)], capture_output=True, text=True, check=True)
             dur = max(2.0, float(pr.stdout.strip()))

@@ -166,10 +166,10 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
     if not ELEVENLABS_API_KEY or not text.strip():
         return 0.0
     import httpx
-    from src.agents.hyperframes_renderer import _normalize_tts_hinglish
+    from src.agents.hyperframes_renderer import _master_human_voice, _normalize_tts_hinglish
 
     tts_text = _normalize_tts_hinglish(text)
-    voice_id = ELEVENLABS_VOICES.get(voice_effect, "TX3LPaxmHKxFdv7VOQHJ")
+    voice_id = os.getenv("ELEVENLABS_VOICE_ID", "").strip() or "2qk7Tgw15D6YNXpGkjo5"
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
     try:
         with httpx.Client(timeout=20.0) as client:
@@ -178,18 +178,19 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
                 headers={"xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg"},
                 json={
                     "text": tts_text,
-                    "model_id": "eleven_multilingual_v2",
-                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.80, "style": 0.75, "use_speaker_boost": True, "speed": 1.12},
+                    "model_id": "eleven_v4",
+                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.82, "style": 0.72, "use_speaker_boost": True, "speed": 1.07},
                 },
             )
             if resp.is_success and len(resp.content) > 1000:
                 out_mp3.parent.mkdir(parents=True, exist_ok=True)
                 out_mp3.write_bytes(resp.content)
-                log_api_call("elevenlabs", "tts", model="eleven_multilingual_v2", cost_usd=0.0, status="ok", details=f"chars={len(text)}")
+                _master_human_voice(out_mp3)
+                log_api_call("elevenlabs", "tts", model="eleven_v4", cost_usd=0.0, status="ok", details=f"chars={len(text)}")
                 return _probe_duration(out_mp3, default=4.5)
-            log_api_call("elevenlabs", "tts", model="eleven_multilingual_v2", cost_usd=0.0, status=f"http_{resp.status_code}")
+            log_api_call("elevenlabs", "tts", model="eleven_v4", cost_usd=0.0, status=f"http_{resp.status_code}")
     except Exception as exc:
-        log_api_call("elevenlabs", "tts", model="eleven_multilingual_v2", cost_usd=0.0, status="error", details=str(exc))
+        log_api_call("elevenlabs", "tts", model="eleven_v4", cost_usd=0.0, status="error", details=str(exc))
     return 0.0
 
 

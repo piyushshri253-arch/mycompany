@@ -13,7 +13,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from src.agents.hyperframes_renderer import _find_hyperframes_cmd, _normalize_tts_hinglish
+from src.agents.hyperframes_renderer import _find_hyperframes_cmd, _master_human_voice, _normalize_tts_hinglish
 
 
 def _esc(s: Any) -> str:
@@ -381,6 +381,7 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
 
     beats: list[dict[str, Any]] = []
     cursor = 0.18
+    prepared_scenes: list[tuple[int, dict[str, Any], str, str, str]] = []
     for idx, sc in enumerate(scenes):
         spoken = str(sc.get("narration") or sc.get("voiceover") or sc.get("on_screen_text") or "").strip()
         if not spoken:
@@ -388,21 +389,31 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
         words = spoken.split()
         if len(words) > 16:
             spoken = " ".join(words[:16]).rstrip(",;:") + "."
-        mp3_p = audio_dir / f"vo_{idx}.mp3"
         tts_hi = _normalize_tts_hinglish(spoken, use_devanagari=True)
         tts_en = _normalize_tts_hinglish(spoken, use_devanagari=False)
+        prepared_scenes.append((idx, sc, spoken, tts_hi, tts_en))
+
+    for pos, (idx, sc, spoken, tts_hi, tts_en) in enumerate(prepared_scenes):
+        mp3_p = audio_dir / f"vo_{idx}.mp3"
+        prev_txt = prepared_scenes[pos - 1][3] if pos > 0 else ""
+        next_txt = prepared_scenes[pos + 1][3] if pos + 1 < len(prepared_scenes) else ""
 
         ok_el = False
         if el_key:
             try:
+                payload: dict[str, Any] = {
+                    "text": tts_hi,
+                    "model_id": "eleven_v4",
+                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.82, "style": 0.72, "use_speaker_boost": True, "speed": 1.07},
+                }
+                if prev_txt:
+                    payload["previous_text"] = prev_txt
+                if next_txt:
+                    payload["next_text"] = next_txt
                 resp = httpx.post(
                     f"https://api.elevenlabs.io/v1/text-to-speech/{el_voice}",
                     headers={"xi-api-key": el_key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
-                    json={
-                        "text": tts_hi,
-                        "model_id": "eleven_multilingual_v2",
-                        "voice_settings": {"stability": 0.38, "similarity_boost": 0.78, "style": 0.55, "use_speaker_boost": True},
-                    },
+                    json=payload,
                     timeout=30.0,
                 )
                 if resp.is_success and len(resp.content) > 1000:
@@ -419,6 +430,7 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
                         break
                 except Exception:
                     continue
+        _master_human_voice(mp3_p)
         pr = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3_p)],
             capture_output=True, text=True, check=True,

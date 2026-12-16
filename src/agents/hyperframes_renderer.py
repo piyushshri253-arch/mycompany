@@ -48,11 +48,17 @@ def _normalize_tts_hinglish(text: str, use_devanagari: bool = True) -> str:
     t = re.sub(r"\bNext\.?js\b", "Next J S", t, flags=re.IGNORECASE)
     t = re.sub(r"\bNode\.?js\b", "Node J S", t, flags=re.IGNORECASE)
     t = re.sub(r"\bReact\.?js\b", "React J S", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bPostgreSQL\b", "Postgres Q L", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bGitHub\b", "Git Hub", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bChatGPT\b", "Chat G P T", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bn8n\b", "n 8 n", t, flags=re.IGNORECASE)
+    t = re.sub(r"\bJSON\b", "Jayson", t, flags=re.IGNORECASE)
     t = re.sub(r"\bvs\.?\b", "versus", t, flags=re.IGNORECASE)
     for acr, spoken in (
         (r"\bAI\b", "A I"), (r"\bML\b", "M L"), (r"\bPR\b", "P R"),
         (r"\bAPI\b", "A P I"), (r"\bAPIs\b", "A P Is"), (r"\bSQL\b", "S Q L"),
-        (r"\bDB\b", "database"), (r"\bUI\b", "U I"), (r"\bPDF\b", "P D F"),
+        (r"\bCLI\b", "C L I"), (r"\bLLM\b", "L L M"), (r"\bAWS\b", "A W S"),
+        (r"\bDB\b", "database"), (r"\bUI\b", "U I"), (r"\bUX\b", "U X"), (r"\bPDF\b", "P D F"),
         (r"\bSaaS\b", "Sass"), (r"\bSMEs\b", "small businesses"), (r"\bSME\b", "small business"),
         (r"\bAP\b", "accounts payable"), (r"\bROI\b", "R O I"), (r"\bCAC\b", "C A C"), (r"\bROAS\b", "R O A S"),
     ):
@@ -60,34 +66,63 @@ def _normalize_tts_hinglish(text: str, use_devanagari: bool = True) -> str:
 
     if not use_devanagari:
         return t
-    # Convert common Romanized Hindi words to Devanagari so ElevenLabs multilingual_v2
-    # uses native Indian Hindi phonetics instead of English pronunciation on Hindi words.
+    # Convert Romanized Hindi words to Devanagari so ElevenLabs uses authentic Indian Hindi
+    # phonetics instead of English pronunciation on Hindi words.
     _ROMAN_TO_DEV = {
-        "yeh": "ये", "ye": "ये", "hai": "है", "hain": "हैं", "ho": "हो", "hua": "हुआ", "hui": "हुई",
+        "yeh": "ये", "ye": "ये", "woh": "वो", "wo": "वो", "hai": "है", "hain": "हैं", "ho": "हो",
+        "hua": "हुआ", "hui": "हुई", "hue": "हुए", "tha": "था", "thi": "थी", "the": "थे",
         "mera": "मेरा", "meri": "मेरी", "mere": "मेरे", "aapka": "आपका", "aapki": "आपकी", "aapke": "आपके",
-        "humara": "हमारा", "tumhara": "तुम्हारा", "tumhe": "तुम्हें", "aapko": "आपको", "mujhe": "मुझे",
-        "kaise": "कैसे", "kya": "क्या", "kyu": "क्यूँ", "kyun": "क्यूँ", "kyuki": "क्यूँकि", "kyunki": "क्यूँकि",
+        "humara": "हमारा", "hamara": "हमारा", "tumhara": "तुम्हारा", "tumhe": "तुम्हें",
+        "aapko": "आपको", "mujhe": "मुझे", "hume": "हमें", "unhe": "उन्हें", "unko": "उनको", "isko": "इसको", "usko": "उसको",
+        "kaise": "कैसे", "kaisa": "कैसा", "kaisi": "कैसी", "kya": "क्या", "kyu": "क्यूँ", "kyun": "क्यूँ",
+        "kyuki": "क्यूँकि", "kyunki": "क्यूँकि", "kab": "कब", "kaun": "कौन", "kahan": "कहाँ", "kaha": "कहा",
+        "kitna": "कितना", "kitni": "कितनी", "kitne": "कितने", "kisne": "किसने", "kisko": "किसको", "kiska": "किसका",
         "aur": "और", "ya": "या", "par": "पर", "mein": "में", "me": "में", "se": "से", "ko": "को",
-        "ka": "का", "ki": "की", "ke": "के", "ne": "ने", "nahi": "नहीं", "na": "ना", "bhi": "भी",
-        "sabse": "सबसे", "pehle": "पहले", "phir": "फिर", "fir": "फिर", "abhi": "अभी", "ab": "अब",
-        "karo": "करो", "karna": "करना", "karta": "करता", "karti": "करती", "karte": "करते",
+        "ka": "का", "ki": "की", "ke": "के", "ne": "ने", "nahi": "नहीं", "na": "ना", "mat": "मत", "bhi": "भी",
+        "sabse": "सबसे", "pehle": "पहले", "phir": "फिर", "fir": "फिर", "abhi": "अभी", "ab": "अब", "tabhi": "तभी",
+        "karo": "करो", "karna": "करना", "karne": "करने", "karke": "करके", "karta": "करता", "karti": "करती", "karte": "करते",
+        "kiya": "किया", "kiye": "किये", "liya": "लिया", "diya": "दिया", "gaya": "गया", "gayi": "गई", "gaye": "गये",
         "hota": "होता", "hoti": "होती", "hote": "होते", "rha": "रहा", "raha": "रहा", "rahi": "रही", "rahe": "रहे",
-        "wala": "वाला", "wali": "वाली", "wale": "वाले", "liye": "लिए", "saath": "साथ", "sath": "साथ",
-        "bina": "बिना", "bilkul": "बिल्कुल", "seedha": "सीधा", "poora": "पूरा", "puri": "पूरी", "pura": "पूरा",
-        "roz": "रोज़", "subah": "सुबह", "apne": "अपने", "aap": "आप", "khud": "खुद",
-        "dekho": "देखो", "samjho": "समझो", "batao": "बताओ", "chahiye": "चाहिए", "chaiye": "चाहिए",
-        "jaise": "जैसे", "taaki": "ताकि", "taki": "ताकि", "toh": "तो", "to": "तो",
-        "jab": "जब", "tab": "तब", "agar": "अगर", "yahan": "यहाँ", "wahan": "वहाँ",
-        "isse": "इससे", "uske": "उसके", "iske": "इसके", "baad": "बाद", "itna": "इतना", "sirf": "सिर्फ",
-        "ek": "एक", "do": "दो", "har": "हर", "sab": "सब", "kuch": "कुछ", "koi": "कोई",
-        "banao": "बनाओ", "banata": "बनाता", "bana": "बना", "kar": "कर", "dikha": "दिखा", "dikhata": "दिखाता",
-        "samjh": "समझ", "likho": "लिखो", "likhta": "लिखता", "milta": "मिलता", "aata": "आता", "jaata": "जाता",
+        "wala": "वाला", "waala": "वाला", "wali": "वाली", "wale": "वाले", "liye": "लिए", "saath": "साथ", "sath": "साथ",
+        "bina": "बिना", "bilkul": "बिल्कुल", "ekdum": "एकदम", "seedha": "सीधा", "seedhe": "सीधे", "turant": "तुरंत",
+        "poora": "पूरा", "puri": "पूरी", "poori": "पूरी", "pura": "पूरा", "saara": "सारा", "saari": "सारी", "saare": "सारे",
+        "roz": "रोज़", "subah": "सुबह", "raat": "रात", "din": "दिन", "aaj": "आज", "kal": "कल", "samay": "समय", "waqt": "वक़्त",
+        "apne": "अपने", "apna": "अपना", "apni": "अपनी", "aap": "आप", "aapne": "आपने", "maine": "मैंने", "humne": "हमने", "khud": "खुद",
+        "dekh": "देख", "dekho": "देखो", "dekha": "देखा", "samjh": "समझ", "samjho": "समझो", "samjha": "समझा",
+        "sun": "सुन", "suno": "सुनो", "bol": "बोल", "bolo": "बोलो", "bata": "बता", "batao": "बताओ", "bataun": "बताऊँ",
+        "soch": "सोच", "socho": "सोचो", "jaan": "जान", "jaano": "जानो", "maan": "मान", "maano": "मानो",
+        "chahiye": "चाहिए", "chaiye": "चाहिए", "jaise": "जैसे", "taaki": "ताकि", "taki": "ताकि", "toh": "तो", "to": "तो",
+        "jab": "जब", "tab": "तब", "agar": "अगर", "isliye": "इसलिए", "matlab": "मतलब",
+        "yahan": "यहाँ", "wahan": "वहाँ", "idhar": "इधर", "udhar": "उधर", "andar": "अंदर", "bahar": "बाहर",
+        "upar": "ऊपर", "neeche": "नीचे", "aage": "आगे", "peeche": "पीछे", "samne": "सामने",
+        "isse": "इससे", "uske": "उसके", "iske": "इसके", "baad": "बाद", "itna": "इतना", "itni": "इतनी", "itne": "इतने",
+        "sirf": "सिर्फ", "bas": "बस", "zyada": "ज़्यादा", "jyada": "ज़्यादा", "zyadatar": "ज़्यादातर", "kam": "कम",
+        "ek": "एक", "do": "दो", "teen": "तीन", "chaar": "चार", "paanch": "पाँच", "das": "दस", "sau": "सौ", "hazaar": "हज़ार",
+        "har": "हर", "sab": "सब", "kuch": "कुछ", "koi": "कोई", "kisi": "किसी",
+        "banao": "बनाओ", "banata": "बनाता", "banati": "बनाती", "bana": "बना", "banaya": "बनाया",
+        "kar": "कर", "dikha": "दिखा", "dikhao": "दिखाओ", "dikhata": "दिखाता",
+        "likh": "लिख", "likho": "लिखो", "likha": "लिखा", "likhta": "लिखता",
+        "milta": "मिलता", "milti": "मिलती", "mila": "मिला", "aata": "आता", "aati": "आती", "aaya": "आया",
+        "jaata": "जाता", "jaati": "जाती", "jaate": "जाते", "chalta": "चलता", "chalti": "चलती", "chalte": "चलते", "chala": "चला",
         "vrna": "वरना", "warna": "वरना", "lekin": "लेकिन", "magar": "मगर", "bahut": "बहुत", "bohot": "बहुत",
+        "bhai": "भाई", "yaar": "यार", "dost": "दोस्त", "log": "लोग", "logon": "लोगों", "duniya": "दुनिया",
+        "ruko": "रुको", "ruk": "रुक", "jao": "जाओ", "aao": "आओ", "lao": "लाओ", "rakho": "रखो", "chhodo": "छोड़ो", "pakdo": "पकड़ो",
+        "khul": "खुल", "band": "बंद", "chalu": "चालू", "shuru": "शुरू", "khatam": "खत्म",
+        "pata": "पता", "kaam": "काम", "paisa": "पैसा", "paise": "पैसे", "ghante": "घंटे", "ghanton": "घंटों",
+        "sach": "सच", "jhooth": "झूठ", "asli": "असली", "nakli": "नकली", "sahi": "सही", "galat": "गलत", "galti": "ग़लती",
+        "accha": "अच्छा", "achha": "अच्छा", "bura": "बुरा", "mast": "मस्त", "zabardast": "ज़बरदस्त", "khatarnak": "खतरनाक",
+        "aasan": "आसान", "mushkil": "मुश्किल", "tez": "तेज़", "jaldi": "जल्दी", "bada": "बड़ा", "badi": "बड़ी", "bade": "बड़े",
+        "chota": "छोटा", "choti": "छोटी", "naya": "नया", "nayi": "नयी", "naye": "नये", "purana": "पुराना",
+        "fayda": "फायदा", "nuksan": "नुकसान", "tareeka": "तरीका", "tarika": "तरीका", "bharosa": "भरोसा", "pakka": "पक्का",
+        "haath": "हाथ", "dimag": "दिमाग", "phas": "फँस", "phasta": "फँसता", "lagta": "लगता", "lagti": "लगती", "laga": "लगा",
+        "chahte": "चाहते", "chahta": "चाहता", "sakte": "सकते", "sakta": "सकता", "sakti": "सकती", "padta": "पड़ता", "padega": "पड़ेगा",
     }
     def _dev_sub(m: re.Match[str]) -> str:
         w = m.group(0)
         return _ROMAN_TO_DEV.get(w.lower(), w)
     t = re.sub(r"\b[a-zA-Z]+\b", _dev_sub, t)
+    # Add subtle human cadence pauses after punchy hook words if no punctuation follows
+    t = re.sub(r"^(रुको|सुनो|देखो|सोचो|भाई|सच बताऊँ)\s+", r"\1... ", t)
     return t
 
 
@@ -116,8 +151,35 @@ def _words_from_elevenlabs_alignment(alignment: dict[str, Any]) -> list[dict[str
     return words
 
 
-def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id: str = "dtb2DcRUiZX01F9bvBi0") -> tuple[float, list[dict[str, Any]]]:
-    """Generate ElevenLabs multilingual audio (Rian Indian Social Media Explainer) + exact word-level timestamps."""
+def _master_human_voice(audio_path: Path) -> None:
+    """Apply warm studio-mic EQ, broadcast compression, and -14 LUFS loudness to sound crisp & human."""
+    if not audio_path.exists() or audio_path.stat().st_size < 1000:
+        return
+    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+    tmp_p = audio_path.with_suffix(".master.mp3")
+    af = (
+        "highpass=f=85,"
+        "equalizer=f=180:width_type=o:width=1.2:g=2.5,"
+        "equalizer=f=3400:width_type=o:width=1.4:g=2.8,"
+        "acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=2,"
+        "loudnorm=I=-14:TP=-1.5:LRA=7"
+    )
+    try:
+        pr = subprocess.run(
+            [ffmpeg, "-y", "-i", str(audio_path), "-af", af, "-c:a", "libmp3lame", "-b:a", "192k", str(tmp_p)],
+            capture_output=True, text=True, timeout=15, check=False,
+        )
+        if pr.returncode == 0 and tmp_p.exists() and tmp_p.stat().st_size > 1000:
+            tmp_p.replace(audio_path)
+        elif tmp_p.exists():
+            tmp_p.unlink(missing_ok=True)
+    except Exception:
+        if tmp_p.exists():
+            tmp_p.unlink(missing_ok=True)
+
+
+def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id: str = "2qk7Tgw15D6YNXpGkjo5") -> tuple[float, list[dict[str, Any]]]:
+    """Generate expressive human ElevenLabs v4 audio (Neil - Confident) + exact word-level timestamps."""
     if not ELEVENLABS_API_KEY or not tts_text.strip():
         return 0.0, []
     import httpx
@@ -130,8 +192,8 @@ def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id:
                 headers={"xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json"},
                 json={
                     "text": tts_text.strip(),
-                    "model_id": "eleven_multilingual_v2",
-                    "voice_settings": {"stability": 0.35, "similarity_boost": 0.78, "style": 0.55, "use_speaker_boost": True, "speed": 1.06},
+                    "model_id": "eleven_v4",
+                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.82, "style": 0.72, "use_speaker_boost": True, "speed": 1.07},
                 },
             )
             if resp.is_success:
@@ -140,14 +202,15 @@ def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id:
                 if len(raw_audio) > 1000:
                     out_mp3.parent.mkdir(parents=True, exist_ok=True)
                     out_mp3.write_bytes(raw_audio)
-                    log_api_call("elevenlabs", "tts_with_timestamps", model="eleven_multilingual_v2", cost_usd=0.0, status="ok", details=f"chars={len(tts_text)}")
+                    _master_human_voice(out_mp3)
+                    log_api_call("elevenlabs", "tts_with_timestamps", model="eleven_v4", cost_usd=0.0, status="ok", details=f"chars={len(tts_text)}")
                     words = _words_from_elevenlabs_alignment(data.get("alignment") or {})
                     ffprobe = shutil.which("ffprobe") or "ffprobe"
                     pr = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out_mp3)], capture_output=True, text=True, timeout=10)
                     dur = float(pr.stdout.strip()) if (pr.returncode == 0 and pr.stdout.strip()) else (words[-1]["end"] if words else 4.0)
                     return max(1.2, dur), words
     except Exception as exc:
-        log_api_call("elevenlabs", "tts_with_timestamps", model="eleven_multilingual_v2", cost_usd=0.0, status="error", details=str(exc))
+        log_api_call("elevenlabs", "tts_with_timestamps", model="eleven_v4", cost_usd=0.0, status="error", details=str(exc))
     return 0.0, []
 
 HYPERFRAMES_CLI_JS = Path(r"C:\Users\MORENA\.gemini\config\skills\hyperframes\scripts\plugin-cli.mjs")
