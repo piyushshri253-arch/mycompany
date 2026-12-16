@@ -1,4 +1,4 @@
-name: 24x7 Morning Tech Interview Q&A Reel (09:00 AM IST)
+name: 24x7 Morning Smart SaaS OS Reel (09:00 AM IST)
 
 on:
   schedule:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  render-and-publish-interview-reel:
+  render-and-publish-saas-os-reel:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -35,7 +35,7 @@ jobs:
           npm install -g hyperframes
           hyperframes browser ensure
 
-      - name: Generate, Render & Publish Viral Tech Interview Q&A Reel
+      - name: Generate, Render & Publish Smart SaaS OS Showcase Reel
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -50,11 +50,11 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
-          python -c "import json; from src.agents.interview_reel_agent import run_morning_interview_reel; print(json.dumps(run_morning_interview_reel(publish=True), indent=2))"
+          python -c "import json; from src.agents.morning_saas_os_agent import run_morning_saas_os_reel; print(json.dumps(run_morning_saas_os_reel(publish=True), indent=2))"
 
-      - name: Persist Interview Question History
+      - name: Persist SaaS OS History
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add output/interview_history.json || true
-          git diff --staged --quiet || (git commit -m "chore: record morning interview reel topic" && git push)
+          git add output/morning_saas_history.json || true
+          git diff --staged --quiet || (git commit -m "chore: record morning SaaS OS reel topic" && git push)
