@@ -164,23 +164,26 @@ def _scene_html_dark_desk_showcase(comp_id: str, sc: dict[str, Any], title: str)
       width:100%; position:absolute; top:0; left:0;
     }}
     .sec-hero {{
-      height:420px; background:linear-gradient(135deg,#7f1d1d 0%,#450a0a 60%,#1c1917 100%);
-      padding:46px 42px; display:flex; flex-direction:column; justify-content:space-between;
+      height:440px; background:radial-gradient(circle at 72% 45%, #1e1b4b 0%, #090d16 70%);
+      padding:38px 42px; display:flex; align-items:center; justify-content:space-between; position:relative; overflow:hidden;
     }}
     .sec-cream {{
-      background:#faf7f2; color:#1c1917; padding:42px;
+      background:#0b1120; color:#f8fafc; padding:36px 42px; border-top:1px solid #1e293b;
     }}
     .prod-grid {{
-      display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:24px;
+      display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:22px;
     }}
     .prod-card {{
-      background:#ffffff; border:1px solid #e7e5e4; border-radius:14px; overflow:hidden; padding:14px;
+      background:rgba(15,23,42,.92); border:1px solid #334155; border-radius:16px; overflow:hidden; padding:16px;
+      box-shadow:0 14px 30px rgba(0,0,0,.45);
     }}
-    .prod-img {{
-      height:150px; border-radius:10px; background:linear-gradient(135deg,#be123c,#fbbf24); margin-bottom:12px;
+    .prod-vis {{
+      height:160px; border-radius:12px; background:#030712; border:1px solid #1e293b; margin-bottom:12px;
+      display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;
     }}
     .sec-plum {{
-      background:linear-gradient(180deg,#3b0722 0%,#1f0412 100%); color:#fef3c7; padding:48px 42px;
+      background:linear-gradient(180deg,#1e1b4b 0%,#090d16 100%); color:#f8fafc; padding:42px;
+      border-top:2px solid rgba(56,189,248,.35);
     }}
     .kbd-base {{
       width:980px; height:240px; margin:-8px auto 0;
@@ -208,29 +211,53 @@ def _scene_html_dark_desk_showcase(comp_id: str, sc: dict[str, Any], title: str)
       <div class="laptop-lid">
         <div id="site-page" class="site-scroll">
           <div class="sec-hero">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:18px;letter-spacing:.14em;color:#fde68a;">
-              <span>ATELIER // LUXURY</span><span>NEW COLLECTION · {metric}</span>
+            <div style="z-index:2;max-width:470px;">
+              <div style="font-family:'Consolas',monospace;font-size:16px;letter-spacing:.16em;color:#38bdf8;margin-bottom:12px;">● LIVE 3D WEBGL // {metric}</div>
+              <div style="font-size:52px;font-weight:900;line-height:1.05;color:#ffffff;">Interactive<br/><span style="color:#bef264;">3D Websites</span><br/>That Convert.</div>
+              <div style="display:inline-block;margin-top:22px;padding:13px 28px;border-radius:999px;background:#bef264;color:#070a08;font-size:19px;font-weight:900;">Launch 3D Demo →</div>
             </div>
-            <div>
-              <div style="font-family:Georgia,serif;font-size:58px;line-height:1.05;color:#fff7ed;">Crafted For<br/>Modern Brands.</div>
-              <div style="display:inline-block;margin-top:22px;padding:12px 28px;border-radius:999px;background:#f59e0b;color:#1c1917;font-size:20px;font-weight:800;">Explore Collection →</div>
-            </div>
+            <canvas id="c3d-hero" width="380" height="360" style="z-index:2;"></canvas>
           </div>
           <div class="sec-cream">
-            <div style="font-size:15px;letter-spacing:.16em;color:#991b1b;font-weight:800;">FEATURED DROPS</div>
-            <div style="font-family:Georgia,serif;font-size:40px;margin-top:6px;">New Arrivals &amp; Best Sellers</div>
+            <div style="font-family:'Consolas',monospace;font-size:15px;letter-spacing:.16em;color:#38bdf8;font-weight:800;">REAL-TIME MOTION STACK</div>
+            <div style="font-size:36px;font-weight:900;margin-top:6px;">Interactive 3D Components</div>
             <div class="prod-grid">
-              <div class="prod-card"><div class="prod-img"></div><div style="font-weight:800;font-size:18px;">Signature Edit</div><div style="color:#78716c;font-size:16px;">₹4,999</div></div>
-              <div class="prod-card"><div class="prod-img" style="background:linear-gradient(135deg,#0f766e,#38bdf8);"></div><div style="font-weight:800;font-size:18px;">Studio Series</div><div style="color:#78716c;font-size:16px;">₹6,499</div></div>
-              <div class="prod-card"><div class="prod-img" style="background:linear-gradient(135deg,#7c2d12,#f59e0b);"></div><div style="font-weight:800;font-size:18px;">Royal Craft</div><div style="color:#78716c;font-size:16px;">₹8,999</div></div>
+              <div class="prod-card">
+                <div class="prod-vis"><canvas id="c3d-cube" width="240" height="150"></canvas></div>
+                <div style="font-weight:800;font-size:18px;color:#fff;">3D Mesh Physics</div>
+                <div style="color:#94a3b8;font-size:15px;margin-top:4px;">Three.js + WebGL</div>
+              </div>
+              <div class="prod-card">
+                <div class="prod-vis">
+                  <svg width="220" height="120" viewBox="0 0 220 120">
+                    <path d="M10 95 Q 55 85, 85 55 T 150 40 T 210 15" fill="none" stroke="#bef264" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="210" cy="15" r="7" fill="#38bdf8"/>
+                  </svg>
+                </div>
+                <div style="font-weight:800;font-size:18px;color:#fff;">60 FPS Telemetry</div>
+                <div style="color:#94a3b8;font-size:15px;margin-top:4px;">GSAP ScrollTrigger</div>
+              </div>
+              <div class="prod-card">
+                <div class="prod-vis">
+                  <div style="width:130px;height:86px;border-radius:14px;background:linear-gradient(135deg,rgba(56,189,248,.4),rgba(190,242,100,.4));border:2px solid #7dd3fc;transform:perspective(400px) rotateY(-18deg) rotateX(12deg);box-shadow:0 14px 28px rgba(56,189,248,.3);"></div>
+                </div>
+                <div style="font-weight:800;font-size:18px;color:#fff;">Liquid Glass 3D</div>
+                <div style="color:#94a3b8;font-size:15px;margin-top:4px;">Perspective Tilt</div>
+              </div>
             </div>
           </div>
           <div class="sec-plum">
-            <div style="font-size:15px;letter-spacing:.16em;color:#fcd34d;font-weight:800;">EDITORIAL SHOWCASE</div>
-            <div style="font-family:Georgia,serif;font-size:44px;margin-top:8px;">The Bridal &amp; Couture Line</div>
-            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:20px;margin-top:24px;">
-              <div style="height:260px;border-radius:18px;background:linear-gradient(135deg,#9f1239,#f59e0b);padding:24px;display:flex;align-items:flex-end;font-family:Georgia,serif;font-size:30px;color:#fff;">First Light</div>
-              <div style="height:260px;border-radius:18px;background:linear-gradient(135deg,#4c1d95,#ec4899);padding:24px;display:flex;align-items:flex-end;font-family:Georgia,serif;font-size:30px;color:#fff;">Courtyard Air</div>
+            <div style="font-family:'Consolas',monospace;font-size:15px;letter-spacing:.16em;color:#bef264;font-weight:800;">SCROLL-DRIVEN 3D WORLD</div>
+            <div style="font-size:40px;font-weight:900;margin-top:8px;">Camera Scrubs With Your Scroll</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:24px;">
+              <div style="height:230px;border-radius:20px;background:rgba(15,23,42,.88);border:2px solid #38bdf8;padding:24px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div style="font-family:'Consolas',monospace;color:#38bdf8;font-size:16px;">STAGE 01 // WEBGL</div>
+                <div style="font-size:28px;font-weight:900;">Real-Time 3D Product Spin</div>
+              </div>
+              <div style="height:230px;border-radius:20px;background:rgba(15,23,42,.88);border:2px solid #bef264;padding:24px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div style="font-family:'Consolas',monospace;color:#bef264;font-size:16px;">STAGE 02 // GSAP</div>
+                <div style="font-size:28px;font-weight:900;">100% Custom Brand UI</div>
+              </div>
             </div>
           </div>
         </div>
@@ -243,9 +270,52 @@ def _scene_html_dark_desk_showcase(comp_id: str, sc: dict[str, Any], title: str)
     </div>
   </div>
   <script>
+    function draw3D(ang) {{
+      const c1 = document.getElementById("c3d-hero");
+      if (c1) {{
+        const ctx = c1.getContext("2d");
+        ctx.clearRect(0, 0, 380, 360);
+        const cx = 190, cy = 180, R = 105, r = 42;
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.6;
+        for (let i = 0; i < 18; i++) {{
+          const u = (i / 18) * Math.PI * 2;
+          ctx.beginPath();
+          for (let j = 0; j <= 24; j++) {{
+            const v = (j / 24) * Math.PI * 2;
+            const x = (R + r * Math.cos(v)) * Math.cos(u);
+            const y = (R + r * Math.cos(v)) * Math.sin(u);
+            const z = r * Math.sin(v);
+            const xr = x * Math.cos(ang) - z * Math.sin(ang);
+            const zr = x * Math.sin(ang) + z * Math.cos(ang);
+            const yr = y * Math.cos(ang * 0.7) - zr * Math.sin(ang * 0.7);
+            const px = cx + xr, py = cy + yr;
+            if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }}
+          ctx.stroke();
+        }}
+      }}
+      const c2 = document.getElementById("c3d-cube");
+      if (c2) {{
+        const ctx = c2.getContext("2d");
+        ctx.clearRect(0, 0, 240, 150);
+        const pts = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([x,y,z]) => {{
+          const x1 = x * Math.cos(ang) - z * Math.sin(ang);
+          const z1 = x * Math.sin(ang) + z * Math.cos(ang);
+          const y1 = y * Math.cos(ang * 0.6) - z1 * Math.sin(ang * 0.6);
+          return [120 + x1 * 42, 75 + y1 * 42];
+        }});
+        ctx.strokeStyle = "#bef264"; ctx.lineWidth = 2.4;
+        [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => {{
+          ctx.beginPath(); ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); ctx.stroke();
+        }});
+      }}
+    }}
+    const animState = {{ a: 0 }};
+    draw3D(0);
     const tl = gsap.timeline({{ paused: true }});
     tl.from("#hk", {{ y: 18, opacity: 0, duration: 0.45 }}, 0.02);
-    tl.to("#site-page", {{ y: -560, duration: 4.5, ease: "power1.inOut" }}, 0.25);
+    tl.to(animState, {{ a: Math.PI * 2.5, duration: 5.0, ease: "none", onUpdate: () => draw3D(animState.a) }}, 0);
+    tl.to("#site-page", {{ y: -520, duration: 4.5, ease: "power1.inOut" }}, 0.25);
     tl.to(".k", {{ borderColor: "rgba(236,72,153,.8)", boxShadow: "0 0 14px rgba(236,72,153,.45)", duration: 1.8, yoyo: true, repeat: 1 }}, 0.3);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
