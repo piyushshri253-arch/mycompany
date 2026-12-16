@@ -129,144 +129,133 @@ def _build_scene_image_prompt(sc: dict[str, Any], title: str, bi: int) -> str:
 
 
 def _scene_html_dark_desk_showcase(comp_id: str, sc: dict[str, Any], title: str) -> str:
-    """High-contrast Dark-Desk 3D Laptop + RGB Keyboard + Smooth-Scrolling Luxury Website Showcase (inspired by @genz.webdeveloper)."""
-    hook_txt = _esc(sc.get("on_screen_text") or "Your brand deserves a website like this")[:56]
-    brand_sub = _esc(sc.get("cta_subtext") or "Custom Full-Stack + GSAP Web Experience")[:48]
-    metric = _esc(sc.get("card_metric") or "LIVE BUILD")[:14]
-    keys_row1 = "".join('<div class="k"></div>' for _ in range(13))
-    keys_row2 = "".join('<div class="k"></div>' for _ in range(12))
-    keys_row3 = '<div class="k"></div><div class="k"></div><div class="k space"></div><div class="k"></div><div class="k"></div>'
+    """Real MacBook Pro Dark-Desk Photo + Live 3D WebGL & Multi-Layer Parallax Website inside its actual screen."""
+    hook_txt = _esc(sc.get("on_screen_text") or "3D Parallax Website")[:44]
+    brand_sub = _esc(sc.get("cta_subtext") or "Three.js + GSAP ScrollTrigger")[:44]
+    metric = _esc(sc.get("card_metric") or "60 FPS 3D")[:14]
     return f"""<template>
   <style>
     #root {{
-      width:1080px; height:1920px; background:#020305; color:#ffffff;
-      font-family:'Inter','Segoe UI',sans-serif; padding:120px 56px 0; position:relative; overflow:hidden;
+      width:1080px; height:1920px; background:#05070a; color:#ffffff;
+      font-family:'Inter','Segoe UI',sans-serif; position:relative; overflow:hidden;
     }}
-    .hook-bar {{
-      display:flex; align-items:flex-start; gap:20px; margin:20px 18px 56px;
+    .mac-bg {{ position:absolute; inset:0; width:1080px; height:1920px; object-fit:cover; }}
+    .top-hook {{
+      position:absolute; left:80px; right:80px; top:320px; text-align:center; z-index:5;
     }}
-    .accent-line {{
-      width:6px; height:86px; border-radius:4px; background:#ef4444; box-shadow:0 0 18px rgba(239,68,68,.75); flex-shrink:0;
+    .top-hook h1 {{
+      font-size:60px; font-weight:900; line-height:1.1; letter-spacing:-0.02em; color:#ffffff;
+      text-shadow:0 8px 30px rgba(0,0,0,.85);
     }}
-    .hook-title {{
-      font-size:44px; font-weight:800; line-height:1.18; letter-spacing:-0.02em; color:#f8fafc;
+    .top-hook .sub {{
+      display:inline-block; margin-top:16px; padding:10px 24px; border-radius:999px;
+      background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22);
+      font-size:24px; font-weight:700; color:#bae6fd; backdrop-filter:blur(8px);
     }}
-    .desk-stage {{
-      width:968px; margin:0 auto; perspective:1600px;
+    .screen-slot {{
+      position:absolute; left:156px; top:698px; width:768px; height:528px;
+      border-radius:12px; overflow:hidden; background:#060913; z-index:4;
+      box-shadow:inset 0 0 24px rgba(0,0,0,.85);
     }}
-    .laptop-lid {{
-      width:940px; height:760px; margin:0 auto; border-radius:28px 28px 8px 8px;
-      background:#090b0f; border:14px solid #181c24; border-bottom-width:22px;
-      box-shadow:0 0 90px rgba(56,189,248,.18), 0 -10px 60px rgba(244,63,94,.12);
-      overflow:hidden; position:relative; transform:rotateX(4deg);
+    .browser-bar {{
+      height:32px; background:#141824; display:flex; align-items:center; justify-content:space-between;
+      padding:0 14px; border-bottom:1px solid #23293a; position:relative; z-index:10;
     }}
-    .site-scroll {{
-      width:100%; position:absolute; top:0; left:0;
+    .b-dots {{ display:flex; gap:6px; }}
+    .b-dots span {{ width:9px; height:9px; border-radius:50%; display:inline-block; }}
+    .b-url {{
+      background:#0b0e17; color:#94a3b8; font-family:'Consolas',monospace; font-size:11px;
+      padding:3px 28px; border-radius:6px;
     }}
+    .viewport {{ width:768px; height:496px; position:relative; overflow:hidden; }}
+    .site-scroll {{ width:768px; position:absolute; top:0; left:0; }}
     .sec-hero {{
-      height:440px; background:radial-gradient(circle at 72% 45%, #1e1b4b 0%, #090d16 70%);
-      padding:38px 42px; display:flex; align-items:center; justify-content:space-between; position:relative; overflow:hidden;
+      height:496px; background:radial-gradient(circle at 70% 48%, #1e1b4b 0%, #070b14 75%);
+      padding:24px 32px; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between;
     }}
-    .sec-cream {{
-      background:#0b1120; color:#f8fafc; padding:36px 42px; border-top:1px solid #1e293b;
+    .nav-pill {{
+      position:absolute; top:16px; left:50%; transform:translateX(-50%);
+      display:flex; gap:18px; padding:7px 22px; border-radius:999px;
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+      font-size:10px; font-weight:700; letter-spacing:.12em; color:#e2e8f0;
     }}
-    .prod-grid {{
-      display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:22px;
+    .sec-parallax {{
+      height:496px; background:linear-gradient(180deg,#0f172a 0%,#1e1b4b 55%,#090d16 100%);
+      position:relative; overflow:hidden; padding:30px 32px;
     }}
-    .prod-card {{
-      background:rgba(15,23,42,.92); border:1px solid #334155; border-radius:16px; overflow:hidden; padding:16px;
-      box-shadow:0 14px 30px rgba(0,0,0,.45);
+    .p-sun {{
+      position:absolute; left:50%; top:110px; transform:translateX(-50%);
+      width:180px; height:180px; border-radius:50%;
+      background:radial-gradient(circle, #fde047 0%, #f97316 45%, rgba(249,115,22,0) 75%);
+      filter:blur(2px);
     }}
-    .prod-vis {{
-      height:160px; border-radius:12px; background:#030712; border:1px solid #1e293b; margin-bottom:12px;
-      display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;
+    .bento-row {{
+      position:relative; z-index:6; display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:230px;
     }}
-    .sec-plum {{
-      background:linear-gradient(180deg,#1e1b4b 0%,#090d16 100%); color:#f8fafc; padding:42px;
-      border-top:2px solid rgba(56,189,248,.35);
+    .b-card {{
+      background:rgba(15,23,42,.86); backdrop-filter:blur(10px);
+      border:1px solid rgba(125,211,252,.35); border-radius:14px; padding:14px;
     }}
-    .kbd-base {{
-      width:980px; height:240px; margin:-8px auto 0;
-      background:linear-gradient(180deg,#11141b 0%,#050608 100%);
-      border-radius:10px 10px 36px 36px; border-top:3px solid #272d3a;
-      transform:rotateX(52deg); transform-origin:top center; padding:26px 54px;
-      box-shadow:0 36px 80px rgba(0,0,0,.95);
+    .glass-sheen {{
+      position:absolute; inset:0; pointer-events:none; z-index:20;
+      background:linear-gradient(125deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,0) 42%);
     }}
-    .k-row {{ display:flex; gap:10px; justify-content:center; margin-bottom:10px; }}
-    .k {{
-      width:56px; height:34px; border-radius:7px; background:#090b10;
-      border:1px solid rgba(56,189,248,.65); box-shadow:0 0 12px rgba(56,189,248,.35);
-    }}
-    .k.space {{ width:320px; }}
   </style>
   <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
-    <div id="hk" class="hook-bar">
-      <div class="accent-line"></div>
-      <div>
-        <div class="hook-title">{hook_txt}</div>
-        <div style="font-size:22px;color:#94a3b8;margin-top:10px;font-weight:600;">{brand_sub}</div>
-      </div>
+    <img class="mac-bg" src="assets/images/real_macbook_desk.jpg" />
+    <div id="hk" class="top-hook">
+      <h1>{hook_txt}</h1>
+      <div class="sub">{brand_sub} · {metric}</div>
     </div>
-    <div class="desk-stage">
-      <div class="laptop-lid">
+    <div class="screen-slot">
+      <div class="browser-bar">
+        <div class="b-dots"><span style="background:#ef4444;"></span><span style="background:#f59e0b;"></span><span style="background:#22c55e;"></span></div>
+        <div class="b-url">https://studio-3d.piyush.ai</div>
+        <div style="font-size:10px;color:#38bdf8;font-weight:700;">● 60 FPS</div>
+      </div>
+      <div class="viewport">
         <div id="site-page" class="site-scroll">
           <div class="sec-hero">
-            <div style="z-index:2;max-width:470px;">
-              <div style="font-family:'Consolas',monospace;font-size:16px;letter-spacing:.16em;color:#38bdf8;margin-bottom:12px;">● LIVE 3D WEBGL // {metric}</div>
-              <div style="font-size:52px;font-weight:900;line-height:1.05;color:#ffffff;">Interactive<br/><span style="color:#bef264;">3D Websites</span><br/>That Convert.</div>
-              <div style="display:inline-block;margin-top:22px;padding:13px 28px;border-radius:999px;background:#bef264;color:#070a08;font-size:19px;font-weight:900;">Launch 3D Demo →</div>
+            <div class="nav-pill"><span>HOME</span><span>PROJECTS</span><span>3D LAB</span><span>CONTACT</span></div>
+            <div style="max-width:380px;z-index:2;margin-top:24px;">
+              <div style="font-family:'Consolas',monospace;font-size:12px;color:#38bdf8;letter-spacing:.14em;">● WEBGL + GSAP PARALLAX</div>
+              <div style="font-family:Georgia,serif;font-size:40px;line-height:1.08;color:#fff;margin-top:10px;">Building Worlds,<br/><span style="color:#bef264;">Crafting 3D.</span></div>
+              <div style="display:inline-block;margin-top:18px;padding:9px 22px;border-radius:999px;background:#bef264;color:#070a08;font-size:13px;font-weight:900;">Explore Showcase →</div>
             </div>
-            <canvas id="c3d-hero" width="380" height="360" style="z-index:2;"></canvas>
+            <canvas id="c3d-hero" width="310" height="310" style="z-index:2;margin-top:20px;"></canvas>
           </div>
-          <div class="sec-cream">
-            <div style="font-family:'Consolas',monospace;font-size:15px;letter-spacing:.16em;color:#38bdf8;font-weight:800;">REAL-TIME MOTION STACK</div>
-            <div style="font-size:36px;font-weight:900;margin-top:6px;">Interactive 3D Components</div>
-            <div class="prod-grid">
-              <div class="prod-card">
-                <div class="prod-vis"><canvas id="c3d-cube" width="240" height="150"></canvas></div>
-                <div style="font-weight:800;font-size:18px;color:#fff;">3D Mesh Physics</div>
-                <div style="color:#94a3b8;font-size:15px;margin-top:4px;">Three.js + WebGL</div>
-              </div>
-              <div class="prod-card">
-                <div class="prod-vis">
-                  <svg width="220" height="120" viewBox="0 0 220 120">
-                    <path d="M10 95 Q 55 85, 85 55 T 150 40 T 210 15" fill="none" stroke="#bef264" stroke-width="5" stroke-linecap="round"/>
-                    <circle cx="210" cy="15" r="7" fill="#38bdf8"/>
-                  </svg>
-                </div>
-                <div style="font-weight:800;font-size:18px;color:#fff;">60 FPS Telemetry</div>
-                <div style="color:#94a3b8;font-size:15px;margin-top:4px;">GSAP ScrollTrigger</div>
-              </div>
-              <div class="prod-card">
-                <div class="prod-vis">
-                  <div style="width:130px;height:86px;border-radius:14px;background:linear-gradient(135deg,rgba(56,189,248,.4),rgba(190,242,100,.4));border:2px solid #7dd3fc;transform:perspective(400px) rotateY(-18deg) rotateX(12deg);box-shadow:0 14px 28px rgba(56,189,248,.3);"></div>
-                </div>
-                <div style="font-weight:800;font-size:18px;color:#fff;">Liquid Glass 3D</div>
-                <div style="color:#94a3b8;font-size:15px;margin-top:4px;">Perspective Tilt</div>
-              </div>
+          <div class="sec-parallax">
+            <div id="psun" class="p-sun"></div>
+            <svg id="pmtn" style="position:absolute;left:0;bottom:140px;width:768px;height:220px;z-index:2;" viewBox="0 0 768 220" preserveAspectRatio="none">
+              <path d="M0 220 L140 80 L280 155 L420 55 L580 140 L768 70 L768 220 Z" fill="#090d16"/>
+            </svg>
+            <div style="position:relative;z-index:6;text-align:center;">
+              <div style="font-family:Georgia,serif;font-size:34px;color:#fff;">Our Showcase, Your Adventure</div>
+              <div style="font-size:13px;color:#cbd5e1;margin-top:6px;">Scroll-triggered depth layers &amp; real-time 3D components</div>
             </div>
-          </div>
-          <div class="sec-plum">
-            <div style="font-family:'Consolas',monospace;font-size:15px;letter-spacing:.16em;color:#bef264;font-weight:800;">SCROLL-DRIVEN 3D WORLD</div>
-            <div style="font-size:40px;font-weight:900;margin-top:8px;">Camera Scrubs With Your Scroll</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:24px;">
-              <div style="height:230px;border-radius:20px;background:rgba(15,23,42,.88);border:2px solid #38bdf8;padding:24px;display:flex;flex-direction:column;justify-content:space-between;">
-                <div style="font-family:'Consolas',monospace;color:#38bdf8;font-size:16px;">STAGE 01 // WEBGL</div>
-                <div style="font-size:28px;font-weight:900;">Real-Time 3D Product Spin</div>
+            <div class="bento-row">
+              <div class="b-card">
+                <canvas id="c3d-cube" width="180" height="90"></canvas>
+                <div style="font-size:13px;font-weight:800;margin-top:6px;">3D Mesh Spin</div>
               </div>
-              <div style="height:230px;border-radius:20px;background:rgba(15,23,42,.88);border:2px solid #bef264;padding:24px;display:flex;flex-direction:column;justify-content:space-between;">
-                <div style="font-family:'Consolas',monospace;color:#bef264;font-size:16px;">STAGE 02 // GSAP</div>
-                <div style="font-size:28px;font-weight:900;">100% Custom Brand UI</div>
+              <div class="b-card">
+                <svg width="180" height="90" viewBox="0 0 180 90">
+                  <path d="M10 72 Q 50 65, 85 40 T 170 14" fill="none" stroke="#bef264" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="170" cy="14" r="5" fill="#38bdf8"/>
+                </svg>
+                <div style="font-size:13px;font-weight:800;margin-top:6px;">GSAP Scrub</div>
+              </div>
+              <div class="b-card">
+                <div style="height:90px;display:flex;align-items:center;justify-content:center;">
+                  <div style="width:96px;height:60px;border-radius:10px;background:linear-gradient(135deg,rgba(56,189,248,.45),rgba(190,242,100,.45));border:1.5px solid #7dd3fc;transform:perspective(300px) rotateY(-18deg) rotateX(10deg);"></div>
+                </div>
+                <div style="font-size:13px;font-weight:800;margin-top:6px;">Liquid Glass</div>
               </div>
             </div>
           </div>
         </div>
       </div>
-      <div class="kbd-base">
-        <div class="k-row">{keys_row1}</div>
-        <div class="k-row">{keys_row2}</div>
-        <div class="k-row">{keys_row3}</div>
-      </div>
+      <div class="glass-sheen"></div>
     </div>
   </div>
   <script>
@@ -274,9 +263,9 @@ def _scene_html_dark_desk_showcase(comp_id: str, sc: dict[str, Any], title: str)
       const c1 = document.getElementById("c3d-hero");
       if (c1) {{
         const ctx = c1.getContext("2d");
-        ctx.clearRect(0, 0, 380, 360);
-        const cx = 190, cy = 180, R = 105, r = 42;
-        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.6;
+        ctx.clearRect(0, 0, 310, 310);
+        const cx = 155, cy = 155, R = 88, r = 34;
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.4;
         for (let i = 0; i < 18; i++) {{
           const u = (i / 18) * Math.PI * 2;
           ctx.beginPath();
@@ -297,14 +286,14 @@ def _scene_html_dark_desk_showcase(comp_id: str, sc: dict[str, Any], title: str)
       const c2 = document.getElementById("c3d-cube");
       if (c2) {{
         const ctx = c2.getContext("2d");
-        ctx.clearRect(0, 0, 240, 150);
+        ctx.clearRect(0, 0, 180, 90);
         const pts = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([x,y,z]) => {{
           const x1 = x * Math.cos(ang) - z * Math.sin(ang);
           const z1 = x * Math.sin(ang) + z * Math.cos(ang);
           const y1 = y * Math.cos(ang * 0.6) - z1 * Math.sin(ang * 0.6);
-          return [120 + x1 * 42, 75 + y1 * 42];
+          return [90 + x1 * 28, 45 + y1 * 28];
         }});
-        ctx.strokeStyle = "#bef264"; ctx.lineWidth = 2.4;
+        ctx.strokeStyle = "#bef264"; ctx.lineWidth = 2;
         [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => {{
           ctx.beginPath(); ctx.moveTo(pts[a][0], pts[a][1]); ctx.lineTo(pts[b][0], pts[b][1]); ctx.stroke();
         }});
@@ -315,8 +304,9 @@ def _scene_html_dark_desk_showcase(comp_id: str, sc: dict[str, Any], title: str)
     const tl = gsap.timeline({{ paused: true }});
     tl.from("#hk", {{ y: 18, opacity: 0, duration: 0.45 }}, 0.02);
     tl.to(animState, {{ a: Math.PI * 2.5, duration: 5.0, ease: "none", onUpdate: () => draw3D(animState.a) }}, 0);
-    tl.to("#site-page", {{ y: -520, duration: 4.5, ease: "power1.inOut" }}, 0.25);
-    tl.to(".k", {{ borderColor: "rgba(236,72,153,.8)", boxShadow: "0 0 14px rgba(236,72,153,.45)", duration: 1.8, yoyo: true, repeat: 1 }}, 0.3);
+    tl.to("#site-page", {{ y: -496, duration: 3.8, ease: "power1.inOut" }}, 0.6);
+    tl.to("#psun", {{ y: -45, duration: 3.8, ease: "none" }}, 0.6);
+    tl.to("#pmtn", {{ y: 35, duration: 3.8, ease: "none" }}, 0.6);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
 </template>"""
@@ -940,6 +930,9 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
 
     title = str(script.get("title") or "Tech & AI Demo")
     scene_imgs: dict[int, str] = {}
+    mac_src = Path("assets/mockups/real_macbook_desk.jpg")
+    if mac_src.exists():
+        shutil.copy2(mac_src, img_dir / "real_macbook_desk.jpg")
 
     host_tags: list[str] = []
     vo_tags: list[str] = []
