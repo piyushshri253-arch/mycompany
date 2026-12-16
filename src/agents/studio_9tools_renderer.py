@@ -387,16 +387,40 @@ def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str, im
     </div>
     <div class="headline">{heading}</div>
     <div class="sub-cap"><span class="u">{sub}</span></div>
-    {f'<div class="vis-hero"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
+    <div id="flow-card" style="width:952px;margin:20px auto 30px;background:rgba(10,16,12,.94);border:2px solid rgba(190,242,100,.45);border-radius:30px;padding:38px;box-shadow:0 30px 70px rgba(0,0,0,.7);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
+        <span style="font-family:'Consolas',monospace;font-size:21px;color:#bef264;">● LIVE ARCHITECTURE // AUTO-FLOW</span>
+        <span style="padding:8px 20px;border-radius:999px;background:#bef264;color:#070a08;font-size:19px;font-weight:900;">ACTIVE</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;">
+        <div style="flex:1;background:#0f172a;border:2px solid #334155;border-radius:22px;padding:26px 20px;text-align:center;">
+          <div style="font-size:44px;margin-bottom:10px;">📥</div>
+          <div style="font-size:22px;font-weight:900;color:#e2e8f0;">RAW INPUT</div>
+          <div style="font-size:16px;color:#94a3b8;margin-top:6px;">Trigger / Query</div>
+        </div>
+        <div style="font-size:38px;color:#bef264;font-weight:900;">➔</div>
+        <div style="flex:1;background:rgba(6,78,59,.55);border:2px solid #34d399;border-radius:22px;padding:26px 20px;text-align:center;">
+          <div style="font-size:44px;margin-bottom:10px;">⚡</div>
+          <div style="font-size:22px;font-weight:900;color:#bef264;">AI ENGINE</div>
+          <div style="font-size:16px;color:#a7f3d0;margin-top:6px;">Parse &amp; Verify</div>
+        </div>
+        <div style="font-size:38px;color:#bef264;font-weight:900;">➔</div>
+        <div style="flex:1;background:#0f172a;border:2px solid #38bdf8;border-radius:22px;padding:26px 20px;text-align:center;">
+          <div style="font-size:44px;margin-bottom:10px;">🚀</div>
+          <div style="font-size:22px;font-weight:900;color:#7dd3fc;">OUTPUT</div>
+          <div style="font-size:16px;color:#bae6fd;margin-top:6px;">{metric}</div>
+        </div>
+      </div>
+    </div>
     <div id="o1" class="opt-card"><span>❌ {before_txt}</span><span style="color:#f87171;">FAIL</span></div>
     <div id="o2" class="opt-card active"><span>⚡ {after_txt}</span><span style="color:#34d399;">READY ✓</span></div>
     <div id="btn-app" class="cta-app">🚀 {metric} — Live Production Result</div>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
-    {f'tl.fromTo("#vis-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: 4.5, ease: "none" }}, 0);' if img_src else ''}
-    tl.from("#o1", {{ x: -40, opacity: 0, duration: 0.45 }}, 0.1);
-    tl.from("#o2", {{ x: 40, opacity: 0, duration: 0.45 }}, 0.45);
+    tl.from("#flow-card", {{ y: 24, opacity: 0, duration: 0.45 }}, 0.04);
+    tl.from("#o1", {{ x: -40, opacity: 0, duration: 0.45 }}, 0.2);
+    tl.from("#o2", {{ x: 40, opacity: 0, duration: 0.45 }}, 0.5);
     tl.from("#btn-app", {{ y: 26, scale: 0.94, opacity: 0, duration: 0.45, ease: "back.out(1.5)" }}, 0.85);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
@@ -449,12 +473,18 @@ def _scene_html_phone_code(comp_id: str, sc: dict[str, Any], title: str, img_src
       </div>
       <div id="cbox" class="code-body">{code_html}</div>
     </div>
-    {f'<div class="vis-obj"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
+    <div id="exec-card" style="width:952px;margin:26px auto 0;background:rgba(10,18,14,.94);border:2px solid #34d399;border-radius:26px;padding:30px 34px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-family:'Consolas',monospace;font-size:20px;color:#34d399;">● TERMINAL OUTPUT</div>
+        <div style="font-size:30px;font-weight:900;color:#ffffff;margin-top:8px;">STATUS: 200 OK · EXECUTED</div>
+      </div>
+      <div style="padding:14px 28px;border-radius:16px;background:#34d399;color:#021614;font-size:26px;font-weight:900;">{metric}</div>
+    </div>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
     tl.from("#cbox > div", {{ x: -20, opacity: 0, stagger: 0.22, duration: 0.35, ease: "power2.out" }}, 0.05);
-    {f'tl.fromTo("#vis-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: 4.5, ease: "none" }}, 0);' if img_src else ''}
+    tl.from("#exec-card", {{ y: 24, opacity: 0, duration: 0.45 }}, 0.7);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
 </template>"""
@@ -638,19 +668,7 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
         pass
 
     title = str(script.get("title") or "Tech & AI Demo")
-    # Generate real topic-specific photorealistic/3D visuals sequentially (avoids Pollinations concurrency limits)
     scene_imgs: dict[int, str] = {}
-    try:
-        from src.agents.media_generator import generate_ai_scene_image
-
-        for bi_k, b_k in enumerate(beats):
-            out_img = img_dir / f"scene_{bi_k}.png"
-            prompt_k = _build_scene_image_prompt(b_k["sc"], title, bi_k)
-            res_img = generate_ai_scene_image(prompt_k, out_img, seed=reel_id * 10 + bi_k + 1, photorealistic=True)
-            if res_img and res_img.exists() and res_img.stat().st_size > 10_000:
-                scene_imgs[bi_k] = f"assets/images/scene_{bi_k}.png"
-    except Exception:
-        pass
 
     host_tags: list[str] = []
     vo_tags: list[str] = []
