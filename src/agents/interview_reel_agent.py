@@ -254,7 +254,7 @@ def render_3d_character_interview_reel(script: dict[str, Any], out_mp4: Path) ->
                     r = client.post(
                         f"https://api.elevenlabs.io/v1/text-to-speech/{el_voice}/with-timestamps",
                         headers={"xi-api-key": el_key, "Content-Type": "application/json"},
-                        json={"text": tts_txt, "model_id": "eleven_v4", "voice_settings": {"stability": 0.28, "similarity_boost": 0.82, "style": 0.72, "use_speaker_boost": True, "speed": 1.07}},
+                        json={"text": tts_txt, "model_id": "eleven_v4", "voice_settings": {"stability": 0.35, "similarity_boost": 0.85, "style": 0.45, "use_speaker_boost": True, "speed": 1.00}},
                     )
                     if r.is_success:
                         mp3_p.write_bytes(base64.b64decode(r.json()["audio_base64"]))

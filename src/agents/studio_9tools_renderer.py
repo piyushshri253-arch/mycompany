@@ -404,7 +404,7 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
                 payload: dict[str, Any] = {
                     "text": tts_hi,
                     "model_id": "eleven_v4",
-                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.82, "style": 0.72, "use_speaker_boost": True, "speed": 1.07},
+                    "voice_settings": {"stability": 0.35, "similarity_boost": 0.85, "style": 0.45, "use_speaker_boost": True, "speed": 1.00},
                 }
                 if prev_txt:
                     payload["previous_text"] = prev_txt

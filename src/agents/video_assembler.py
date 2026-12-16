@@ -179,7 +179,7 @@ def _generate_elevenlabs_tts(text: str, out_mp3: Path, voice_effect: str = "ener
                 json={
                     "text": tts_text,
                     "model_id": "eleven_v4",
-                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.82, "style": 0.72, "use_speaker_boost": True, "speed": 1.07},
+                    "voice_settings": {"stability": 0.35, "similarity_boost": 0.85, "style": 0.45, "use_speaker_boost": True, "speed": 1.00},
                 },
             )
             if resp.is_success and len(resp.content) > 1000:

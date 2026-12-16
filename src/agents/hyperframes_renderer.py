@@ -152,17 +152,18 @@ def _words_from_elevenlabs_alignment(alignment: dict[str, Any]) -> list[dict[str
 
 
 def _master_human_voice(audio_path: Path) -> None:
-    """Apply warm studio-mic EQ, broadcast compression, and -14 LUFS loudness to sound crisp & human."""
+    """Apply natural podcast-mic warmth, de-ess synthetic TTS sibilance, and gentle -15 LUFS mastering."""
     if not audio_path.exists() or audio_path.stat().st_size < 1000:
         return
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     tmp_p = audio_path.with_suffix(".master.mp3")
     af = (
-        "highpass=f=85,"
-        "equalizer=f=180:width_type=o:width=1.2:g=2.5,"
-        "equalizer=f=3400:width_type=o:width=1.4:g=2.8,"
-        "acompressor=threshold=-18dB:ratio=3:attack=8:release=90:makeup=2,"
-        "loudnorm=I=-14:TP=-1.5:LRA=7"
+        "highpass=f=80,"
+        "equalizer=f=150:width_type=o:width=1.2:g=2.0,"
+        "equalizer=f=2800:width_type=o:width=1.4:g=1.5,"
+        "equalizer=f=6500:width_type=o:width=1.0:g=-2.0,"
+        "acompressor=threshold=-16dB:ratio=2.0:attack=12:release=120:makeup=1.5,"
+        "loudnorm=I=-15:TP=-1.5:LRA=8"
     )
     try:
         pr = subprocess.run(
@@ -193,7 +194,7 @@ def _generate_elevenlabs_with_timestamps(tts_text: str, out_mp3: Path, voice_id:
                 json={
                     "text": tts_text.strip(),
                     "model_id": "eleven_v4",
-                    "voice_settings": {"stability": 0.28, "similarity_boost": 0.82, "style": 0.72, "use_speaker_boost": True, "speed": 1.07},
+                    "voice_settings": {"stability": 0.35, "similarity_boost": 0.85, "style": 0.45, "use_speaker_boost": True, "speed": 1.00},
                 },
             )
             if resp.is_success:
