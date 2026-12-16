@@ -108,7 +108,22 @@ _BASE_PHONE_CSS = """
 """
 
 
-def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str) -> str:
+def _build_scene_image_prompt(sc: dict[str, Any], title: str, bi: int) -> str:
+    """Build a crisp photorealistic / 3D-object visual prompt specific to the scene's topic."""
+    vis = str(sc.get("visual") or sc.get("broll_query") or sc.get("on_screen_text") or title).strip()
+    stage = str(sc.get("stage") or "").lower()
+    if bi == 0 or "hook" in stage or "problem" in stage:
+        mood = "dramatic red and teal rim lighting, overloaded glowing server rack or stressed developer desk, photorealistic 3D studio render"
+    elif "code" in stage or sc.get("code_lines"):
+        mood = "clean futuristic 3D glowing holographic server crystal and high-speed data fiber, emerald and gold studio lighting"
+    elif bi >= 3 or "payoff" in stage or "result" in stage:
+        mood = "sleek 3D rocket launch and glowing green performance gauge dashboard object, dark obsidian studio, 8k photorealistic"
+    else:
+        mood = "ultra sharp 3D isometric tech object and glassmorphic hardware render, dark emerald studio lighting, 8k"
+    return f"{vis}, {title[:60]}, {mood}, no text, no watermark"
+
+
+def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str, img_src: str = "") -> str:
     badge = _esc((sc.get("card_badge") or sc.get("stage") or "REAL PROBLEM").upper()[:20])
     heading = _esc(sc.get("on_screen_text") or title)[:48]
     metric = _esc(sc.get("card_metric") or "00:03")[:14]
@@ -144,15 +159,16 @@ def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str) -> str
           <div style="padding:8px 16px;border-radius:10px;border:1px solid #fde047;color:#fde047;font-size:16px;font-weight:700;">LIVE</div>
         </div>
         <div class="app-body">
-          <div style="background:#fee2e2;border:2px solid #ef4444;border-radius:20px;padding:24px;margin-bottom:22px;">
+          {f'<div style="width:100%;height:330px;border-radius:20px;overflow:hidden;margin-bottom:18px;border:2px solid #cbd5e1;box-shadow:0 12px 28px rgba(0,0,0,.15);"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
+          <div style="background:#fee2e2;border:2px solid #ef4444;border-radius:20px;padding:20px 24px;margin-bottom:18px;">
             <div style="font-size:20px;font-weight:800;color:#b91c1c;">BOTTLENECK DETECTED</div>
-            <div style="font-size:34px;font-weight:900;color:#7f1d1d;margin-top:8px;">{metric}</div>
+            <div style="font-size:32px;font-weight:900;color:#7f1d1d;margin-top:6px;">{metric}</div>
           </div>
-          <div id="step-1" style="background:#fff;border:2px solid #e2e8f0;border-radius:18px;padding:22px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:24px;font-weight:700;">1. Incoming Request</span><span style="color:#ef4444;font-weight:800;font-size:22px;">SLOW</span>
+          <div id="step-1" style="background:#fff;border:2px solid #e2e8f0;border-radius:18px;padding:18px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:23px;font-weight:700;">1. Incoming Request</span><span style="color:#ef4444;font-weight:800;font-size:22px;">SLOW</span>
           </div>
-          <div id="step-2" style="background:#fff;border:2px solid #e2e8f0;border-radius:18px;padding:22px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:24px;font-weight:700;">2. Manual / Uncached</span><span style="color:#f59e0b;font-weight:800;font-size:22px;">WAIT</span>
+          <div id="step-2" style="background:#fff;border:2px solid #e2e8f0;border-radius:18px;padding:18px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:23px;font-weight:700;">2. Manual / Uncached</span><span style="color:#f59e0b;font-weight:800;font-size:22px;">WAIT</span>
           </div>
           <div id="tap1" class="tap-dot" style="left:280px;top:380px;"></div>
         </div>
@@ -162,6 +178,7 @@ def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str) -> str
   <script>
     const tl = gsap.timeline({{ paused: true }});
     tl.from("#ph1", {{ y: 90, scale: 0.92, duration: 0.6, ease: "power3.out" }}, 0.05);
+    {f'tl.fromTo("#vis-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: 4.5, ease: "none" }}, 0);' if img_src else ''}
     tl.to("#tap1", {{ x: 120, y: -120, scale: 0.85, duration: 1.2, ease: "power2.inOut" }}, 0.7);
     tl.from("#step-2", {{ y: 20, opacity: 0, duration: 0.45 }}, 0.9);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
@@ -169,7 +186,7 @@ def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str) -> str
 </template>"""
 
 
-def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str) -> str:
+def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str, img_src: str = "") -> str:
     heading = _esc(sc.get("on_screen_text") or sc.get("card_title") or title)[:48]
     before_txt = _esc(sc.get("before_text") or "Old Manual Flow")[:30]
     after_txt = _esc(sc.get("after_text") or "Automated Fix")[:30]
@@ -207,7 +224,8 @@ def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str) ->
           <div style="padding:8px 16px;border-radius:10px;border:1px solid #fde047;color:#fde047;font-size:16px;font-weight:700;">ACTIVE</div>
         </div>
         <div class="app-body">
-          <div style="font-size:20px;font-weight:800;color:#64748b;margin-bottom:16px;">SELECT ACTION</div>
+          {f'<div style="width:100%;height:300px;border-radius:20px;overflow:hidden;margin-bottom:18px;border:2px solid #cbd5e1;box-shadow:0 12px 26px rgba(0,0,0,.15);"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
+          <div style="font-size:20px;font-weight:800;color:#64748b;margin-bottom:14px;">SELECT ACTION</div>
           <div id="o1" class="opt-card"><span>❌ {before_txt}</span><span style="color:#ef4444;">FAIL</span></div>
           <div id="o2" class="opt-card active"><span>⚡ {after_txt}</span><span style="color:#10b981;">READY ✓</span></div>
           <div id="o3" class="opt-card"><span>🚀 Auto-Verify &amp; Sync</span><span style="color:#0284c7;">LIVE</span></div>
@@ -219,6 +237,7 @@ def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str) ->
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
+    {f'tl.fromTo("#vis-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: 4.5, ease: "none" }}, 0);' if img_src else ''}
     tl.from("#o1", {{ x: -30, opacity: 0, duration: 0.45 }}, 0.1);
     tl.from("#o2", {{ x: -30, opacity: 0, duration: 0.45 }}, 0.4);
     tl.from("#o3", {{ x: -30, opacity: 0, duration: 0.45 }}, 0.7);
@@ -229,7 +248,7 @@ def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str) ->
 </template>"""
 
 
-def _scene_html_phone_code(comp_id: str, sc: dict[str, Any], title: str) -> str:
+def _scene_html_phone_code(comp_id: str, sc: dict[str, Any], title: str, img_src: str = "") -> str:
     heading = _esc(sc.get("on_screen_text") or sc.get("card_title") or title)[:48]
     metric = _esc(sc.get("card_metric") or "14 ms")[:14]
     code_lines = sc.get("code_lines") or [
@@ -270,6 +289,7 @@ def _scene_html_phone_code(comp_id: str, sc: dict[str, Any], title: str) -> str:
             <span style="font-size:24px;font-weight:900;color:#0f172a;">{metric}</span>
           </div>
           <div id="cbox" class="code-box">{code_html}</div>
+          {f'<div style="width:100%;height:340px;border-radius:20px;overflow:hidden;margin-top:20px;border:2px solid #334155;box-shadow:0 14px 30px rgba(0,0,0,.22);"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
         </div>
       </div>
     </div>
@@ -277,12 +297,13 @@ def _scene_html_phone_code(comp_id: str, sc: dict[str, Any], title: str) -> str:
   <script>
     const tl = gsap.timeline({{ paused: true }});
     tl.from("#cbox > div", {{ x: -16, stagger: 0.25, duration: 0.35, ease: "power2.out" }}, 0.05);
+    {f'tl.fromTo("#vis-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: 4.5, ease: "none" }}, 0);' if img_src else ''}
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
 </template>"""
 
 
-def _scene_html_cta(comp_id: str, sc: dict[str, Any]) -> str:
+def _scene_html_cta(comp_id: str, sc: dict[str, Any], img_src: str = "") -> str:
     heading = _esc(sc.get("on_screen_text") or "Apne Project Ke Liye Chahiye?")[:54]
     cta_btn = _esc(sc.get("card_metric") or "COMMENT 'BUILD'")[:22]
     sub = _esc(sc.get("cta_subtext") or "Save & Share with 1 Dev Friend")[:52]
@@ -302,6 +323,7 @@ def _scene_html_cta(comp_id: str, sc: dict[str, Any]) -> str:
   </style>
   <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
     <div id="cta-card" class="cta-card">
+      {f'<div style="width:100%;height:320px;border-radius:24px;overflow:hidden;margin-bottom:28px;border:2px solid rgba(250,204,21,.5);"><img src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
       <div style="font-size:26px;font-weight:800;color:#fde047;letter-spacing:.1em;">PIYUSH SRIVASTAVA // @CODEWITHPIYUSH.AI</div>
       <h1 style="margin-top:24px;font-size:60px;line-height:1.15;font-weight:900;">{heading}</h1>
       <div id="dm-btn" class="cta-pill">{cta_btn}</div>
@@ -368,8 +390,10 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
     subprocess.run([*hf_cmd, "init", str(proj_dir), "--skip-skills", "--skill=hyperframes"], check=True)
     comp_dir = proj_dir / "compositions"
     audio_dir = proj_dir / "assets" / "audio"
+    img_dir = proj_dir / "assets" / "images"
     comp_dir.mkdir(parents=True, exist_ok=True)
     audio_dir.mkdir(parents=True, exist_ok=True)
+    img_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. Generate warm human storytelling voiceover (ElevenLabs primary -> Edge TTS fallback)
     import os
@@ -457,6 +481,20 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
         pass
 
     title = str(script.get("title") or "Tech & AI Demo")
+    # Generate real topic-specific photorealistic/3D visuals sequentially (avoids Pollinations concurrency limits)
+    scene_imgs: dict[int, str] = {}
+    try:
+        from src.agents.media_generator import generate_ai_scene_image
+
+        for bi_k, b_k in enumerate(beats):
+            out_img = img_dir / f"scene_{bi_k}.png"
+            prompt_k = _build_scene_image_prompt(b_k["sc"], title, bi_k)
+            res_img = generate_ai_scene_image(prompt_k, out_img, seed=reel_id * 10 + bi_k + 1)
+            if res_img and res_img.exists() and res_img.stat().st_size > 10_000:
+                scene_imgs[bi_k] = f"assets/images/scene_{bi_k}.png"
+    except Exception:
+        pass
+
     host_tags: list[str] = []
     vo_tags: list[str] = []
     sfx_tags: list[str] = []
@@ -469,15 +507,16 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
         win_dur = round(max(1.5, win_end - win_start), 2)
         comp_id = f"scene_{bi}"
         sc = b["sc"]
+        img_src = scene_imgs.get(bi, "")
 
         if bi == 0:
-            html_txt = _scene_html_story_phone(comp_id, sc, title)
+            html_txt = _scene_html_story_phone(comp_id, sc, title, img_src=img_src)
         elif bi == len(beats) - 1:
-            html_txt = _scene_html_cta(comp_id, sc)
+            html_txt = _scene_html_cta(comp_id, sc, img_src=img_src)
         elif sc.get("code_lines"):
-            html_txt = _scene_html_phone_code(comp_id, sc, title)
+            html_txt = _scene_html_phone_code(comp_id, sc, title, img_src=img_src)
         else:
-            html_txt = _scene_html_interactive_app(comp_id, sc, title)
+            html_txt = _scene_html_interactive_app(comp_id, sc, title, img_src=img_src)
 
         (comp_dir / f"{comp_id}.html").write_text(html_txt, encoding="utf-8")
         host_tags.append(
