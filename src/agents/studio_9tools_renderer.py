@@ -377,7 +377,7 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
     import httpx
 
     el_key = os.getenv("ELEVENLABS_API_KEY", "").strip()
-    el_voice = os.getenv("ELEVENLABS_VOICE_ID", "TX3LPaxmHKxFdv7VOQHJ").strip()
+    el_voice = os.getenv("ELEVENLABS_VOICE_ID", "2qk7Tgw15D6YNXpGkjo5").strip()
 
     beats: list[dict[str, Any]] = []
     cursor = 0.18
@@ -440,7 +440,7 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
         from src.agents.interview_reel_agent import ensure_sound_library
         bgm_src = ensure_sound_library()["tech_ambient_35s"][0]
         shutil.copy2(bgm_src, audio_dir / "bgm.wav")
-        bgm_tag = f'<audio id="bgm-main" class="clip" src="assets/audio/bgm.wav" data-start="0" data-duration="{min(35.0, total_dur):.2f}" data-volume="0.14" data-track-index="4"></audio>'
+        bgm_tag = f'<audio id="bgm-main" class="clip" src="assets/audio/bgm.wav" data-start="0" data-duration="{min(35.0, total_dur):.2f}" data-volume="0.18" data-track-index="4"></audio>'
     except Exception:
         pass
 
@@ -482,7 +482,14 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
             s_src, s_dur = sfx_map[sk]
             sfx_tags.append(
                 f'<audio id="sfx-{bi}" class="clip" src="{s_src}" data-start="{win_start:.2f}" '
-                f'data-duration="{s_dur:.2f}" data-volume="0.50" data-track-index="3"></audio>'
+                f'data-duration="{s_dur:.2f}" data-volume="0.85" data-track-index="3"></audio>'
+            )
+        # Mid-scene UI tap/click SFX synced with iPhone tap cursor & code reveal
+        if "click" in sfx_map and win_dur > 2.2:
+            c_src, c_dur = sfx_map["click"]
+            sfx_tags.append(
+                f'<audio id="sfx-tap-{bi}" class="clip" src="{c_src}" data-start="{(win_start + 0.90):.2f}" '
+                f'data-duration="{c_dur:.2f}" data-volume="0.72" data-track-index="5"></audio>'
             )
 
         toks = b["spoken"].split()
