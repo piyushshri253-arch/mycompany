@@ -53,96 +53,131 @@ def _gen_earshot_sfx(audio_dir: Path) -> dict[str, tuple[str, float]]:
 
 
 def _scene_html_cutaway(comp_id: str, sc: dict[str, Any], title: str) -> str:
-    badge = _esc((sc.get("card_badge") or sc.get("stage") or "01 // ARCHITECTURE").upper()[:28])
-    heading = _esc(sc.get("on_screen_text") or sc.get("card_title") or title)[:70]
-    metric = _esc(sc.get("card_metric") or "1,240 ms")[:24]
-    sub = _esc(sc.get("cta_subtext") or "Direct hit without cache layer")[:60]
+    badge = _esc((sc.get("card_badge") or sc.get("stage") or "STOP DOING THIS").upper()[:28])
+    heading = _esc(sc.get("on_screen_text") or sc.get("card_title") or title)[:64]
+    metric = _esc(sc.get("card_metric") or "1,240 ms")[:20]
+    sub = _esc(sc.get("cta_subtext") or "Real-time architecture bottleneck")[:54]
     return f"""<template>
   <style>
-    #root {{ width:1080px; height:1920px; background:radial-gradient(circle at 50% 28%,#1e293b 0%,#090d16 70%,#020617 100%); color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:130px 84px; overflow:hidden; }}
-    .tag {{ display:inline-block; padding:12px 24px; border-radius:999px; background:rgba(239,68,68,.16); border:2px solid rgba(248,113,113,.7); color:#fca5a5; font-size:24px; font-weight:700; letter-spacing:.08em; }}
-    .h1 {{ margin-top:28px; font-size:60px; line-height:1.12; font-weight:800; }}
-    .stage {{ margin-top:86px; display:flex; flex-direction:column; align-items:center; gap:20px; }}
-    .card {{ width:780px; padding:34px 40px; border-radius:26px; background:linear-gradient(135deg,rgba(30,41,59,.92),rgba(15,23,42,.96)); border:2px solid rgba(56,189,248,.45); display:flex; justify-content:space-between; align-items:center; }}
-    .card.db {{ border-color:rgba(239,68,68,.85); background:linear-gradient(135deg,rgba(69,10,10,.9),rgba(15,23,42,.96)); }}
-    .lt {{ font-size:32px; font-weight:700; }} .ls {{ font-size:22px; color:#94a3b8; margin-top:6px; }}
-    .pill {{ padding:10px 22px; border-radius:12px; font-size:24px; font-weight:700; background:rgba(56,189,248,.16); color:#7dd3fc; border:1px solid rgba(56,189,248,.4); }}
-    .pill.danger {{ background:rgba(239,68,68,.22); color:#fca5a5; border-color:rgba(248,113,113,.6); }}
-    .conn {{ width:4px; height:44px; background:linear-gradient(to bottom,#38bdf8,#ef4444); border-radius:4px; }}
+    #root {{ width:1080px; height:1920px; background:radial-gradient(circle at 50% 30%,#1e293b 0%,#070b14 72%,#020617 100%); color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:120px 76px; overflow:hidden; position:relative; }}
+    #gl3d {{ position:absolute; left:0; top:380px; width:1080px; height:760px; z-index:1; pointer-events:none; }}
+    .fg {{ position:relative; z-index:5; }}
+    .tag {{ display:inline-block; padding:12px 26px; border-radius:999px; background:rgba(239,68,68,.2); border:2px solid rgba(248,113,113,.8); color:#fca5a5; font-size:24px; font-weight:800; letter-spacing:.08em; }}
+    .h1 {{ margin-top:24px; font-size:64px; line-height:1.1; font-weight:900; letter-spacing:-0.02em; }}
+    .hud-card {{ margin-top:680px; width:100%; padding:32px 38px; border-radius:26px; background:rgba(15,23,42,.82); backdrop-filter:blur(16px); border:2px solid rgba(56,189,248,.5); display:flex; justify-content:space-between; align-items:center; }}
+    .pill {{ padding:12px 24px; border-radius:14px; font-size:28px; font-weight:800; background:rgba(239,68,68,.22); color:#fca5a5; border:1px solid rgba(248,113,113,.6); }}
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
   <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
-    <div id="s1-head"><div class="tag">{badge}</div><h1 class="h1">{heading}</h1></div>
-    <div class="stage">
-      <div id="l1" class="card"><div><div class="lt">01. Client Request</div><div class="ls">Incoming user traffic &amp; UI query</div></div><div class="pill">LIVE</div></div>
-      <div id="c1" class="conn"></div>
-      <div id="l2" class="card"><div><div class="lt">02. Backend Pipeline</div><div class="ls">{sub}</div></div><div class="pill">PROCESS</div></div>
-      <div id="c2" class="conn"></div>
-      <div id="l3" class="card db"><div><div class="lt">03. Bottleneck Layer</div><div class="ls">High latency &amp; resource contention</div></div><div class="pill danger">{metric}</div></div>
+    <canvas id="gl3d" width="1080" height="760"></canvas>
+    <div class="fg">
+      <div id="s1-head"><div class="tag">{badge}</div><h1 class="h1">{heading}</h1></div>
+      <div id="hud1" class="hud-card">
+        <div><div style="font-size:32px;font-weight:800;">System Core Alert</div><div style="font-size:23px;color:#94a3b8;margin-top:6px;">{sub}</div></div>
+        <div class="pill">{metric}</div>
+      </div>
     </div>
   </div>
   <script>
+    const cvs = document.getElementById("gl3d");
+    const renderer = new THREE.WebGLRenderer({{ canvas: cvs, alpha: true, antialias: true }});
+    renderer.setSize(1080, 760, false);
+    const scene = new THREE.Scene();
+    const cam = new THREE.PerspectiveCamera(42, 1080 / 760, 0.1, 100);
+    cam.position.set(0, 1.4, 6.2);
+    cam.lookAt(0, 0, 0);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const key = new THREE.DirectionalLight(0x38bdf8, 2.4); key.position.set(4, 6, 5); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xf43f5e, 1.8); rim.position.set(-5, -2, 3); scene.add(rim);
+
+    const grp = new THREE.Group();
+    const core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.25, 1),
+      new THREE.MeshStandardMaterial({{ color: 0x0ea5e9, metalness: 0.45, roughness: 0.18, wireframe: false }})
+    );
+    const wire = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.42, 1),
+      new THREE.MeshBasicMaterial({{ color: 0x7dd3fc, wireframe: true, transparent: true, opacity: 0.45 }})
+    );
+    const ring1 = new THREE.Mesh(
+      new THREE.TorusGeometry(2.05, 0.055, 16, 64),
+      new THREE.MeshStandardMaterial({{ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.9 }})
+    );
+    ring1.rotation.x = 1.15;
+    const ring2 = new THREE.Mesh(
+      new THREE.TorusGeometry(2.45, 0.04, 16, 64),
+      new THREE.MeshStandardMaterial({{ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.8 }})
+    );
+    ring2.rotation.y = 1.1;
+    grp.add(core, wire, ring1, ring2);
+    scene.add(grp);
+
+    const state = {{ p: 0 }};
+    const render3d = () => {{
+      grp.rotation.y = state.p * Math.PI * 1.4;
+      grp.rotation.x = Math.sin(state.p * Math.PI) * 0.25;
+      ring1.rotation.z = state.p * Math.PI * 2.2;
+      ring2.rotation.x = state.p * Math.PI * 1.8;
+      renderer.render(scene, cam);
+    }};
+    render3d();
+
     const tl = gsap.timeline({{ paused: true }});
-    tl.from("#l1", {{ y: 70, opacity: 0.25, duration: 0.65, ease: "power3.out" }}, 0.1);
-    tl.from("#c1", {{ scaleY: 0, opacity: 0, duration: 0.3 }}, 0.55);
-    tl.from("#l2", {{ y: 70, opacity: 0, duration: 0.65, ease: "power3.out" }}, 0.75);
-    tl.from("#c2", {{ scaleY: 0, opacity: 0, duration: 0.3 }}, 1.25);
-    tl.from("#l3", {{ y: 60, opacity: 0, duration: 0.65, ease: "power3.out" }}, 1.45);
-    tl.to("#l1", {{ y: -28, scale: 1.03, duration: 1.4, ease: "power2.inOut" }}, 2.2);
-    tl.to("#l3", {{ y: 28, scale: 1.04, duration: 1.4, ease: "power2.inOut" }}, 2.2);
+    tl.to(state, {{ p: 1, duration: 5.5, ease: "none", onUpdate: render3d }}, 0);
+    tl.from("#hud1", {{ y: 40, opacity: 0.2, duration: 0.55, ease: "power3.out" }}, 0.1);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
 </template>"""
 
 
 def _scene_html_stickman(comp_id: str, sc: dict[str, Any], title: str) -> str:
-    badge = _esc((sc.get("card_badge") or "02 // REAL PROBLEM").upper()[:28])
-    heading = _esc(sc.get("on_screen_text") or sc.get("card_title") or title)[:70]
-    metric = _esc(sc.get("card_metric") or "1,000+")[:20]
-    sub = _esc(sc.get("before_text") or sc.get("cta_subtext") or "Users drop off when response stalls")[:54]
+    badge = _esc((sc.get("card_badge") or "02 // LIVE DEVICE MONITOR").upper()[:28])
+    heading = _esc(sc.get("on_screen_text") or sc.get("card_title") or title)[:64]
+    metric = _esc(sc.get("card_metric") or "1,000+")[:16]
+    sub = _esc(sc.get("before_text") or sc.get("cta_subtext") or "Requests piling up in queue")[:50]
     return f"""<template>
   <style>
-    #root {{ width:1080px; height:1920px; background:radial-gradient(circle at 50% 35%,#172554 0%,#090d16 75%); color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:130px 84px; overflow:hidden; }}
-    .tag {{ display:inline-block; padding:12px 24px; border-radius:999px; background:rgba(245,158,11,.16); border:2px solid rgba(251,191,36,.7); color:#fde68a; font-size:24px; font-weight:700; letter-spacing:.08em; }}
-    .h1 {{ margin-top:28px; font-size:60px; line-height:1.12; font-weight:800; }}
-    .stage {{ margin-top:70px; background:rgba(15,23,42,.85); border:2px solid rgba(148,163,184,.25); border-radius:32px; padding:52px 46px; height:800px; display:flex; flex-direction:column; justify-content:space-between; }}
-    .qbox {{ display:flex; align-items:center; justify-content:space-between; padding:28px 34px; border-radius:20px; background:rgba(69,10,10,.55); border:2px solid rgba(239,68,68,.65); }}
+    #root {{ width:1080px; height:1920px; background:radial-gradient(circle at 50% 35%,#172554 0%,#070b14 75%); color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:120px 76px; overflow:hidden; }}
+    .tag {{ display:inline-block; padding:12px 24px; border-radius:999px; background:rgba(245,158,11,.18); border:2px solid rgba(251,191,36,.75); color:#fde68a; font-size:24px; font-weight:800; letter-spacing:.08em; }}
+    .h1 {{ margin-top:24px; font-size:60px; line-height:1.1; font-weight:900; }}
+    .device-wrap {{ margin-top:58px; perspective:1300px; }}
+    .mac-frame {{ background:#0f172a; border:4px solid #475569; border-radius:30px; padding:26px; box-shadow:0 36px 80px rgba(0,0,0,.65); }}
+    .mac-bar {{ display:flex; align-items:center; gap:10px; margin-bottom:22px; }}
+    .dot {{ width:15px; height:15px; border-radius:50%; }}
+    .url {{ margin-left:14px; flex:1; background:#1e293b; border-radius:10px; padding:8px 16px; font-size:20px; color:#94a3b8; font-family:monospace; }}
+    .screen {{ background:#020617; border-radius:18px; padding:34px; border:1px solid #1e293b; }}
+    .err-row {{ display:flex; align-items:center; justify-content:space-between; padding:22px 26px; border-radius:16px; background:rgba(127,29,29,.35); border:2px solid rgba(239,68,68,.65); margin-bottom:22px; }}
+    .log-line {{ font-family:'Consolas',monospace; font-size:22px; color:#94a3b8; line-height:1.7; }}
   </style>
   <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
     <div id="s2-head"><div class="tag">{badge}</div><h1 class="h1">{heading}</h1></div>
-    <div class="stage">
-      <svg style="width:100%;height:440px;" viewBox="0 0 820 420" fill="none">
-        <rect x="60" y="290" width="260" height="14" rx="7" fill="#475569" />
-        <g id="stick-dev" stroke="#f8fafc" stroke-width="8" stroke-linecap="round">
-          <circle cx="150" cy="145" r="32" />
-          <line x1="150" y1="177" x2="150" y2="275" />
-          <line x1="150" y1="205" x2="215" y2="245" />
-          <line x1="150" y1="275" x2="120" y2="355" />
-          <line x1="150" y1="275" x2="180" y2="355" />
-        </g>
-        <polygon points="215,288 285,288 305,215 235,215" fill="#38bdf8" opacity="0.22" stroke="#38bdf8" stroke-width="5" />
-        <g id="spin-g">
-          <circle cx="420" cy="190" r="54" stroke="#334155" stroke-width="12" />
-          <path d="M420 136 A54 54 0 0 1 474 190" stroke="#fbbf24" stroke-width="12" stroke-linecap="round" />
-        </g>
-        <text x="420" y="295" text-anchor="middle" fill="#fbbf24" font-size="28" font-weight="800" font-family="Inter,sans-serif">BOTTLENECK...</text>
-        <g id="qu" stroke="#94a3b8" stroke-width="6" stroke-linecap="round">
-          <circle cx="590" cy="165" r="20" /><line x1="590" y1="185" x2="590" y2="250" /><line x1="590" y1="250" x2="572" y2="305" /><line x1="590" y1="250" x2="608" y2="305" />
-          <circle cx="655" cy="165" r="20" /><line x1="655" y1="185" x2="655" y2="250" /><line x1="655" y1="250" x2="637" y2="305" /><line x1="655" y1="250" x2="673" y2="305" />
-          <circle cx="720" cy="165" r="20" stroke="#f87171" /><line x1="720" y1="185" x2="720" y2="250" stroke="#f87171" /><line x1="720" y1="250" x2="702" y2="305" stroke="#f87171" /><line x1="720" y1="250" x2="738" y2="305" stroke="#f87171" />
-        </g>
-      </svg>
-      <div id="qbox" class="qbox">
-        <div><div style="font-size:28px;font-weight:700;color:#fecaca;">SYSTEM IMPACT</div><div style="font-size:22px;color:#cbd5e1;margin-top:4px;">{sub}</div></div>
-        <div style="font-size:52px;font-weight:900;color:#f87171;">{metric}</div>
+    <div class="device-wrap">
+      <div id="mac-el" class="mac-frame">
+        <div class="mac-bar">
+          <div class="dot" style="background:#ef4444;"></div>
+          <div class="dot" style="background:#fbbf24;"></div>
+          <div class="dot" style="background:#22c55e;"></div>
+          <div class="url">app.production.local/dashboard</div>
+        </div>
+        <div class="screen">
+          <div class="err-row">
+            <div><div style="font-size:28px;font-weight:800;color:#fca5a5;">WARNING: LATENCY SPIKE</div><div style="font-size:22px;color:#e2e8f0;margin-top:4px;">{sub}</div></div>
+            <div style="font-size:50px;font-weight:900;color:#f87171;">{metric}</div>
+          </div>
+          <div id="logs" class="log-line">
+            <div style="color:#fbbf24;">[WARN] 14:02:11 — Active workers saturated (98%)</div>
+            <div style="color:#f87171;">[ERR]  14:02:12 — Request timeout after 3,800ms</div>
+            <div style="color:#38bdf8;">[INFO] 14:02:13 — Applying production fix...</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
-    tl.from("#stick-dev", {{ x: -40, opacity: 0, duration: 0.6 }}, 0.2);
-    tl.to("#spin-g", {{ rotation: 720, duration: 6.5, ease: "none", svgOrigin: "420 190" }}, 0.2);
-    tl.from("#qu", {{ x: 50, opacity: 0, duration: 0.75 }}, 0.9);
-    tl.from("#qbox", {{ y: 30, opacity: 0, duration: 0.6 }}, 1.4);
+    tl.from("#mac-el", {{ rotateX: 16, rotateY: -10, y: 60, opacity: 0, duration: 0.75, ease: "power3.out" }}, 0.15);
+    tl.to("#mac-el", {{ rotateY: 4, scale: 1.02, duration: 3.5, ease: "sine.inOut" }}, 0.9);
+    tl.from("#logs > div", {{ x: -24, opacity: 0, stagger: 0.35, duration: 0.4 }}, 0.7);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
 </template>"""
@@ -326,7 +361,13 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
             spoken = " ".join(words[:15]).rstrip(",;:") + "."
         mp3_p = audio_dir / f"vo_{idx}.mp3"
         tts_txt = _normalize_tts_hinglish(spoken, use_devanagari=False)
-        asyncio.run(edge_tts.Communicate(tts_txt, "en-IN-PrabhatNeural", rate="+12%").save(str(mp3_p)))
+        for v_name in ("en-US-AndrewMultilingualNeural", "en-IN-PrabhatNeural", "hi-IN-MadhurNeural"):
+            try:
+                asyncio.run(edge_tts.Communicate(tts_txt, v_name, rate="+8%").save(str(mp3_p)))
+                if mp3_p.exists() and mp3_p.stat().st_size > 1000:
+                    break
+            except Exception:
+                continue
         pr = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3_p)],
             capture_output=True, text=True, check=True,
