@@ -1,6 +1,6 @@
 {
   "series_name": "LeadOps AI — Production SaaS",
-  "next_episode": 4,
+  "next_episode": 5,
   "published": [
     {
       "episode": 1,
@@ -25,6 +25,14 @@
       "url": "https://youtu.be/LAtWEqTkjQk",
       "thumbnail_set": true,
       "published_at": "2026-12-16T11:50:10.447207"
+    },
+    {
+      "episode": 4,
+      "title": "Build Production AI SaaS (Ep 4): Background AI Worker, Structured Output & Retries",
+      "youtube_id": "edstHFb6-wA",
+      "url": "https://youtu.be/edstHFb6-wA",
+      "thumbnail_set": true,
+      "published_at": "2026-12-16T15:35:32.602310"
     }
   ]
 }
