@@ -127,18 +127,22 @@ def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str, img_sr
     badge = _esc((sc.get("card_badge") or sc.get("stage") or "REAL PROBLEM").upper()[:20])
     heading = _esc(sc.get("on_screen_text") or title)[:48]
     metric = _esc(sc.get("card_metric") or "00:03")[:14]
-    sub = _esc(sc.get("cta_subtext") or "Dekho kya ho raha hai")[:42]
+    sub = _esc(sc.get("cta_subtext") or "Dekho kya ho raha hai")[:46]
     return f"""<template>
   <style>
     {_BASE_PHONE_CSS}
-    .shelf-bg {{
-      position:absolute; inset:0; background:linear-gradient(180deg,#0e3d38 0%,#082524 62%,#6b4226 62%,#4a2c16 100%);
+    .hero-stage {{
+      width:952px; height:860px; margin:20px auto 0; border-radius:36px; overflow:hidden;
+      position:relative; border:3px solid rgba(250,204,21,.5);
+      box-shadow:0 36px 90px rgba(0,0,0,.75); background:#041214;
     }}
-    .counter-cards {{ display:flex; gap:18px; justify-content:center; margin-top:340px; }}
-    .item-box {{
-      width:128px; height:128px; border-radius:24px; background:#f8fafc; color:#0f172a;
-      display:flex; flex-direction:column; align-items:center; justify-content:center;
-      font-weight:800; font-size:20px; box-shadow:0 16px 32px rgba(0,0,0,.35);
+    .hero-img {{ width:100%; height:100%; object-fit:cover; display:block; }}
+    .hero-grad {{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(2,8,10,.08) 40%, rgba(2,8,10,.92) 100%); }}
+    .float-alert {{
+      position:absolute; left:36px; right:36px; bottom:34px;
+      background:rgba(127,29,29,.88); backdrop-filter:blur(12px);
+      border:2px solid #f87171; border-radius:24px; padding:24px 30px;
+      display:flex; justify-content:space-between; align-items:center;
     }}
   </style>
   <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
@@ -148,39 +152,23 @@ def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str, img_sr
     </div>
     <div class="headline">{heading}</div>
     <div class="sub-cap"><span class="u">{sub}</span></div>
-    <div class="phone-wrap">
-      <div id="ph1" class="iphone">
-        <div class="island-bar"><span>11:43</span><div class="island"></div><span>5G</span></div>
-        <div class="app-hdr">
-          <div style="display:flex;align-items:center;gap:14px;">
-            <div class="app-logo">P</div>
-            <div><div style="font-size:22px;font-weight:800;">PIYUSH STUDIO</div><div style="font-size:15px;color:#99f6e4;">@codewithpiyush.ai</div></div>
-          </div>
-          <div style="padding:8px 16px;border-radius:10px;border:1px solid #fde047;color:#fde047;font-size:16px;font-weight:700;">LIVE</div>
+    <div id="ph1" class="hero-stage">
+      {f'<img id="vis-img" class="hero-img" src="{img_src}" />' if img_src else ''}
+      <div class="hero-grad"></div>
+      <div id="step-2" class="float-alert">
+        <div>
+          <div style="font-size:20px;font-weight:800;color:#fecaca;letter-spacing:.08em;">BOTTLENECK DETECTED</div>
+          <div style="font-size:38px;font-weight:900;color:#ffffff;margin-top:4px;">{metric}</div>
         </div>
-        <div class="app-body">
-          {f'<div style="width:100%;height:330px;border-radius:20px;overflow:hidden;margin-bottom:18px;border:2px solid #cbd5e1;box-shadow:0 12px 28px rgba(0,0,0,.15);"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
-          <div style="background:#fee2e2;border:2px solid #ef4444;border-radius:20px;padding:20px 24px;margin-bottom:18px;">
-            <div style="font-size:20px;font-weight:800;color:#b91c1c;">BOTTLENECK DETECTED</div>
-            <div style="font-size:32px;font-weight:900;color:#7f1d1d;margin-top:6px;">{metric}</div>
-          </div>
-          <div id="step-1" style="background:#fff;border:2px solid #e2e8f0;border-radius:18px;padding:18px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:23px;font-weight:700;">1. Incoming Request</span><span style="color:#ef4444;font-weight:800;font-size:22px;">SLOW</span>
-          </div>
-          <div id="step-2" style="background:#fff;border:2px solid #e2e8f0;border-radius:18px;padding:18px 22px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:23px;font-weight:700;">2. Manual / Uncached</span><span style="color:#f59e0b;font-weight:800;font-size:22px;">WAIT</span>
-          </div>
-          <div id="tap1" class="tap-dot" style="left:280px;top:380px;"></div>
-        </div>
+        <div style="padding:12px 24px;border-radius:16px;background:#ef4444;color:#fff;font-size:24px;font-weight:900;">ALERT</div>
       </div>
     </div>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
-    tl.from("#ph1", {{ y: 90, scale: 0.92, duration: 0.6, ease: "power3.out" }}, 0.05);
+    tl.from("#ph1", {{ y: 60, scale: 0.94, opacity: 0, duration: 0.55, ease: "power3.out" }}, 0.02);
     {f'tl.fromTo("#vis-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: 4.5, ease: "none" }}, 0);' if img_src else ''}
-    tl.to("#tap1", {{ x: 120, y: -120, scale: 0.85, duration: 1.2, ease: "power2.inOut" }}, 0.7);
-    tl.from("#step-2", {{ y: 20, opacity: 0, duration: 0.45 }}, 0.9);
+    tl.from("#step-2", {{ y: 34, opacity: 0, duration: 0.45, ease: "back.out(1.4)" }}, 0.45);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
 </template>"""
@@ -188,22 +176,27 @@ def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str, img_sr
 
 def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str, img_src: str = "") -> str:
     heading = _esc(sc.get("on_screen_text") or sc.get("card_title") or title)[:48]
-    before_txt = _esc(sc.get("before_text") or "Old Manual Flow")[:30]
-    after_txt = _esc(sc.get("after_text") or "Automated Fix")[:30]
+    before_txt = _esc(sc.get("before_text") or "Old Manual Flow")[:32]
+    after_txt = _esc(sc.get("after_text") or "Automated Fix")[:32]
     metric = _esc(sc.get("card_metric") or "100%")[:14]
+    sub = _esc(sc.get("cta_subtext") or "Dekho asli farq")[:46]
     return f"""<template>
   <style>
     {_BASE_PHONE_CSS}
-    .opt-card {{
-      background:#fff; border:2px solid #cbd5e1; border-radius:20px; padding:24px 26px;
-      margin-bottom:18px; display:flex; justify-content:space-between; align-items:center;
-      font-size:25px; font-weight:700;
+    .vis-hero {{
+      width:952px; height:580px; margin:10px auto 28px; border-radius:32px; overflow:hidden;
+      border:3px solid rgba(56,189,248,.45); box-shadow:0 30px 70px rgba(0,0,0,.65); position:relative;
     }}
-    .opt-card.active {{ border-color:#f59e0b; background:#fffbeb; }}
+    .opt-card {{
+      width:952px; margin:0 auto 20px; background:rgba(15,23,42,.88); border:2px solid #334155;
+      border-radius:24px; padding:28px 34px; display:flex; justify-content:space-between; align-items:center;
+      font-size:30px; font-weight:800; color:#f8fafc; box-shadow:0 16px 36px rgba(0,0,0,.45);
+    }}
+    .opt-card.active {{ border-color:#10b981; background:rgba(6,78,59,.78); }}
     .cta-app {{
-      position:absolute; left:26px; right:26px; bottom:32px; padding:24px;
-      border-radius:20px; background:#06b6d4; color:#fff; text-align:center;
-      font-size:28px; font-weight:900;
+      width:952px; margin:16px auto 0; padding:26px; border-radius:24px;
+      background:linear-gradient(90deg,#06b6d4,#10b981); color:#021614; text-align:center;
+      font-size:32px; font-weight:900; box-shadow:0 20px 44px rgba(16,185,129,.35);
     }}
   </style>
   <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
@@ -212,37 +205,18 @@ def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str, im
       <div class="hud-pill"><span class="hud-lbl">RESULT</span><span>{metric}</span></div>
     </div>
     <div class="headline">{heading}</div>
-    <div class="sub-cap"><span class="u">Tap &amp; Fix in Real Time</span></div>
-    <div class="phone-wrap">
-      <div id="ph2" class="iphone">
-        <div class="island-bar"><span>11:43</span><div class="island"></div><span>5G</span></div>
-        <div class="app-hdr">
-          <div style="display:flex;align-items:center;gap:14px;">
-            <div class="app-logo">P</div>
-            <div><div style="font-size:22px;font-weight:800;">AUTO WORKFLOW</div><div style="font-size:15px;color:#99f6e4;">Production Demo</div></div>
-          </div>
-          <div style="padding:8px 16px;border-radius:10px;border:1px solid #fde047;color:#fde047;font-size:16px;font-weight:700;">ACTIVE</div>
-        </div>
-        <div class="app-body">
-          {f'<div style="width:100%;height:300px;border-radius:20px;overflow:hidden;margin-bottom:18px;border:2px solid #cbd5e1;box-shadow:0 12px 26px rgba(0,0,0,.15);"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
-          <div style="font-size:20px;font-weight:800;color:#64748b;margin-bottom:14px;">SELECT ACTION</div>
-          <div id="o1" class="opt-card"><span>❌ {before_txt}</span><span style="color:#ef4444;">FAIL</span></div>
-          <div id="o2" class="opt-card active"><span>⚡ {after_txt}</span><span style="color:#10b981;">READY ✓</span></div>
-          <div id="o3" class="opt-card"><span>🚀 Auto-Verify &amp; Sync</span><span style="color:#0284c7;">LIVE</span></div>
-          <div id="btn-app" class="cta-app">Apply Production Fix</div>
-          <div id="tap2" class="tap-dot" style="left:280px;top:300px;"></div>
-        </div>
-      </div>
-    </div>
+    <div class="sub-cap"><span class="u">{sub}</span></div>
+    {f'<div class="vis-hero"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
+    <div id="o1" class="opt-card"><span>❌ {before_txt}</span><span style="color:#f87171;">FAIL</span></div>
+    <div id="o2" class="opt-card active"><span>⚡ {after_txt}</span><span style="color:#34d399;">READY ✓</span></div>
+    <div id="btn-app" class="cta-app">🚀 {metric} — Live Production Result</div>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
     {f'tl.fromTo("#vis-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: 4.5, ease: "none" }}, 0);' if img_src else ''}
-    tl.from("#o1", {{ x: -30, opacity: 0, duration: 0.45 }}, 0.1);
-    tl.from("#o2", {{ x: -30, opacity: 0, duration: 0.45 }}, 0.4);
-    tl.from("#o3", {{ x: -30, opacity: 0, duration: 0.45 }}, 0.7);
-    tl.to("#tap2", {{ y: 390, scale: 0.8, duration: 1.4, ease: "power2.inOut" }}, 0.8);
-    tl.to("#btn-app", {{ scale: 0.96, backgroundColor: "#10b981", duration: 0.35 }}, 2.2);
+    tl.from("#o1", {{ x: -40, opacity: 0, duration: 0.45 }}, 0.1);
+    tl.from("#o2", {{ x: 40, opacity: 0, duration: 0.45 }}, 0.45);
+    tl.from("#btn-app", {{ y: 26, scale: 0.94, opacity: 0, duration: 0.45, ease: "back.out(1.5)" }}, 0.85);
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
 </template>"""
@@ -251,19 +225,33 @@ def _scene_html_interactive_app(comp_id: str, sc: dict[str, Any], title: str, im
 def _scene_html_phone_code(comp_id: str, sc: dict[str, Any], title: str, img_src: str = "") -> str:
     heading = _esc(sc.get("on_screen_text") or sc.get("card_title") or title)[:48]
     metric = _esc(sc.get("card_metric") or "14 ms")[:14]
+    sub = _esc(sc.get("cta_subtext") or "Exact Production Code")[:46]
     code_lines = sc.get("code_lines") or [
         "const ctrl = new AbortController();",
         "fetch(url, { signal: ctrl.signal });",
         "return () => ctrl.abort();",
     ]
-    code_html = "\n".join(f"<div style='margin-bottom:12px;'>{_esc(str(ln)[:40])}</div>" for ln in code_lines[:5])
+    code_html = "\n".join(f"<div style='margin-bottom:14px;'>{_esc(str(ln)[:44])}</div>" for ln in code_lines[:5])
     return f"""<template>
   <style>
     {_BASE_PHONE_CSS}
-    .code-box {{
-      background:#020617; color:#e2e8f0; border-radius:22px; padding:28px;
-      font-family:'Consolas','Courier New',monospace; font-size:23px; line-height:1.55;
-      border:2px solid #334155; margin-top:18px;
+    .mac-term {{
+      width:952px; margin:8px auto 26px; background:rgba(2,6,23,.94); color:#e2e8f0;
+      border-radius:28px; border:2px solid #334155; box-shadow:0 34px 80px rgba(0,0,0,.75);
+      overflow:hidden;
+    }}
+    .mac-bar {{
+      height:54px; background:#0f172a; padding:0 24px; display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid #1e293b;
+    }}
+    .mac-dots {{ display:flex; gap:10px; }}
+    .mac-dots span {{ width:15px; height:15px; border-radius:50%; display:inline-block; }}
+    .code-body {{
+      padding:28px 34px; font-family:'Consolas','Courier New',monospace; font-size:28px; line-height:1.5; color:#7dd3fc;
+    }}
+    .vis-obj {{
+      width:952px; height:520px; margin:0 auto; border-radius:30px; overflow:hidden;
+      border:3px solid rgba(52,211,153,.55); box-shadow:0 28px 70px rgba(0,0,0,.65);
     }}
   </style>
   <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
@@ -272,31 +260,19 @@ def _scene_html_phone_code(comp_id: str, sc: dict[str, Any], title: str, img_src
       <div class="hud-pill"><span class="hud-lbl">SPEED</span><span>{metric}</span></div>
     </div>
     <div class="headline">{heading}</div>
-    <div class="sub-cap"><span class="u">Exact Production Code</span></div>
-    <div class="phone-wrap">
-      <div class="iphone">
-        <div class="island-bar"><span>11:43</span><div class="island"></div><span>5G</span></div>
-        <div class="app-hdr">
-          <div style="display:flex;align-items:center;gap:14px;">
-            <div class="app-logo">P</div>
-            <div><div style="font-size:22px;font-weight:800;">CODE SNIPPET</div><div style="font-size:15px;color:#99f6e4;">Copy-Paste Ready</div></div>
-          </div>
-          <div style="padding:8px 16px;border-radius:10px;border:1px solid #34d399;color:#34d399;font-size:16px;font-weight:700;">SAVED</div>
-        </div>
-        <div class="app-body">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-            <span style="font-size:26px;font-weight:800;color:#059669;">✓ Build Passed</span>
-            <span style="font-size:24px;font-weight:900;color:#0f172a;">{metric}</span>
-          </div>
-          <div id="cbox" class="code-box">{code_html}</div>
-          {f'<div style="width:100%;height:340px;border-radius:20px;overflow:hidden;margin-top:20px;border:2px solid #334155;box-shadow:0 14px 30px rgba(0,0,0,.22);"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
-        </div>
+    <div class="sub-cap"><span class="u">{sub}</span></div>
+    <div class="mac-term">
+      <div class="mac-bar">
+        <div class="mac-dots"><span style="background:#ef4444;"></span><span style="background:#f59e0b;"></span><span style="background:#22c55e;"></span></div>
+        <div style="font-size:18px;font-weight:800;color:#34d399;">✓ Build Passed · {metric}</div>
       </div>
+      <div id="cbox" class="code-body">{code_html}</div>
     </div>
+    {f'<div class="vis-obj"><img id="vis-img" src="{img_src}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>' if img_src else ''}
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
-    tl.from("#cbox > div", {{ x: -16, stagger: 0.25, duration: 0.35, ease: "power2.out" }}, 0.05);
+    tl.from("#cbox > div", {{ x: -20, opacity: 0, stagger: 0.22, duration: 0.35, ease: "power2.out" }}, 0.05);
     {f'tl.fromTo("#vis-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: 4.5, ease: "none" }}, 0);' if img_src else ''}
     window.__timelines["{comp_id}"] = tl; tl.seek(0);
   </script>
