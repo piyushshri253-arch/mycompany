@@ -371,8 +371,13 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
     comp_dir.mkdir(parents=True, exist_ok=True)
     audio_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Generate warm Hindi/Hinglish storytelling voiceover (Devanagari-normalized for natural pronunciation)
+    # 1. Generate warm human storytelling voiceover (ElevenLabs primary -> Edge TTS fallback)
+    import os
     import edge_tts
+    import httpx
+
+    el_key = os.getenv("ELEVENLABS_API_KEY", "").strip()
+    el_voice = os.getenv("ELEVENLABS_VOICE_ID", "TX3LPaxmHKxFdv7VOQHJ").strip()
 
     beats: list[dict[str, Any]] = []
     cursor = 0.18
@@ -386,13 +391,34 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
         mp3_p = audio_dir / f"vo_{idx}.mp3"
         tts_hi = _normalize_tts_hinglish(spoken, use_devanagari=True)
         tts_en = _normalize_tts_hinglish(spoken, use_devanagari=False)
-        for v_name, txt_v in (("hi-IN-MadhurNeural", tts_hi), ("en-IN-PrabhatNeural", tts_en), ("en-US-AndrewMultilingualNeural", tts_en)):
+
+        ok_el = False
+        if el_key:
             try:
-                asyncio.run(edge_tts.Communicate(txt_v, v_name, rate="+10%").save(str(mp3_p)))
-                if mp3_p.exists() and mp3_p.stat().st_size > 1000:
-                    break
+                resp = httpx.post(
+                    f"https://api.elevenlabs.io/v1/text-to-speech/{el_voice}",
+                    headers={"xi-api-key": el_key, "Content-Type": "application/json", "Accept": "audio/mpeg"},
+                    json={
+                        "text": tts_hi,
+                        "model_id": "eleven_multilingual_v2",
+                        "voice_settings": {"stability": 0.38, "similarity_boost": 0.78, "style": 0.55, "use_speaker_boost": True},
+                    },
+                    timeout=30.0,
+                )
+                if resp.is_success and len(resp.content) > 1000:
+                    mp3_p.write_bytes(resp.content)
+                    ok_el = True
             except Exception:
-                continue
+                ok_el = False
+
+        if not ok_el:
+            for v_name, txt_v in (("hi-IN-MadhurNeural", tts_hi), ("en-IN-PrabhatNeural", tts_en), ("en-US-AndrewMultilingualNeural", tts_en)):
+                try:
+                    asyncio.run(edge_tts.Communicate(txt_v, v_name, rate="+10%").save(str(mp3_p)))
+                    if mp3_p.exists() and mp3_p.stat().st_size > 1000:
+                        break
+                except Exception:
+                    continue
         pr = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3_p)],
             capture_output=True, text=True, check=True,
