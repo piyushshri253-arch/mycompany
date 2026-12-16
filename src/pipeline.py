@@ -322,7 +322,8 @@ def run_pipeline(
                 log("Agent 9 (Auto-Publisher): Uploading MP4 & publishing Reel to @piyushshri253...")
                 try:
                     public_url = upload_media_public(reel_data["mp4_video"])
-                    cover_file = Path(__file__).resolve().parent.parent / "assets" / "default_reel_cover.png"
+                    custom_cov = Path(reel_data["mp4_video"]).with_suffix(".cover.png")
+                    cover_file = custom_cov if custom_cov.exists() else (Path(__file__).resolve().parent.parent / "assets" / "default_reel_cover.png")
                     cover_url = upload_media_public(cover_file) if cover_file.exists() else ""
                     pub_res = publish_reel(public_url, caption, cover_url=cover_url)
                     reel_data["published_ig_id"] = pub_res.get("id")
@@ -406,7 +407,8 @@ def publish_existing_reel(reel_id: int) -> dict[str, Any]:
             if data.get("mp4_video") and Path(data["mp4_video"]).exists():
                 if not data.get("published_ig_id"):
                     url = upload_media_public(data["mp4_video"])
-                    cover_file = Path(__file__).resolve().parent.parent / "assets" / "default_reel_cover.png"
+                    custom_cov = Path(data["mp4_video"]).with_suffix(".cover.png")
+                    cover_file = custom_cov if custom_cov.exists() else (Path(__file__).resolve().parent.parent / "assets" / "default_reel_cover.png")
                     cover_url = upload_media_public(cover_file) if cover_file.exists() else ""
                     res = publish_reel(url, caption, cover_url=cover_url)
                     data["published_ig_id"] = res.get("id")

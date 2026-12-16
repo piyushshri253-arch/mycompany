@@ -186,9 +186,9 @@ def publish_reel(video_public_url: str, caption: str, cover_url: str = "", force
                         if item.get("media_product_type") == "REELS" and item.get("timestamp"):
                             ts = datetime.fromisoformat(item["timestamp"].replace("+0000", "+00:00"))
                             hrs = (datetime.now(timezone.utc) - ts).total_seconds() / 3600.0
-                            if hrs < 5.0:
+                            if hrs < 8.0:
                                 raise RuntimeError(
-                                    f"Cooldown active: last Reel published {hrs:.2f}h ago (< 5.0h gap). Skipping to protect reach."
+                                    f"Cooldown active: last Reel published {hrs:.2f}h ago (< 8.0h gap). Skipping to protect reach."
                                 )
                             break
         except RuntimeError:

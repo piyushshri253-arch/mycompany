@@ -226,7 +226,7 @@ def _scene_html_shotcraft(comp_id: str, sc: dict[str, Any], title: str) -> str:
 def _scene_html_cta(comp_id: str, sc: dict[str, Any]) -> str:
     heading = _esc(sc.get("on_screen_text") or "Apne Project Ko Scale Karna Hai?")[:68]
     cta_btn = _esc(sc.get("card_metric") or "DM 'BUILD' NOW")[:24]
-    sub = _esc(sc.get("cta_subtext") or "Save & Follow for Daily AI + Full Stack Reels")[:60]
+    sub = _esc(sc.get("cta_subtext") or "Save & Share with 1 Dev Friend • Follow @codewithpiyush.ai")[:64]
     return f"""<template>
   <style>
     #root {{ width:1080px; height:1920px; background:radial-gradient(circle at 50% 35%,#0f172a 0%,#020617 80%); color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:150px 84px; display:flex; align-items:center; justify-content:center; text-align:center; }}
@@ -251,14 +251,51 @@ def _scene_html_cta(comp_id: str, sc: dict[str, Any]) -> str:
 </template>"""
 
 
+def _generate_topic_cover_png(out_png: Path, title: str, badge: str, metric: str, seed: int = 0) -> None:
+    """Generate a unique, high-contrast 1080x1920 cover image per Reel so the IG grid never looks repetitive."""
+    import textwrap
+    from PIL import Image, ImageDraw, ImageFont
+
+    palettes = [
+        (56, 189, 248),   # cyan
+        (99, 102, 241),   # indigo
+        (16, 185, 129),   # emerald
+        (245, 158, 11),   # amber
+    ]
+    accent = palettes[seed % len(palettes)]
+
+    def _f(sz: int, bold: bool = False):
+        for p in (["C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeui.ttf"] if bold else ["C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/segoeui.ttf"]):
+            if Path(p).exists():
+                return ImageFont.truetype(p, sz)
+        return ImageFont.load_default()
+
+    img = Image.new("RGB", (1080, 1920), (10, 14, 26))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([56, 360, 1024, 1540], radius=40, fill=(18, 25, 44), outline=accent, width=4)
+    d.rounded_rectangle([310, 420, 770, 488], radius=34, fill=(30, 41, 59), outline=accent, width=2)
+    d.text((370, 438), "@codewithpiyush.ai", font=_f(30, True), fill=(255, 255, 255))
+    b_txt = str(badge or "TECH & AI")[:22].upper()
+    d.rounded_rectangle([118, 548, 118 + max(260, len(b_txt) * 20 + 48), 614], radius=16, fill=accent)
+    d.text((144, 565), b_txt, font=_f(28, True), fill=(15, 23, 42))
+    y = 665
+    for ln in textwrap.wrap(str(title), width=18)[:3]:
+        d.text((118, y), ln, font=_f(78, True), fill=(255, 255, 255))
+        y += 96
+    d.rounded_rectangle([118, 1160, 962, 1430], radius=26, fill=(9, 13, 24), outline=(51, 65, 85), width=3)
+    d.text((160, 1205), str(metric or "SAVE & SHARE")[:18], font=_f(78, True), fill=accent)
+    d.text((160, 1320), "Watch till the end • 25s Breakdown", font=_f(34, False), fill=(203, 213, 225))
+    img.save(out_png, quality=95)
+
+
 def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
-    """Render any researched reel_data using the 9-Tool HyperFrames + EarShot Studio pipeline."""
+    """Render any researched reel_data using the 9-Tool HyperFrames + EarShot Studio pipeline (22-28s high-retention)."""
     hf_cmd = _find_hyperframes_cmd()
     if not hf_cmd:
         return None
 
     script = reel_data.get("script") or reel_data
-    scenes = list(script.get("scenes") or [])
+    scenes = list(script.get("scenes") or [])[:5]
     if not scenes:
         return None
 
@@ -274,25 +311,31 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
     comp_dir.mkdir(parents=True, exist_ok=True)
     audio_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Generate per-scene Hinglish voiceover
+    # 1. Generate per-scene Hinglish voiceover (tight 22-28s high-retention pacing)
     import edge_tts
 
     beats: list[dict[str, Any]] = []
-    cursor = 0.25
+    cursor = 0.18
     for idx, sc in enumerate(scenes):
         spoken = str(sc.get("narration") or sc.get("voiceover") or sc.get("on_screen_text") or "").strip()
         if not spoken:
             continue
+        # Keep each beat punchy so total Reel stays within 22-29s for max completion rate
+        words = spoken.split()
+        if len(words) > 15:
+            spoken = " ".join(words[:15]).rstrip(",;:") + "."
         mp3_p = audio_dir / f"vo_{idx}.mp3"
         tts_txt = _normalize_tts_hinglish(spoken, use_devanagari=False)
-        asyncio.run(edge_tts.Communicate(tts_txt, "en-IN-PrabhatNeural", rate="+6%").save(str(mp3_p)))
+        asyncio.run(edge_tts.Communicate(tts_txt, "en-IN-PrabhatNeural", rate="+12%").save(str(mp3_p)))
         pr = subprocess.run(
             ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp3_p)],
             capture_output=True, text=True, check=True,
         )
-        dur = max(2.2, float(pr.stdout.strip()))
+        dur = max(1.8, float(pr.stdout.strip()))
         beats.append({"idx": idx, "sc": sc, "spoken": spoken, "src": f"assets/audio/vo_{idx}.mp3", "start": round(cursor, 3), "dur": round(dur, 3)})
-        cursor += dur + 0.28
+        cursor += dur + 0.14
+        if cursor > 28.0:
+            break
 
     if not beats:
         return None
@@ -416,5 +459,16 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
 
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([*hf_cmd, "render", str(proj_dir), "-o", str(out_mp4.resolve())], check=True)
+    try:
+        s0 = scenes[0]
+        _generate_topic_cover_png(
+            out_mp4.with_suffix(".cover.png"),
+            title=str(s0.get("on_screen_text") or title),
+            badge=str(s0.get("card_badge") or s0.get("stage") or "TECH & AI"),
+            metric=str(s0.get("card_metric") or "SAVE THIS"),
+            seed=reel_id,
+        )
+    except Exception:
+        pass
     shutil.rmtree(proj_dir, ignore_errors=True)
     return out_mp4 if out_mp4.exists() else None
