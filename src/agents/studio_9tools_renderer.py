@@ -128,6 +128,130 @@ def _build_scene_image_prompt(sc: dict[str, Any], title: str, bi: int) -> str:
     return f"{real_ctx}, {vis[:90]}, photorealistic real life photo, 35mm lens, shallow depth of field, no text, no watermark"
 
 
+def _scene_html_dark_desk_showcase(comp_id: str, sc: dict[str, Any], title: str) -> str:
+    """High-contrast Dark-Desk 3D Laptop + RGB Keyboard + Smooth-Scrolling Luxury Website Showcase (inspired by @genz.webdeveloper)."""
+    hook_txt = _esc(sc.get("on_screen_text") or "Your brand deserves a website like this")[:56]
+    brand_sub = _esc(sc.get("cta_subtext") or "Custom Full-Stack + GSAP Web Experience")[:48]
+    metric = _esc(sc.get("card_metric") or "LIVE BUILD")[:14]
+    keys_row1 = "".join('<div class="k"></div>' for _ in range(13))
+    keys_row2 = "".join('<div class="k"></div>' for _ in range(12))
+    keys_row3 = '<div class="k"></div><div class="k"></div><div class="k space"></div><div class="k"></div><div class="k"></div>'
+    return f"""<template>
+  <style>
+    #root {{
+      width:1080px; height:1920px; background:#020305; color:#ffffff;
+      font-family:'Inter','Segoe UI',sans-serif; padding:120px 56px 0; position:relative; overflow:hidden;
+    }}
+    .hook-bar {{
+      display:flex; align-items:flex-start; gap:20px; margin:20px 18px 56px;
+    }}
+    .accent-line {{
+      width:6px; height:86px; border-radius:4px; background:#ef4444; box-shadow:0 0 18px rgba(239,68,68,.75); flex-shrink:0;
+    }}
+    .hook-title {{
+      font-size:44px; font-weight:800; line-height:1.18; letter-spacing:-0.02em; color:#f8fafc;
+    }}
+    .desk-stage {{
+      width:968px; margin:0 auto; perspective:1600px;
+    }}
+    .laptop-lid {{
+      width:940px; height:760px; margin:0 auto; border-radius:28px 28px 8px 8px;
+      background:#090b0f; border:14px solid #181c24; border-bottom-width:22px;
+      box-shadow:0 0 90px rgba(56,189,248,.18), 0 -10px 60px rgba(244,63,94,.12);
+      overflow:hidden; position:relative; transform:rotateX(4deg);
+    }}
+    .site-scroll {{
+      width:100%; position:absolute; top:0; left:0;
+    }}
+    .sec-hero {{
+      height:420px; background:linear-gradient(135deg,#7f1d1d 0%,#450a0a 60%,#1c1917 100%);
+      padding:46px 42px; display:flex; flex-direction:column; justify-content:space-between;
+    }}
+    .sec-cream {{
+      background:#faf7f2; color:#1c1917; padding:42px;
+    }}
+    .prod-grid {{
+      display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:24px;
+    }}
+    .prod-card {{
+      background:#ffffff; border:1px solid #e7e5e4; border-radius:14px; overflow:hidden; padding:14px;
+    }}
+    .prod-img {{
+      height:150px; border-radius:10px; background:linear-gradient(135deg,#be123c,#fbbf24); margin-bottom:12px;
+    }}
+    .sec-plum {{
+      background:linear-gradient(180deg,#3b0722 0%,#1f0412 100%); color:#fef3c7; padding:48px 42px;
+    }}
+    .kbd-base {{
+      width:980px; height:240px; margin:-8px auto 0;
+      background:linear-gradient(180deg,#11141b 0%,#050608 100%);
+      border-radius:10px 10px 36px 36px; border-top:3px solid #272d3a;
+      transform:rotateX(52deg); transform-origin:top center; padding:26px 54px;
+      box-shadow:0 36px 80px rgba(0,0,0,.95);
+    }}
+    .k-row {{ display:flex; gap:10px; justify-content:center; margin-bottom:10px; }}
+    .k {{
+      width:56px; height:34px; border-radius:7px; background:#090b10;
+      border:1px solid rgba(56,189,248,.65); box-shadow:0 0 12px rgba(56,189,248,.35);
+    }}
+    .k.space {{ width:320px; }}
+  </style>
+  <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+    <div id="hk" class="hook-bar">
+      <div class="accent-line"></div>
+      <div>
+        <div class="hook-title">{hook_txt}</div>
+        <div style="font-size:22px;color:#94a3b8;margin-top:10px;font-weight:600;">{brand_sub}</div>
+      </div>
+    </div>
+    <div class="desk-stage">
+      <div class="laptop-lid">
+        <div id="site-page" class="site-scroll">
+          <div class="sec-hero">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:18px;letter-spacing:.14em;color:#fde68a;">
+              <span>ATELIER // LUXURY</span><span>NEW COLLECTION · {metric}</span>
+            </div>
+            <div>
+              <div style="font-family:Georgia,serif;font-size:58px;line-height:1.05;color:#fff7ed;">Crafted For<br/>Modern Brands.</div>
+              <div style="display:inline-block;margin-top:22px;padding:12px 28px;border-radius:999px;background:#f59e0b;color:#1c1917;font-size:20px;font-weight:800;">Explore Collection →</div>
+            </div>
+          </div>
+          <div class="sec-cream">
+            <div style="font-size:15px;letter-spacing:.16em;color:#991b1b;font-weight:800;">FEATURED DROPS</div>
+            <div style="font-family:Georgia,serif;font-size:40px;margin-top:6px;">New Arrivals &amp; Best Sellers</div>
+            <div class="prod-grid">
+              <div class="prod-card"><div class="prod-img"></div><div style="font-weight:800;font-size:18px;">Signature Edit</div><div style="color:#78716c;font-size:16px;">₹4,999</div></div>
+              <div class="prod-card"><div class="prod-img" style="background:linear-gradient(135deg,#0f766e,#38bdf8);"></div><div style="font-weight:800;font-size:18px;">Studio Series</div><div style="color:#78716c;font-size:16px;">₹6,499</div></div>
+              <div class="prod-card"><div class="prod-img" style="background:linear-gradient(135deg,#7c2d12,#f59e0b);"></div><div style="font-weight:800;font-size:18px;">Royal Craft</div><div style="color:#78716c;font-size:16px;">₹8,999</div></div>
+            </div>
+          </div>
+          <div class="sec-plum">
+            <div style="font-size:15px;letter-spacing:.16em;color:#fcd34d;font-weight:800;">EDITORIAL SHOWCASE</div>
+            <div style="font-family:Georgia,serif;font-size:44px;margin-top:8px;">The Bridal &amp; Couture Line</div>
+            <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:20px;margin-top:24px;">
+              <div style="height:260px;border-radius:18px;background:linear-gradient(135deg,#9f1239,#f59e0b);padding:24px;display:flex;align-items:flex-end;font-family:Georgia,serif;font-size:30px;color:#fff;">First Light</div>
+              <div style="height:260px;border-radius:18px;background:linear-gradient(135deg,#4c1d95,#ec4899);padding:24px;display:flex;align-items:flex-end;font-family:Georgia,serif;font-size:30px;color:#fff;">Courtyard Air</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="kbd-base">
+        <div class="k-row">{keys_row1}</div>
+        <div class="k-row">{keys_row2}</div>
+        <div class="k-row">{keys_row3}</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    tl.from("#hk", {{ y: 18, opacity: 0, duration: 0.45 }}, 0.02);
+    tl.to("#site-page", {{ y: -560, duration: 4.5, ease: "power1.inOut" }}, 0.25);
+    tl.to(".k", {{ borderColor: "rgba(236,72,153,.8)", boxShadow: "0 0 14px rgba(236,72,153,.45)", duration: 1.8, yoyo: true, repeat: 1 }}, 0.3);
+    window.__timelines["{comp_id}"] = tl; tl.seek(0);
+  </script>
+</template>"""
+
+
 def _scene_html_gsap_3d_bento(comp_id: str, sc: dict[str, Any], title: str) -> str:
     """Trending Instagram 3D GSAP Motion Scene: Kinetic 3D Split-Text + Exploding 3D Bento Layers."""
     heading = _esc(sc.get("on_screen_text") or title)[:36]
@@ -764,6 +888,8 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
 
         if bi == len(beats) - 1:
             html_txt = _scene_html_cta(comp_id, sc, img_src=img_src)
+        elif any(k in blob for k in ("website", "brand", "showcase", "ecommerce", "luxury", "saree", "storefront", "portfolio")):
+            html_txt = _scene_html_dark_desk_showcase(comp_id, sc, title)
         elif sc.get("code_lines"):
             html_txt = _scene_html_phone_code(comp_id, sc, title, img_src=img_src)
         elif any(k in blob for k in ("gsap", "3d", "bento", "parallax", "scrolltrigger", "splittext", "liquid glass")):
