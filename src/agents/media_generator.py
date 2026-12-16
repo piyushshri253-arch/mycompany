@@ -379,13 +379,16 @@ def generate_carousel_images(script: dict[str, Any], out_dir: Path, base_name: s
     return slides
 
 
-def generate_ai_scene_image(visual_prompt: str, out_path: Path, seed: int = 1) -> Path | None:
+def generate_ai_scene_image(visual_prompt: str, out_path: Path, seed: int = 1, photorealistic: bool = False) -> Path | None:
     """Generate a crisp 9:16 HD AI scene image via Fal.ai Flux (or Pollinations fallback, zero text)."""
     import urllib.parse
     import httpx
 
-    short_vis = " ".join((visual_prompt or "tech developer with AI robot").split())[:140]
-    clean_prompt = f"{short_vis}, ultra sharp 3D studio render dark indigo lighting, 8k, no text"
+    short_vis = " ".join((visual_prompt or "tech developer with laptop").split())[:240]
+    if photorealistic or "photorealistic" in short_vis.lower() or "real" in short_vis.lower():
+        clean_prompt = f"{short_vis}, candid DSLR photography, natural lighting, sharp focus, no text, no watermark"
+    else:
+        clean_prompt = f"{short_vis}, ultra sharp 3D studio render dark indigo lighting, 8k, no text"
     if FAL_KEY:
         try:
             with httpx.Client(timeout=30.0) as client:

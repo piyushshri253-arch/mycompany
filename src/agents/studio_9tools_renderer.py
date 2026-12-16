@@ -109,18 +109,23 @@ _BASE_PHONE_CSS = """
 
 
 def _build_scene_image_prompt(sc: dict[str, Any], title: str, bi: int) -> str:
-    """Build a crisp photorealistic / 3D-object visual prompt specific to the scene's topic."""
+    """Build a realistic, relatable real-world photography prompt matching what the script is talking about."""
+    spoken = str(sc.get("narration") or sc.get("spoken") or "").strip()
     vis = str(sc.get("visual") or sc.get("broll_query") or sc.get("on_screen_text") or title).strip()
-    stage = str(sc.get("stage") or "").lower()
-    if bi == 0 or "hook" in stage or "problem" in stage:
-        mood = "dramatic red and teal rim lighting, overloaded glowing server rack or stressed developer desk, photorealistic 3D studio render"
-    elif "code" in stage or sc.get("code_lines"):
-        mood = "clean futuristic 3D glowing holographic server crystal and high-speed data fiber, emerald and gold studio lighting"
-    elif bi >= 3 or "payoff" in stage or "result" in stage:
-        mood = "sleek 3D rocket launch and glowing green performance gauge dashboard object, dark obsidian studio, 8k photorealistic"
+    blob = f"{title} {vis} {spoken}".lower()
+
+    if any(k in blob for k in ("shop", "store", "clinic", "business", "dukaan", "customer", "order", "invoice", "billing")):
+        real_ctx = "real modern Indian retail shop owner at counter checking live web dashboard on laptop and smartphone, natural warm shop lighting"
+    elif any(k in blob for k in ("instagram", "reel", "dm", "comment", "social", "follower")):
+        real_ctx = "real creator hand holding iPhone showing Instagram app notifications and analytics at a clean wooden desk, realistic natural daylight"
+    elif any(k in blob for k in ("browser", "chrome", "selenium", "scrape", "form", "website", "web app", "saas", "dashboard")):
+        real_ctx = "real developer MacBook Pro on modern office desk displaying clean web application interface and automated browser tabs, realistic office lighting"
+    elif sc.get("code_lines") or any(k in blob for k in ("python", "code", "api", "redis", "database", "server")):
+        real_ctx = "real software engineer hands typing on mechanical keyboard in front of crisp monitor showing clean dark IDE code, realistic desk setup"
     else:
-        mood = "ultra sharp 3D isometric tech object and glassmorphic hardware render, dark emerald studio lighting, 8k"
-    return f"{vis}, {title[:60]}, {mood}, no text, no watermark"
+        real_ctx = "real tech founder working on modern laptop web application in bright realistic studio office"
+
+    return f"{real_ctx}, {vis[:90]}, photorealistic real life photo, 35mm lens, shallow depth of field, no text, no watermark"
 
 
 def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str, img_src: str = "") -> str:
@@ -465,7 +470,7 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
         for bi_k, b_k in enumerate(beats):
             out_img = img_dir / f"scene_{bi_k}.png"
             prompt_k = _build_scene_image_prompt(b_k["sc"], title, bi_k)
-            res_img = generate_ai_scene_image(prompt_k, out_img, seed=reel_id * 10 + bi_k + 1)
+            res_img = generate_ai_scene_image(prompt_k, out_img, seed=reel_id * 10 + bi_k + 1, photorealistic=True)
             if res_img and res_img.exists() and res_img.stat().st_size > 10_000:
                 scene_imgs[bi_k] = f"assets/images/scene_{bi_k}.png"
     except Exception:
