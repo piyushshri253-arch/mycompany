@@ -1,6 +1,6 @@
 {
   "series_name": "LeadOps AI — Production SaaS",
-  "next_episode": 3,
+  "next_episode": 4,
   "published": [
     {
       "episode": 1,
@@ -17,6 +17,14 @@
       "url": "https://youtu.be/1IcMgRlzKeY",
       "thumbnail_set": true,
       "published_at": "2026-12-13T19:24:52.139665"
+    },
+    {
+      "episode": 3,
+      "title": "Build Production AI SaaS (Ep 3): FastAPI Endpoints & Non-Blocking Redis Queue",
+      "youtube_id": "LAtWEqTkjQk",
+      "url": "https://youtu.be/LAtWEqTkjQk",
+      "thumbnail_set": true,
+      "published_at": "2026-12-16T11:50:10.447207"
     }
   ]
 }

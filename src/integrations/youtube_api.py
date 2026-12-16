@@ -49,11 +49,11 @@ def upload_youtube_video(
         raise FileNotFoundError(f"Video file not found: {file_path}")
 
     token = _get_access_token()
-    clean_title = (title or "Tech & AI Breakdown").strip()[:90]
+    clean_title = (title or "Tech & AI Breakdown").replace("<", "").replace(">", "").strip()[:90]
     if is_short and "#shorts" not in clean_title.lower():
         clean_title = f"{clean_title[:82]} #Shorts"
 
-    desc = (description or "").strip()
+    desc = (description or "").replace("<", "").replace(">", "").strip()
     if is_short and "#shorts" not in desc.lower():
         desc = f"{desc}\n\n#Shorts".strip()
 
