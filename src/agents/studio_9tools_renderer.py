@@ -128,6 +128,182 @@ def _build_scene_image_prompt(sc: dict[str, Any], title: str, bi: int) -> str:
     return f"{real_ctx}, {vis[:90]}, photorealistic real life photo, 35mm lens, shallow depth of field, no text, no watermark"
 
 
+def _scene_html_repo_runner(comp_id: str, sc: dict[str, Any], title: str, bi: int) -> str:
+    """Bespoke GitHub / Repo / Engine runner UI (matches reference video's lime/obsidian REPO card)."""
+    heading = _esc(sc.get("on_screen_text") or title)[:44]
+    repo_lbl = _esc(sc.get("card_badge") or f"REPO 0{bi} // LIVE ENGINE")[:28]
+    repo_url = _esc(sc.get("repo_url") or f"https://github.com/piyush-ai/{title.lower().replace(' ', '-')[:22]}")
+    metric = _esc(sc.get("card_metric") or "100%")[:14]
+    sub = _esc(sc.get("cta_subtext") or "Open-Source Production Engine")[:46]
+    return f"""<template>
+  <style>
+    #root {{
+      width:1080px; height:1920px; background:radial-gradient(circle at 50% 12%, #13210d 0%, #070a08 55%, #040605 100%);
+      color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:110px 64px; position:relative; overflow:hidden;
+    }}
+    .top-hl {{ text-align:center; font-size:66px; font-weight:900; letter-spacing:-0.02em; line-height:1.1; margin-bottom:18px; }}
+    .top-hl .lime {{ color:#bef264; text-shadow:0 0 28px rgba(190,242,100,.45); }}
+    .sub-m {{ text-align:center; font-family:'Consolas',monospace; font-size:24px; color:#94a3b8; margin-bottom:46px; }}
+    .repo-bar {{
+      background:rgba(15,22,16,.92); border:2px solid rgba(190,242,100,.45); border-radius:26px;
+      padding:24px 28px; display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:28px;
+      box-shadow:0 20px 50px rgba(0,0,0,.6);
+    }}
+    .url-box {{
+      flex:1; background:#050806; border:1px solid #273528; border-radius:16px; padding:18px 22px;
+      font-family:'Consolas',monospace; font-size:24px; color:#e2e8f0; white-space:nowrap; overflow:hidden;
+    }}
+    .run-btn {{
+      background:#bef264; color:#070a08; font-size:24px; font-weight:900; padding:18px 34px; border-radius:16px;
+      box-shadow:0 0 24px rgba(190,242,100,.4);
+    }}
+    .panel {{
+      background:rgba(14,19,15,.94); border:2px solid #233024; border-radius:30px; padding:34px;
+      box-shadow:0 30px 70px rgba(0,0,0,.7);
+    }}
+    .stat-grid {{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin:28px 0 34px; }}
+    .stat-box {{
+      background:#090d0a; border:2px solid #2a3a2b; border-radius:20px; padding:22px;
+    }}
+    .stat-lbl {{ font-family:'Consolas',monospace; font-size:17px; color:#94a3b8; margin-bottom:8px; }}
+    .stat-val {{ font-size:38px; font-weight:900; color:#ffffff; }}
+    .prog-track {{ width:100%; height:14px; background:#141d15; border-radius:999px; overflow:hidden; margin-top:16px; }}
+    .prog-fill {{ width:0%; height:100%; background:#bef264; border-radius:999px; box-shadow:0 0 16px #bef264; }}
+    .laser {{ position:absolute; left:0; right:0; bottom:180px; height:2px; background:linear-gradient(90deg,transparent,#bef264,transparent); opacity:.7; }}
+  </style>
+  <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+    <div class="top-hl"><span class="lime">{heading}</span></div>
+    <div class="sub-m">{sub}</div>
+    <div id="rbar" class="repo-bar">
+      <div style="font-family:'Consolas',monospace;font-size:20px;color:#bef264;font-weight:700;">{repo_lbl}</div>
+    </div>
+    <div id="rurl" class="repo-bar" style="padding:18px 22px;">
+      <div class="url-box">{repo_url}</div>
+      <div id="runb" class="run-btn">RUN</div>
+    </div>
+    <div id="rpan" class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:'Consolas',monospace;font-size:22px;color:#cbd5e1;">GITHUB REPO // ACTIVE</span>
+        <span style="padding:8px 20px;border-radius:999px;background:#bef264;color:#070a08;font-size:20px;font-weight:900;">OPEN SOURCE</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-lbl">MODE</div><div class="stat-val" style="color:#bef264;">AUTO</div></div>
+        <div class="stat-box"><div class="stat-lbl">RESULT</div><div class="stat-val">{metric}</div></div>
+        <div class="stat-box"><div class="stat-lbl">COST</div><div class="stat-val">FREE</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-family:'Consolas',monospace;font-size:20px;color:#cbd5e1;">
+        <span>EXECUTING PIPELINE</span><span style="color:#bef264;">100%</span>
+      </div>
+      <div class="prog-track"><div id="pfill" class="prog-fill"></div></div>
+    </div>
+    <div class="laser"></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    tl.from("#rbar, #rurl", {{ y: 24, opacity: 0, stagger: 0.12, duration: 0.4 }}, 0.05);
+    tl.to("#runb", {{ scale: 0.92, duration: 0.18, yoyo: true, repeat: 1 }}, 0.45);
+    tl.from("#rpan", {{ y: 30, opacity: 0, duration: 0.45 }}, 0.35);
+    tl.to("#pfill", {{ width: "100%", duration: 1.8, ease: "power2.out" }}, 0.65);
+    window.__timelines["{comp_id}"] = tl; tl.seek(0);
+  </script>
+</template>"""
+
+
+def _scene_html_waveform(comp_id: str, sc: dict[str, Any], title: str) -> str:
+    """Bespoke Audio / Voice Waveform Visualizer (matches reference video's LISTENING card)."""
+    heading = _esc(sc.get("on_screen_text") or title)[:44]
+    badge = _esc(sc.get("card_badge") or "VOICE & AUDIO ENGINE")[:28]
+    sub = _esc(sc.get("cta_subtext") or "Real-time studio vocal & SFX sync")[:46]
+    bars = "".join(
+        f'<div class="wbar" style="height:{38 + ((i * 37) % 130)}px;background:{"#bef264" if i < 14 else "#2d3a2e"};"></div>'
+        for i in range(30)
+    )
+    return f"""<template>
+  <style>
+    #root {{
+      width:1080px; height:1920px; background:radial-gradient(circle at 50% 12%, #13210d 0%, #070a08 55%, #040605 100%);
+      color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:140px 64px; position:relative; overflow:hidden;
+    }}
+    .top-hl {{ text-align:center; font-size:66px; font-weight:900; line-height:1.1; margin-bottom:20px; }}
+    .top-hl .lime {{ color:#bef264; text-shadow:0 0 28px rgba(190,242,100,.45); }}
+    .sub-m {{ text-align:center; font-family:'Consolas',monospace; font-size:24px; color:#94a3b8; margin-bottom:64px; }}
+    .wave-card {{
+      background:rgba(14,19,15,.94); border:2px solid #263528; border-radius:32px; padding:42px;
+      box-shadow:0 34px 80px rgba(0,0,0,.75);
+    }}
+    .wave-row {{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      height:210px; background:#060907; border-radius:22px; padding:24px 28px; margin-top:34px;
+    }}
+    .wbar {{ width:12px; border-radius:999px; }}
+  </style>
+  <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+    <div class="top-hl"><span class="lime">{heading}</span></div>
+    <div class="sub-m">{sub}</div>
+    <div id="wc" class="wave-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-family:'Consolas',monospace;font-size:22px;color:#bef264;">● {badge}</span>
+        <span style="padding:8px 22px;border-radius:999px;border:2px solid #bef264;color:#bef264;font-size:20px;font-weight:800;">LISTENING</span>
+      </div>
+      <div class="wave-row">{bars}</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    tl.from("#wc", {{ scale: 0.94, opacity: 0, duration: 0.45 }}, 0.05);
+    tl.to(".wbar", {{ scaleY: 1.35, stagger: {{ each: 0.04, repeat: 3, yoyo: true }}, duration: 0.28, ease: "sine.inOut" }}, 0.2);
+    window.__timelines["{comp_id}"] = tl; tl.seek(0);
+  </script>
+</template>"""
+
+
+def _scene_html_status_diagnostic(comp_id: str, sc: dict[str, Any], title: str) -> str:
+    """Bespoke Red Diagnostic / Failure Card (matches reference video's RESTRICTED / ❌ rows)."""
+    heading = _esc(sc.get("on_screen_text") or title)[:44]
+    badge = _esc(sc.get("card_badge") or "SYSTEM.STATUS // DEFAULT")[:28]
+    metric = _esc(sc.get("card_metric") or "RESTRICTED")[:16]
+    before_txt = _esc(sc.get("before_text") or "Manual workflow fails on UI change")[:38]
+    sub = _esc(sc.get("cta_subtext") or "90% setups yahin ruk jaate hain")[:46]
+    return f"""<template>
+  <style>
+    #root {{
+      width:1080px; height:1920px; background:radial-gradient(circle at 50% 14%, #240d10 0%, #080708 55%, #040405 100%);
+      color:#f8fafc; font-family:'Inter','Segoe UI',sans-serif; padding:120px 64px; position:relative; overflow:hidden;
+    }}
+    .top-hl {{ text-align:center; font-size:64px; font-weight:900; line-height:1.12; margin-bottom:20px; color:#f87171; text-shadow:0 0 28px rgba(248,113,113,.4); }}
+    .sub-m {{ text-align:center; font-family:'Consolas',monospace; font-size:24px; color:#94a3b8; margin-bottom:54px; }}
+    .diag-card {{
+      background:rgba(18,13,14,.94); border:2px solid rgba(248,113,113,.55); border-radius:30px; padding:38px;
+      box-shadow:0 34px 80px rgba(0,0,0,.75);
+    }}
+    .err-row {{
+      background:rgba(45,18,20,.65); border:2px solid rgba(248,113,113,.45); border-radius:20px;
+      padding:24px 28px; margin-top:20px; font-size:28px; font-weight:800; color:#fca5a5;
+      display:flex; align-items:center; gap:18px;
+    }}
+  </style>
+  <div id="root" data-composition-id="{comp_id}" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+    <div class="top-hl">{heading}</div>
+    <div class="sub-m">{sub}</div>
+    <div id="dc" class="diag-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:26px;">
+        <span style="font-family:'Consolas',monospace;font-size:22px;color:#e2e8f0;">● {badge}</span>
+        <span style="padding:8px 22px;border-radius:999px;background:#ef4444;color:#fff;font-size:20px;font-weight:900;">{metric}</span>
+      </div>
+      <div id="r1" class="err-row"><span>❌</span><span>{before_txt}</span></div>
+      <div id="r2" class="err-row"><span>❌</span><span>{sub}</span></div>
+      <div id="r3" class="err-row"><span>❌</span><span>Zero auto-recovery</span></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    tl.from("#dc", {{ scale: 0.94, opacity: 0, duration: 0.4 }}, 0.05);
+    tl.from("#r1, #r2, #r3", {{ x: -24, opacity: 0, stagger: 0.24, duration: 0.35 }}, 0.25);
+    window.__timelines["{comp_id}"] = tl; tl.seek(0);
+  </script>
+</template>"""
+
+
 def _scene_html_story_phone(comp_id: str, sc: dict[str, Any], title: str, img_src: str = "") -> str:
     badge = _esc((sc.get("card_badge") or sc.get("stage") or "REAL PROBLEM").upper()[:20])
     heading = _esc(sc.get("on_screen_text") or title)[:48]
@@ -489,13 +665,20 @@ def render_studio_9tools_reel(reel_data: dict[str, Any], out_mp4: Path) -> Path 
         comp_id = f"scene_{bi}"
         sc = b["sc"]
         img_src = scene_imgs.get(bi, "")
+        blob = f"{sc.get('stage','')} {sc.get('narration','')} {sc.get('on_screen_text','')} {title}".lower()
 
-        if bi == 0:
-            html_txt = _scene_html_story_phone(comp_id, sc, title, img_src=img_src)
-        elif bi == len(beats) - 1:
+        if bi == len(beats) - 1:
             html_txt = _scene_html_cta(comp_id, sc, img_src=img_src)
         elif sc.get("code_lines"):
             html_txt = _scene_html_phone_code(comp_id, sc, title, img_src=img_src)
+        elif any(k in blob for k in ("github", "repo", "open source", "open-source", "engine", "url", "link")):
+            html_txt = _scene_html_repo_runner(comp_id, sc, title, bi + 1)
+        elif any(k in blob for k in ("audio", "voice", "sound", "aawaaz", "sunta", "mic", "listen")):
+            html_txt = _scene_html_waveform(comp_id, sc, title)
+        elif bi == 0 and any(k in blob for k in ("band", "crash", "fail", "slow", "galti", "miss", "nahi", "error")):
+            html_txt = _scene_html_status_diagnostic(comp_id, sc, title)
+        elif bi == 0:
+            html_txt = _scene_html_story_phone(comp_id, sc, title, img_src=img_src)
         else:
             html_txt = _scene_html_interactive_app(comp_id, sc, title, img_src=img_src)
 
