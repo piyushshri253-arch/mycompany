@@ -1,12 +1,12 @@
 {
   "id": 1,
-  "created_at": "2026-12-16T21:57:06",
+  "created_at": "2026-12-17T18:36:20",
   "status": "pending",
   "demo_mode": false,
   "research": {
-    "selected_topic": "AI SaaS: What it is, how it works & top tools in 2026 - Netguru",
+    "selected_topic": "real-world gen AI use cases from the world's leading organizations - Google Cloud",
     "source": "IG Competitor / Trends",
-    "source_url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9iSVhqUEN5d3ZwN0V2eUhGT1YwWXp5bERxR1BCN0V0WFNLWlRhWDgzUUlZdC1nVnAtUGczWk9lQmdHUk5lbzdhRUpueHhVc2thanVTczd0S3dzZw?oc=5",
+    "source_url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNNFZzcHc0ckFXSnFSMkVKZ3JyZmdlWmZpOGpOOFJWZUszN1dsaFl5MndRVWloX0Y3ZjRRanhhYTlqTGlLVjQwazVvQ2dyMlAwQU1SR3ZHSmxXYUlCSTZjblV0THNEaVlTM21XMGdwc0xYcnRyWUdZcFBmZHdIWXdfLWxRWUpnVm95WW9WLVZWcVFKMzU0RHdXR3ZKRQ?oc=5",
     "why_viral": "Trending across IG Competitor / Trends with strong developer & builder demand.",
     "competitor_insight": "Modeled on @nodzconnected.ai (Animated Multi-Agent Workflow Diagram).",
     "broll_keywords": [
@@ -16,7 +16,7 @@
       "programmer laptop workspace"
     ],
     "key_facts": [
-      "AI SaaS: What it is, how it works & top tools in 2026 - Netguru"
+      "real-world gen AI use cases from the world's leading organizations - Google Cloud"
     ]
   },
   "analysis": {
@@ -28,33 +28,33 @@
   },
   "hooks": {
     "candidates": [
-      "AI SaaS: What it is, how it works & top tools in 2026 -"
+      "real-world gen AI use cases from the world's leading or"
     ],
-    "best_hook": "AI SaaS: What it is, how it works & top tools in 2026 -",
+    "best_hook": "real-world gen AI use cases from the world's leading or",
     "hook_reason": "Fallback hold."
   },
   "script": {
-    "title": "AI SaaS: What it is, how it works & top tools in 2026 - Netg",
+    "title": "real-world gen AI use cases from the world's leading organiz",
     "duration_seconds": 10,
     "visual_theme": "inside_out_blueprint",
     "voice_effect": "energetic_creator",
     "video_effect": "smooth_blueprint_glide",
     "sfx_style": "pop_whoosh_every_cut",
     "modeled_creator": "@nodzconnected.ai",
-    "hook": "AI SaaS: What it is, how it works & top tools in 2026 -",
+    "hook": "real-world gen AI use cases from the world's leading or",
     "scenes": [
       {
         "time": "0-3s",
-        "spoken": "AI SaaS: What it is, how it works & top tools in 2026 -",
+        "spoken": "real-world gen AI use cases from the world's leading or",
         "on_screen_text": "PENDING REVIEW",
         "visual": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
         "broll_query": "developer coding dark screen",
         "card_badge": "HOLD",
-        "card_title": "AI SaaS: What it is, how it works & ",
+        "card_title": "real-world gen AI use cases from the",
         "card_metric": "LLM Fallback"
       }
     ],
-    "caption": "AI SaaS: What it is, how it works & top tools in 2026 - Netguru",
+    "caption": "real-world gen AI use cases from the world's leading organizations - Google Cloud",
     "hashtags": [
       "#Python",
       "#AI",
@@ -66,9 +66,9 @@
     "passed": false,
     "score": 3,
     "flags": [
-      "LLM fallback triggered: All LLM providers failed: Groq: Client error '429 Too Many Requests' for url 'https://api.groq.com/openai/v1/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429 | Gemini: All Gemini models failed: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+      "LLM fallback triggered: Expecting value: line 1 column 1 (char 0)"
     ],
     "reviewer_notes": "Blocked auto-publish so repetitive fallback template never posts to IG/YT."
   },
-  "queued_date": "2026-12-17"
+  "queued_date": "2026-12-18"
 }
