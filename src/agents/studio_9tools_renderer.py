@@ -788,19 +788,72 @@ def _scene_html_cta(comp_id: str, sc: dict[str, Any], img_src: str = "") -> str:
 
 
 def _generate_topic_cover_png(out_png: Path, title: str, badge: str, metric: str, seed: int = 0) -> None:
-    """Generate a unique, high-contrast 1080x1920 cover image per Reel."""
+    """Generate a high-impact 1080x1920 cover using the branded Piyush Srivastava studio desk template."""
     import textwrap
     from PIL import Image, ImageDraw, ImageFont
 
-    palettes = [(250, 204, 21), (56, 189, 248), (52, 211, 153), (129, 140, 248)]
-    accent = palettes[seed % len(palettes)]
-
     def _f(sz: int, bold: bool = False):
-        for p in (["C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/segoeui.ttf"] if bold else ["C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/segoeui.ttf"]):
+        paths = (
+            [
+                "C:/Windows/Fonts/arialbi.ttf",
+                "C:/Windows/Fonts/arialbd.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            ]
+            if bold
+            else [
+                "C:/Windows/Fonts/segoeui.ttf",
+                "C:/Windows/Fonts/arial.ttf",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            ]
+        )
+        for p in paths:
             if Path(p).exists():
                 return ImageFont.truetype(p, sz)
         return ImageFont.load_default()
 
+    base_p = Path("assets/mockups/cover_master_base.png")
+    if base_p.exists():
+        img = Image.open(base_p).convert("RGB")
+        d = ImageDraw.Draw(img)
+        words = [w for w in str(title or "AI & Tech Demo").strip().split() if w]
+        if len(words) >= 2:
+            mid = max(1, len(words) // 2)
+            line1 = " ".join(words[:mid])
+            line2 = " ".join(words[mid:])
+        else:
+            line1 = words[0] if words else "AI System"
+            line2 = str(badge or "Live Demo").title()
+
+        def _fit_font(txt: str, start_sz: int, max_w: int = 800):
+            sz = start_sz
+            while sz > 44:
+                fnt = _f(sz, True)
+                bb = d.textbbox((0, 0), txt, font=fnt)
+                if (bb[2] - bb[0]) <= max_w:
+                    return fnt, (bb[2] - bb[0]), (bb[3] - bb[1])
+                sz -= 6
+            fnt = _f(44, True)
+            bb = d.textbbox((0, 0), txt, font=fnt)
+            return fnt, (bb[2] - bb[0]), (bb[3] - bb[1])
+
+        f1, w1, h1 = _fit_font(line1, 102)
+        f2, w2, h2 = _fit_font(line2, 110)
+        d.text(((1080 - w1) // 2, 300), line1, font=f1, fill=(255, 255, 255))
+        y2 = 300 + h1 + 26
+        d.text(((1080 - w2) // 2, y2), line2, font=f2, fill=(28, 176, 246))
+        # Subtle cyan swoosh underline under line 2
+        arc_y = y2 + h2 + 22
+        d.arc([240, arc_y, 840, arc_y + 38], start=185, end=355, fill=(28, 176, 246), width=6)
+
+        sub_txt = f"|  {str(badge or 'AI Builder')[:20].title()}  |  {str(metric or 'Live Demo')[:20].title()}  |"
+        fs, ws, _ = _fit_font(sub_txt, 34, max_w=820)
+        d.text(((1080 - ws) // 2, arc_y + 42), sub_txt, font=fs, fill=(226, 232, 240))
+        img.save(out_png, quality=95)
+        return
+
+    palettes = [(250, 204, 21), (56, 189, 248), (52, 211, 153), (129, 140, 248)]
+    accent = palettes[seed % len(palettes)]
     img = Image.new("RGB", (1080, 1920), (6, 24, 26))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle([56, 360, 1024, 1540], radius=40, fill=(10, 38, 40), outline=accent, width=4)
