@@ -10,7 +10,7 @@ Replicates the high-retention @codewithpiyush.ai CAFE OS style (Dg_q2ovOOMW):
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import html
 import json
 import os
@@ -97,29 +97,66 @@ def _esc(s: Any) -> str:
     return html.escape(str(s or ""), quote=True)
 
 
-def _load_history() -> list[str]:
+def _load_history() -> dict[str, Any]:
     if HISTORY_FILE.exists():
         try:
             data = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
-            return list(data.get("used_slugs") or [])
+            if isinstance(data, dict):
+                return data
         except Exception:
             pass
-    return []
+    return {"used_slugs": [], "last_published_date_ist": ""}
 
 
-def _save_history(slug: str) -> None:
-    used = _load_history()
+def _save_history(slug: str, date_ist: str) -> None:
+    data = _load_history()
+    used = list(data.get("used_slugs") or [])
     if slug not in used:
         used.append(slug)
     HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
     HISTORY_FILE.write_text(
-        json.dumps({"used_slugs": used[-30:], "updated_at": datetime.now().isoformat()}, indent=2),
+        json.dumps(
+            {
+                "used_slugs": used[-30:],
+                "last_published_date_ist": date_ist,
+                "updated_at": datetime.now(timezone(timedelta(hours=5, minutes=30))).isoformat(),
+            },
+            indent=2,
+        ),
         encoding="utf-8",
     )
 
 
+def _already_published_recently(today_ist: str) -> str:
+    """Return reason string if morning reel already published today or any IG reel posted within 4h."""
+    hist = _load_history()
+    if hist.get("last_published_date_ist") == today_ist:
+        return f"Already published morning reel for {today_ist}"
+    try:
+        import httpx
+        ig_id = os.getenv("IG_USER_ID", "").strip()
+        tok = os.getenv("IG_ACCESS_TOKEN", "").strip()
+        if ig_id and tok:
+            r = httpx.get(
+                f"https://graph.facebook.com/v21.0/{ig_id}/media",
+                params={"fields": "id,timestamp", "limit": 2, "access_token": tok},
+                timeout=10.0,
+            )
+            if r.is_success:
+                for m in r.json().get("data") or []:
+                    ts_str = str(m.get("timestamp") or "")
+                    if ts_str:
+                        ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
+                        age_h = (datetime.now(timezone.utc) - ts).total_seconds() / 3600.0
+                        if age_h < 4.0:
+                            return f"IG reel {m.get('id')} was posted {age_h:.2f}h ago (<4h cooldown)"
+    except Exception:
+        pass
+    return ""
+
+
 def _pick_next_os_topic() -> dict[str, Any]:
-    used = set(_load_history())
+    used = set(_load_history().get("used_slugs") or [])
     for item in CURATED_OS_TOPICS:
         if item["slug"] not in used:
             return item
@@ -295,6 +332,12 @@ def run_morning_saas_os_reel(publish: bool = True) -> dict[str, Any]:
     import httpx
     from src.agents.interview_reel_agent import ensure_sound_library
 
+    today_ist = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y-%m-%d")
+    if publish:
+        skip_reason = _already_published_recently(today_ist)
+        if skip_reason:
+            return {"ok": True, "skipped": True, "reason": skip_reason}
+
     hf_cmd = _find_hyperframes_cmd()
     if not hf_cmd:
         return {"ok": False, "error": "HyperFrames CLI not found"}
@@ -465,5 +508,5 @@ def run_morning_saas_os_reel(publish: bool = True) -> dict[str, Any]:
                 result["yt_url"] = yt_res.get("url")
             except Exception as exc:
                 result["yt_error"] = str(exc)
-        _save_history(topic["slug"])
+        _save_history(topic["slug"], today_ist)
     return result

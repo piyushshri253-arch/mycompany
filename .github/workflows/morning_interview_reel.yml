@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: morning-saas-os-reel
+  cancel-in-progress: false
+
 jobs:
   render-and-publish-saas-os-reel:
     runs-on: ubuntu-latest
