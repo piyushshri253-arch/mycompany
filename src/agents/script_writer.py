@@ -154,7 +154,7 @@ TARGET DURATION: 35 to 60 seconds total (~95-155 spoken words across 6 punchy, h
 HUMAN STORYTELLING & TADKA RULES (MANDATORY — SOUNDS 100% HUMAN, NEVER LIKE AI):
 - Write like an energetic Indian tech creator talking directly to a friend — short punchy sentences (8-14 words per scene), natural pauses ("—", "...", "!"), and everyday Hinglish ("Ruko!", "Sach bataun?", "Dekho asli farq", "Seedha kaam ki baat").
 - NEVER use robotic textbook phrasing or stiff formal Hindi/English. Every word must roll off the tongue cleanly.
-- Scene 1 MUST be a pattern-interrupt scroll-stopper with an immediate curiosity gap ("Ruko! 90% log yeh ek galti roz karte hain...") so the viewer is forced to keep listening.
+- Scene 1 MUST be a pattern-interrupt scroll-stopper with an immediate curiosity gap ("90% log yeh ek galti roz karte hain...") so the viewer is forced to keep listening.
 - Scene 6 MUST include a natural Like, Save/Share (to 1 friend), and Comment-Keyword trigger ("Like karo, ek dost ko share karo, aur comment mein ...") to maximize algorithm push.
 
 MANDATORY 6-STAGE HIGH-RETENTION STRUCTURE:
