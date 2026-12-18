@@ -1,6 +1,6 @@
 {
   "series_name": "LeadOps AI — Production SaaS",
-  "next_episode": 5,
+  "next_episode": 6,
   "published": [
     {
       "episode": 1,
@@ -33,6 +33,14 @@
       "url": "https://youtu.be/edstHFb6-wA",
       "thumbnail_set": true,
       "published_at": "2026-12-16T15:35:32.602310"
+    },
+    {
+      "episode": 5,
+      "title": "Build Production AI SaaS (Ep 5): Real-Time WebSockets & Slack/Webhook Dispatch",
+      "youtube_id": "PjrDAuQkFUw",
+      "url": "https://youtu.be/PjrDAuQkFUw",
+      "thumbnail_set": true,
+      "published_at": "2026-12-18T13:57:36.376884"
     }
   ]
 }
