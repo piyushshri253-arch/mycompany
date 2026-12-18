@@ -1,10 +1,1 @@
-{
-  "used_slugs": [
-    "clinic_os",
-    "agency_crm_os",
-    "gym_os",
-    "d2c_store_os"
-  ],
-  "last_published_date_ist": "2026-12-18",
-  "updated_at": "2026-12-18T09:03:27.667789+05:30"
-}
+﻿{"used_slugs": ["clinic_os", "agency_crm_os", "gym_os"], "last_published_date_ist": "2026-12-18", "updated_at": "2026-12-18T09:45:00+05:30"}
