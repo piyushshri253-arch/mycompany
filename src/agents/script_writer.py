@@ -151,18 +151,19 @@ REPETITION CHECK FLAGS: {rep_check.get('reasons', [])}
 
 TARGET DURATION: 35 to 60 seconds total (~95-155 spoken words across 6 punchy, high-retention scenes) in conversational {lang.upper()}.
 
-HUMAN STORYTELLING & TADKA RULES (MANDATORY — SOUNDS 100% HUMAN, NEVER LIKE AI):
-- Write like an energetic Indian tech creator talking directly to a friend — short punchy sentences (8-14 words per scene), natural pauses ("—", "...", "!"), and everyday Hinglish ("Ruko!", "Sach bataun?", "Dekho asli farq", "Seedha kaam ki baat").
-- NEVER use robotic textbook phrasing or stiff formal Hindi/English. Every word must roll off the tongue cleanly.
-- Scene 1 MUST be a pattern-interrupt scroll-stopper with an immediate curiosity gap ("90% log yeh ek galti roz karte hain...") so the viewer is forced to keep listening.
-- Scene 6 MUST include a natural Like, Save/Share (to 1 friend), and Comment-Keyword trigger ("Like karo, ek dost ko share karo, aur comment mein ...") to maximize algorithm push.
+HUMAN STORYTELLING & SERIOUS B2B PROBLEM-SOLVING RULES (MANDATORY — SOUNDS 100% HUMAN & AUTHORITATIVE):
+- Write like a sharp Indian AI & SaaS founder speaking directly to business owners, agencies, and builders — short punchy sentences (8-14 words per scene), natural pauses ("—", "...", "!"), and crisp Hinglish ("Sach bataun?", "Dekho asli farq", "Seedha kaam ki baat").
+- NEVER use robotic textbook phrasing, childish filler, or "Ruko!" / "Hello guys". Every line must sound serious, credible, and problem-solving.
+- Focus on REAL-WORLD B2B / Agency / International + India business systems (Lead-to-Proposal, Client Onboarding, AI Receptionist, CRM Automation, D2C Ops, SaaS Builds) — NEVER generic coding syntax trivia (like var/let/const or useEffect).
+- Scene 1 MUST hit an immediate, concrete business/agency bottleneck ("Agency ke 70% inbound leads sirf slow follow-up ki wajah se lose ho jaate hain...") so the viewer stops scrolling immediately.
+- Scene 6 MUST include a natural Save/Share + Comment-Keyword trigger ("Save kar lo aur comment mein ...") to maximize algorithm push and leads.
 
 MANDATORY 6-STAGE HIGH-RETENTION STRUCTURE:
-- Scene 1 (0-4s) OPENING HOOK: Zero heavy jargon — relatable real-world developer or business pain point. NEVER say "Hello guys, welcome back".
-- Scene 2 (4-10s) PROBLEM: Explain why the current manual/naive approach fails in real life.
-- Scene 3 (10-20s) ARCHITECTURE / OLD WORKFLOW: Show exact code, database, or inefficient manual steps.
-- Scene 4 (20-38s) LIVE SOLUTION DEMO: Demonstrate the working React/Next.js/Python/PostgreSQL/AI solution cleanly.
-- Scene 5 (38-46s) REALISTIC BENEFIT: Explain practical time/reliability benefits (NEVER promise guaranteed ROI or fake savings).
+- Scene 1 (0-4s) OPENING HOOK: Concrete real-world business/agency/international problem or loss hook. NEVER say "Ruko!" or "Hello guys".
+- Scene 2 (4-10s) PROBLEM: Explain why the current manual/naive approach fails in real companies and agencies.
+- Scene 3 (10-20s) SYSTEM ARCHITECTURE: Show the real bottleneck step-by-step (manual chaos vs structured automation).
+- Scene 4 (20-38s) LIVE SOLUTION DEMO: Demonstrate the working React/Next.js/Python/AI Business OS solution cleanly.
+- Scene 5 (38-46s) GLOBAL + INDIA OPPORTUNITY: Show how agencies/founders deploy this for Indian or International clients (practical time/reliability benefits, never fake guarantees).
 - Scene 6 (46-54s) ENDING CTA: Deliver "{mode_cta}" naturally.
 
 Return JSON with keys:
