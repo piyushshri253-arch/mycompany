@@ -1,6 +1,6 @@
 {
   "series_name": "LeadOps AI — Production SaaS",
-  "next_episode": 6,
+  "next_episode": 7,
   "published": [
     {
       "episode": 1,
@@ -41,6 +41,14 @@
       "url": "https://youtu.be/PjrDAuQkFUw",
       "thumbnail_set": true,
       "published_at": "2026-12-18T13:57:36.376884"
+    },
+    {
+      "episode": 6,
+      "title": "Build Production AI SaaS (Ep 6): Next.js 15 App Router & Enterprise LeadOps UI",
+      "youtube_id": "K4UqvA5JqmI",
+      "url": "https://youtu.be/K4UqvA5JqmI",
+      "thumbnail_set": true,
+      "published_at": "2026-12-18T10:46:03.616385"
     }
   ]
 }
