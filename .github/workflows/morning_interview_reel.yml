@@ -1,9 +1,7 @@
 name: 24x7 Morning Smart SaaS OS Reel (09:00 AM IST)
 
 on:
-  schedule:
-    # 09:00 AM IST = 03:30 UTC daily
-    - cron: "30 3 * * *"
+  # Paused to enforce 1 high-craft Reel/Day at 08:00 PM IST (hyperframes_daily_reels.yml)
   workflow_dispatch:
 
 permissions:
