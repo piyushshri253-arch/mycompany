@@ -154,7 +154,7 @@ TARGET DURATION: 35 to 60 seconds total (~95-155 spoken words across 6 punchy, h
 HUMAN STORYTELLING & SERIOUS B2B PROBLEM-SOLVING RULES (MANDATORY — SOUNDS 100% HUMAN & AUTHORITATIVE):
 - Write like a sharp Indian AI & SaaS founder speaking directly to business owners, agencies, and builders — short punchy sentences (8-14 words per scene), natural pauses ("—", "...", "!"), and crisp Hinglish ("Sach bataun?", "Dekho asli farq", "Seedha kaam ki baat").
 - NEVER use robotic textbook phrasing, childish filler, or "Ruko!" / "Hello guys". Every line must sound serious, credible, and problem-solving.
-- Focus on REAL-WORLD B2B / Agency / International + India business systems (Lead-to-Proposal, Client Onboarding, AI Receptionist, CRM Automation, D2C Ops, SaaS Builds) — NEVER generic coding syntax trivia (like var/let/const or useEffect).
+- Focus on REAL-WORLD 2027 B2B / Agency / International + India AI systems (2027 AI Employees, Service-as-a-Software, Lead-to-Proposal, Client Onboarding, AI Support Triage, Production Guardrails, SaaS Builds) — NEVER generic coding syntax trivia (like var/let/const or useEffect) or outdated 2026 framing.
 - Scene 1 MUST hit an immediate, concrete business/agency bottleneck ("Agency ke 70% inbound leads sirf slow follow-up ki wajah se lose ho jaate hain...") so the viewer stops scrolling immediately.
 - Scene 6 MUST include a natural Save/Share + Comment-Keyword trigger ("Save kar lo aur comment mein ...") to maximize algorithm push and leads.
 

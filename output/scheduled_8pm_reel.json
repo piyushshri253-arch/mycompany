@@ -1,18 +1,18 @@
 {
-  "video_url": "https://res.cloudinary.com/doirgvizk/video/upload/v1797570410/xnjlvfhre6yudd4jsyj9.mp4",
-  "cover_url": "https://res.cloudinary.com/doirgvizk/image/upload/v1797570415/ejclzooge4rgunzjxgm5.png",
-  "caption": "Hotel kholne ki zarurat nahi — sirf 1 extra room aur ek sahi web app se real business ban sakta hai! 🏡💸\n\n2007 mein Airbnb ke founders ne 3 air mattresses se shuru kiya tha.\nAaj maine usi concept par apna Full-Stack StayHub Web App build kiya:\n🔐 User Authentication\n🏡 Property Listing\n🔍 Search & City Filters\n📅 Live Booking System\n📊 Host Revenue Dashboard\n\nIsi concept ko aap apne city ya local rental market ke liye launch kar sakte ho!\n\nAgar tum bhi coding se real-world problems solve karna chahte ho, toh follow kar lo — agla project aur bhi tagda aane wala hai! 🚀\n\nSave kar lo warna idea bhool jaoge! 🔖\n\n#FullStackDeveloper #WebDevelopment #AirbnbClone #StartupIndia #SaaSBuilder #NextJS #CodingProjects #CodeWithPiyush",
-  "first_comment": "Apne city mein aisa rental platform banana hai? Comment mein batao kaunsa feature sabse best laga! 👇🚀",
-  "title": "I Built My Own Airbnb Web App (Full-Stack Project + Business Idea) #Shorts",
+  "video_url": "https://res.cloudinary.com/doirgvizk/video/upload/v1797607334/snvn9hmh8cjghkkylora.mp4",
+  "cover_url": "https://res.cloudinary.com/doirgvizk/image/upload/v1797607337/datgvokvwvpu9nys8pwr.png",
+  "caption": "70% inbound agency leads sirf slow reply ki wajah se lose ho jaate hain! 📉\n\n2027 mein jab koi B2B client enquiry bhejta hai, usko 2 ghante baad ka manual reply nahi chahiye.\nIsliye maine build kiya 30-Second Agency Autopilot OS:\n⚡ Enquiry aate hi AI scope + pricing calculate karta hai\n📄 Custom proposal + Stripe invoice 28 seconds mein ready\n🌍 Global + India B2B standard (Next.js + FastAPI + LLMs + Stripe)\n\nIs poore system ka architecture aur workflow chahiye?\nComment mein \"AGENCY\" likho 👇\n\nSave kar lo aur B2B builders ke saath share karo! 🔖\n\n#AIAutomation #B2BSaaS #AgencyGrowth #AIAgents #NextJS #PythonFastAPI #StartupIndia #CodeWithPiyush",
+  "first_comment": "Full 30-second Agency Autopilot architecture chahiye? Comment mein \"AGENCY\" likho! 👇🚀",
+  "title": "70% Agency Leads Slow Reply Se Lose! 30-Second AI Autopilot (2027 B2B System) #Shorts",
   "tags": [
-    "AirbnbClone",
-    "FullStackDeveloper",
-    "WebDevelopment",
-    "SaaS",
+    "AIAutomation",
+    "B2BSaaS",
+    "AIAgents",
+    "AgencyGrowth",
     "NextJS",
+    "FastAPI",
     "Shorts"
   ],
-  "scheduled_for": "2026-12-18 20:00 IST",
-  "published": true,
-  "published_ig_id": "18218792176368145"
+  "scheduled_for": "2026-12-19 20:00 IST",
+  "published": false
 }
