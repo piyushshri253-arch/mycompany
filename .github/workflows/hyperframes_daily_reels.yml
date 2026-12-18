@@ -57,10 +57,13 @@ jobs:
                   ef.write("CUSTOM_8PM_PUBLISHED=1\n")
               raise SystemExit(0)
 
-          # Enforce max 1 reel/day IST: skip if an IG reel was already published today (IST)
+          p = Path("output/scheduled_8pm_reel.json")
+          has_manual_queue = p.exists() and not json.loads(p.read_text(encoding="utf-8")).get("published")
+
+          # Enforce max 1 reel/day IST for auto-generated reels; allow explicitly queued 8 PM reels
           ig_uid = os.getenv("IG_USER_ID", "").strip()
           ig_tok = os.getenv("IG_ACCESS_TOKEN", "").strip()
-          if ig_uid and ig_tok:
+          if ig_uid and ig_tok and not has_manual_queue:
               try:
                   r = httpx.get(
                       f"https://graph.facebook.com/v22.0/{ig_uid}/media",
@@ -80,7 +83,6 @@ jobs:
               except Exception as exc:
                   print("IG daily check warning:", exc)
 
-          p = Path("output/scheduled_8pm_reel.json")
           if p.exists():
               data = json.loads(p.read_text(encoding="utf-8"))
               if not data.get("published"):
