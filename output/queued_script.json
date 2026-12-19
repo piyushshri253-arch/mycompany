@@ -1,6 +1,6 @@
 {
   "id": 1,
-  "created_at": "2026-12-18T18:17:05",
+  "created_at": "2026-12-19T17:47:40",
   "status": "pending",
   "demo_mode": false,
   "research": {
@@ -66,9 +66,9 @@
     "passed": false,
     "score": 3,
     "flags": [
-      "LLM fallback triggered: Unterminated string starting at: line 8 column 3 (char 352)"
+      "LLM fallback triggered: Expecting ',' delimiter: line 1 column 4859 (char 4858)"
     ],
     "reviewer_notes": "Blocked auto-publish so repetitive fallback template never posts to IG/YT."
   },
-  "queued_date": "2026-12-18"
+  "queued_date": "2026-12-19"
 }
