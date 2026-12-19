@@ -155,7 +155,8 @@ HUMAN STORYTELLING & SERIOUS B2B PROBLEM-SOLVING RULES (MANDATORY — SOUNDS 100
 - Write like a sharp Indian AI & SaaS founder speaking directly to business owners, agencies, and builders — short punchy sentences (8-14 words per scene), natural pauses ("—", "...", "!"), and crisp Hinglish ("Sach bataun?", "Dekho asli farq", "Seedha kaam ki baat").
 - NEVER use robotic textbook phrasing, childish filler, or "Ruko!" / "Hello guys". Every line must sound serious, credible, and problem-solving.
 - Focus on REAL-WORLD 2027 B2B / Agency / International + India AI systems (2027 AI Employees, Service-as-a-Software, Lead-to-Proposal, Client Onboarding, AI Support Triage, Production Guardrails, SaaS Builds) — NEVER generic coding syntax trivia (like var/let/const or useEffect) or outdated 2026 framing.
-- Scene 1 MUST hit an immediate, concrete business/agency bottleneck ("Agency ke 70% inbound leads sirf slow follow-up ki wajah se lose ho jaate hain...") so the viewer stops scrolling immediately.
+- Scene 1 MUST hit an immediate, concrete business/career/agency pain hook ("500 ChatGPT-generated fake resumes aate hain...", "Client fake leads par bhadak jaata hai...") AND pair with real visual objects (Resume cards + scanner, WhatsApp chats, GitHub/Terminal, Invoices — never abstract empty boxes).
+- Avoid corporate buzzwords ("ARR", "TTFV", "synergy"); speak in crisp, relatable Hinglish that follows PAIN HOOK -> LIVE VISUAL SOLUTION -> HELP/CTA.
 - Scene 6 MUST include a natural Save/Share + Comment-Keyword trigger ("Save kar lo aur comment mein ...") to maximize algorithm push and leads.
 
 MANDATORY 6-STAGE HIGH-RETENTION STRUCTURE:

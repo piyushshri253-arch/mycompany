@@ -1,0 +1,53 @@
+{
+  "niche": "2027 Real-World B2B, Career & Business AI Systems (Pain Hook -> Visual Solution -> Help/CTA)",
+  "duration_days": 30,
+  "queued_ready_reels": [
+    {
+      "date": "2026-12-20 09:00 IST",
+      "title": "3D Client vs Agency Fight -> WhatsApp OTP Verifier",
+      "video_url": "https://res.cloudinary.com/doirgvizk/video/upload/v1797660391/nu6wtiivoabmig0dittz.mp4",
+      "cover_url": "https://res.cloudinary.com/doirgvizk/image/upload/v1797660395/u7zfmleqodncxhehicsp.png",
+      "keyword": "VERIFY"
+    },
+    {
+      "date": "2026-12-20 20:00 IST",
+      "title": "500 Fake AI Resumes vs Real Talent -> AI Skill & GitHub Verifier",
+      "video_url": "https://res.cloudinary.com/doirgvizk/video/upload/v1797660399/yexoipqxev21kymwy5ay.mp4",
+      "cover_url": "https://res.cloudinary.com/doirgvizk/image/upload/v1797660403/ecsu17d6c7casokjcrzp.png",
+      "keyword": "HIRE27",
+      "caption": "Ek tech job par 500 ChatGPT-generated fake resumes aate hain — aur asli developers ko ATS bina dekhe reject kar deta hai! ❌📄\n\n2027 mein keyword resumes dead ho rahe hain.\nIsliye maine build kiya AI Skill & Code Verifier:\n📄 Blind PDF Resume → SKIPPED\n💻 Live GitHub Commits + 5-Min Debug Task → VERIFIED BY AI\n🏆 Top 3 Real Builders → 10 Minute mein Shortlisted!\n\nIs AI Skill Verifier ka architecture & source code chahiye? Comment mein \"HIRE27\" likho 👇\n\n#TechHiring #AIProjects #FullStackDeveloper #SoftwareEngineering #AIAgents #NextJS #CodeWithPiyush"
+    }
+  ],
+  "30_day_topics": [
+    "Day 01: Client vs Agency Fake Leads Fight -> WhatsApp OTP + AI Intent Verifier",
+    "Day 02: 500 Fake AI Resumes vs Real Talent -> AI Skill & GitHub Code Verifier",
+    "Day 03: 25-30% Aggregator Commission Trap -> Direct Zero-Commission Business OS",
+    "Day 04: 2027 Deepfake Voice & Fake Vendor Invoice Scam -> AI Invoice & GST Fraud Shield",
+    "Day 05: 10 Disconnected SaaS Tools & Copy-Paste Chaos -> Unified AI Operations Hub",
+    "Day 06: 11 PM Client Cancellation (Never Logged In) -> 60-Sec Auto-Onboarding Copilot",
+    "Day 07: ₹80,000 AI Bot Hallucinating Fake 40% Discounts -> 3-Layer Production Guardrails",
+    "Day 08: D2C 30% COD RTO Cash Burn -> WhatsApp Address Cleaner + Prepaid AI Nudge",
+    "Day 09: Real Estate / Clinic Missed Night Calls -> 24/7 AI Voice + WhatsApp Receptionist",
+    "Day 10: CA / Logistics 1000 PDF Invoices Manual Entry -> OCR-to-ERP Auto Reconciliation",
+    "Day 11: Freelancer Payment Ghosting -> Polite Automated Milestone & UPI Follow-Up Agent",
+    "Day 12: 3-Hour Manual Proposal Writing -> 60-Sec AI Qualification + Proposal Generator",
+    "Day 13: Agency Margin Bleed from Uncapped API Costs -> LLM Token Router + Cache Layer",
+    "Day 14: E-Commerce Cart Abandonment -> Personalized AI WhatsApp Recovery Engine",
+    "Day 15: Legal / Contract Hidden Risk Clauses -> 30-Sec AI Contract Red-Flag Scanner",
+    "Day 16: Support Team Drowning in 300 Repetitive Tickets -> DB-Grounded AI Triage Agent",
+    "Day 17: B2B Cold Email Spam Folder Problem -> AI Signal-Based Intent Outreach",
+    "Day 18: Coaching Institute Lead Drop-Off -> Automated Demo + Seat Booking Copilot",
+    "Day 19: Messy 500-Row Excel / CSV Chaos -> 1-Click Python + AI Data Cleaner",
+    "Day 20: US vs India Speed-to-Lead Gap -> 28-Second Inbound Lead-to-Calendar Engine",
+    "Day 21: Content Creator / Founder Burnout -> Long Video to Multi-Platform Clips Pipeline",
+    "Day 22: Restaurant / Cafe Zero Repeat Visits -> Automated WhatsApp Loyalty & Review Loop",
+    "Day 23: Salon / Dental No-Show Appointments -> Smart Deposit + 2-Hr Reminder Bot",
+    "Day 24: SaaS Trial Users Leaving on Day 1 -> Interactive Demo-Data Workspace Seeder",
+    "Day 25: Multi-Agent Research + Writer + QA Loop -> Autonomous B2B Content Engine",
+    "Day 26: AI Discovery (AEO) in 2027 -> Making Your SaaS Recommendable by AI Agents",
+    "Day 27: Warehouse / Inventory Stockout Surprises -> Predictive Demand Alert Agent",
+    "Day 28: HR Onboarding 20 Docs Manual Checklist -> Automated Slack + Notion Employee Setup",
+    "Day 29: FinTech / Startup Compliance Audit Panic -> Continuous Automated Log Verifier",
+    "Day 30: Build Your Own Service-as-a-Software -> Turning 1 Workflow into a $3k/mo Retainer"
+  ]
+}
