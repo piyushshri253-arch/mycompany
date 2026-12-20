@@ -651,13 +651,93 @@ def fetch_instagram_viral_reels(query: str = "web app saas ai automation") -> li
     return ig_signals
 
 
+def _fetch_google_trends_rss(geos: tuple[str, ...] = ("IN", "US"), limit: int = 12) -> list[TrendSignal]:
+    """Fetch live Google Trends daily/realtime RSS feeds (100% free, no API key)."""
+    signals: list[TrendSignal] = []
+    niche_kws = (
+        "ai", "tech", "cyber", "hack", "bank", "app", "google", "openai", "claude",
+        "software", "startup", "job", "salary", "cloud", "server", "python", "data",
+        "scam", "fraud", "agent", "gemini", "meta", "microsoft", "apple", "nvidia",
+    )
+    ns = {"ht": "https://trends.google.com/trending/rss"}
+    try:
+        with httpx.Client(timeout=8.0, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            for geo in geos:
+                resp = client.get(f"https://trends.google.com/trending/rss?geo={geo}")
+                if not resp.is_success:
+                    continue
+                root = ET.fromstring(resp.text)
+                for item in root.findall(".//item")[:limit]:
+                    title = (item.findtext("title") or "").strip()
+                    traffic_raw = (item.findtext("ht:approx_traffic", namespaces=ns) or "10K+").strip()
+                    link = (item.findtext("link") or "https://trends.google.com/").strip()
+                    if not title:
+                        continue
+                    tl = title.lower()
+                    is_niche = any(k in tl for k in niche_kws)
+                    num = int("".join(c for c in traffic_raw if c.isdigit()) or "1000")
+                    score = min(1500, max(120, num // 100)) + (450 if is_niche else 0)
+                    signals.append(
+                        TrendSignal(
+                            source=f"GoogleTrends {geo} ({traffic_raw})",
+                            title=title,
+                            url=link,
+                            score=score,
+                            comments=50 if is_niche else 10,
+                        )
+                    )
+    except Exception:
+        pass
+    return signals
+
+
+def _fetch_google_search_questions() -> list[TrendSignal]:
+    """Fetch real Google Autocomplete / People-Also-Ask style queries for our B2B AI niche."""
+    seeds = [
+        "forward deployed engineer",
+        "agentic ai project",
+        "how are companies using ai agents",
+        "free cloud server",
+        "claude code plugins",
+    ]
+    signals: list[TrendSignal] = []
+    try:
+        with httpx.Client(timeout=6.0, headers={"User-Agent": "Mozilla/5.0"}) as client:
+            for seed in seeds:
+                r = client.get(
+                    "https://suggestqueries.google.com/complete/search",
+                    params={"client": "firefox", "q": seed},
+                )
+                if not r.is_success:
+                    continue
+                data = r.json()
+                suggestions = data[1] if isinstance(data, list) and len(data) > 1 else []
+                for q in suggestions[:2]:
+                    q_str = str(q).strip()
+                    if q_str:
+                        signals.append(
+                            TrendSignal(
+                                source="Google Search (People Ask)",
+                                title=q_str,
+                                url=f"https://www.google.com/search?q={urllib.parse.quote_plus(q_str)}",
+                                score=720,
+                                comments=40,
+                            )
+                        )
+    except Exception:
+        pass
+    return signals
+
+
 def fetch_live_signals() -> list[TrendSignal]:
-    """Collect & rank IG performance, IG competitors, Trending Audio, GitHub AI, HN, Dev.to in parallel."""
+    """Collect & rank IG, Google Trends (IN/US), Google Search Questions, GitHub AI, HN, Dev.to in parallel."""
     from concurrent.futures import ThreadPoolExecutor
 
-    pool = ThreadPoolExecutor(max_workers=6)
+    pool = ThreadPoolExecutor(max_workers=8)
     try:
         f_ig = pool.submit(fetch_instagram_viral_reels)
+        f_gt = pool.submit(_fetch_google_trends_rss)
+        f_gq = pool.submit(_fetch_google_search_questions)
         f_mygh = pool.submit(_fetch_own_github_projects)
         f_gh = pool.submit(_fetch_github_trending_ai)
         f_hn = pool.submit(_fetch_hacker_news, 20)
@@ -668,7 +748,7 @@ def fetch_live_signals() -> list[TrendSignal]:
         except Exception:
             ig_signals = []
         other_signals = []
-        for fut in (f_mygh, f_gh, f_hn, f_dev, f_r1):
+        for fut in (f_gt, f_gq, f_mygh, f_gh, f_hn, f_dev, f_r1):
             try:
                 other_signals.extend(fut.result(timeout=7))
             except Exception:
