@@ -336,8 +336,10 @@ def run_pipeline(
                 except Exception as exc:
                     reel_data["publish_error"] = str(exc)
 
+                from datetime import datetime as _dt, timedelta as _td, timezone as _tz
                 from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
-                if is_youtube_configured():
+                _ist_wd = _dt.now(_tz(_td(hours=5, minutes=30))).weekday()
+                if is_youtube_configured() and _ist_wd in (6, 0, 4):
                     log("Agent 9 (YouTube Shorts): Auto-uploading MP4 to YouTube Channel...")
                     try:
                         yt_res = upload_youtube_video(
