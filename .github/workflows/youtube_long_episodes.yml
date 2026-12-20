@@ -46,11 +46,47 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: |
-          python -c "import json; from src.agents.long_episode_engine import run_and_publish_next_long_episode; res = run_and_publish_next_long_episode(publish=True); print(json.dumps(res, indent=2))"
+          python - << 'PY'
+          import json, httpx
+          from pathlib import Path
+          from src.agents.long_episode_engine import run_and_publish_next_long_episode
+          from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
+
+          p = Path("output/scheduled_wed_long.json")
+          if p.exists():
+              data = json.loads(p.read_text(encoding="utf-8"))
+              if not data.get("published") and data.get("video_url") and is_youtube_configured():
+                  tmp_v = Path("output/pending/_wed_long.mp4")
+                  tmp_t = Path("output/pending/_wed_thumb.png")
+                  tmp_v.parent.mkdir(parents=True, exist_ok=True)
+                  tmp_v.write_bytes(httpx.get(data["video_url"], timeout=120.0).content)
+                  if data.get("thumbnail_url"):
+                      tmp_t.write_bytes(httpx.get(data["thumbnail_url"], timeout=60.0).content)
+                  yt_res = upload_youtube_video(
+                      tmp_v,
+                      title=data["title"][:95],
+                      description=data["description"],
+                      tags=data.get("tags") or ["systemdesign", "aisaas"],
+                      is_short=False,
+                      thumbnail_path=tmp_t if tmp_t.exists() else None,
+                  )
+                  print("PUBLISHED SCHEDULED WED LONG:", json.dumps(yt_res, indent=2))
+                  if yt_res.get("ok"):
+                      data["published"] = True
+                      data["youtube_id"] = yt_res.get("youtube_id")
+                      data["url"] = yt_res.get("url")
+                      p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+                  tmp_v.unlink(missing_ok=True)
+                  tmp_t.unlink(missing_ok=True)
+                  raise SystemExit(0)
+
+          res = run_and_publish_next_long_episode(publish=True)
+          print(json.dumps(res, indent=2))
+          PY
 
       - name: Persist Episode Progression State
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add output/long_series_state.json || true
-          git diff --staged --quiet || (git commit -m "chore: advance long series episode state" && git push)
+          git add output/long_series_state.json output/scheduled_wed_long.json || true
+          git diff --staged --quiet || (git commit -m "chore: advance long series episode state" && git pull --rebase origin main && git push)
