@@ -1,9 +1,9 @@
 {
   "mp4": "C:\\Users\\MORENA\\.gemini\\antigravity\\scratch\\social-media-agent-force\\output\\long_episodes\\wed_20261223_system_design.mp4",
   "thumbnail": "C:\\Users\\MORENA\\.gemini\\antigravity\\scratch\\social-media-agent-force\\output\\long_episodes\\wed_20261223_system_design_thumb.png",
-  "duration": 305.28,
+  "duration": 398.24,
   "title": "AI SaaS System Design: API, Queue, Worker aur DB kaise jodein",
-  "description": "AI SaaS demo mein perfect chalta hai, production mein crash ho jaata hai. Is video mein poora system design — Next.js frontend, FastAPI backend, Redis queue, Celery worker, PostgreSQL database — aur woh 3 galtiyan jo app ko todti hain.\n\n⏱️ Timestamps\n00:00 Hook — 3 galtiyan jo app tod deti hain\n00:32 Problem — demo app vs production app\n01:02 Architecture overview — API, Queue, Worker, DB\n01:35 Database — kya save karein, kya nahi\n02:16 Queue & Worker — slow AI call ka solution\n02:56 Failure & Retry — jab AI API fail ho\n03:35 AI cost control — token budget\n04:10 Deploy & monitor — live pe kaise dekhein\n04:40 Next steps\n\nFull playlist: Production AI SaaS (Hindi)\n#systemdesign #aisaas #systemdesignhindi #fastapi #nextjs",
+  "description": "AI SaaS demo mein perfect chalta hai, production mein crash ho jaata hai. Is video mein poora system design — Next.js frontend, FastAPI backend, Redis queue, Celery worker, PostgreSQL database — aur woh 3 galtiyan jo app को todti hain.\n\n⏱️ Timestamps\n00:00 Hook — 3 galtiyan jo app tod deti hain\n00:46 Problem — demo app vs production app\n01:30 Architecture overview — API, Queue, Worker, DB\n02:13 Database — kya save karein, kya nahi\n03:03 Queue & Worker — slow AI call ka solution\n03:51 Failure & Retry — jab AI API fail ho\n04:39 AI cost control — token budget\n05:22 Deploy & monitor — live pe kaise dekhein\n06:01 Next steps\n\nFull playlist: Production AI SaaS (Hindi)\n#systemdesign #aisaas #systemdesignhindi #fastapi #nextjs",
   "tags": [
     "system design full course",
     "system design hindi",
@@ -27,40 +27,40 @@
       "title": "Hook — 3 galtiyan jo app tod deti hain"
     },
     {
-      "timestamp": "00:32",
+      "timestamp": "00:46",
       "title": "Problem — demo app vs production app"
     },
     {
-      "timestamp": "01:02",
+      "timestamp": "01:30",
       "title": "Architecture overview — API, Queue, Worker, DB"
     },
     {
-      "timestamp": "01:35",
+      "timestamp": "02:13",
       "title": "Database — kya save karein, kya nahi"
     },
     {
-      "timestamp": "02:16",
+      "timestamp": "03:03",
       "title": "Queue & Worker — slow AI call ka solution"
     },
     {
-      "timestamp": "02:56",
+      "timestamp": "03:51",
       "title": "Failure & Retry — jab AI API fail ho"
     },
     {
-      "timestamp": "03:35",
+      "timestamp": "04:39",
       "title": "AI cost control — token budget"
     },
     {
-      "timestamp": "04:10",
+      "timestamp": "05:22",
       "title": "Deploy & monitor — live pe kaise dekhein"
     },
     {
-      "timestamp": "04:40",
+      "timestamp": "06:01",
       "title": "Next steps"
     }
   ],
   "scheduled_for_ist": "2026-12-23 10:00 IST",
   "published": false,
-  "video_url": "https://res.cloudinary.com/doirgvizk/video/upload/v1797778377/f110bndftrbmxtsvvxfm.mp4",
-  "thumbnail_url": "https://res.cloudinary.com/doirgvizk/image/upload/v1797778380/lurvwa5nu1pe4poidakb.png"
+  "video_url": "https://res.cloudinary.com/doirgvizk/video/upload/v1797779120/hi7s7emzhgydhvtfej74.mp4",
+  "thumbnail_url": "https://res.cloudinary.com/doirgvizk/image/upload/v1797779123/wcbkmi5mfhsilvhcojnw.png"
 }
