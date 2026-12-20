@@ -2,8 +2,8 @@ name: 24x7 YouTube Long Episodes (Mon/Wed/Fri/Sun 10 AM IST)
 
 on:
   schedule:
-    # 10:00 AM IST = 04:30 UTC on Sun(0), Mon(1), Wed(3), Fri(5)
-    - cron: "30 4 * * 0,1,3,5"
+    # vidIQ Growth Cadence: 1 Long-form/week (Wednesday 10:00 AM IST = 04:30 UTC)
+    - cron: "30 4 * * 3"
   workflow_dispatch:
 
 permissions:

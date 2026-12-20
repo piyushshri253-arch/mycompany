@@ -2,8 +2,8 @@ name: 24x7 Cloud HyperFrames Reels (PC Off Mode)
 
 on:
   schedule:
-    # 08:00 PM IST (14:30 UTC) daily — 11h after 09:00 AM IST Interview Reel for max reach
-    - cron: "30 14 * * *"
+    # vidIQ Growth Cadence: 3 Shorts/week (Sun/Mon/Fri at 08:00 PM IST = 14:30 UTC) — 48h breathing room per Short
+    - cron: "30 14 * * 0,1,5"
   workflow_dispatch:
 
 permissions:
