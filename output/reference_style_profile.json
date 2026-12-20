@@ -1,0 +1,26 @@
+{
+  "source_video": "media_1797052608967_6e34cc40.mp4",
+  "duration_sec": 97.36,
+  "resolution": "720x1280",
+  "detected_cuts": 0,
+  "cut_timestamps": [],
+  "avg_scene_duration_sec": 97.36,
+  "cuts_per_minute": 0.0,
+  "rea_video": {
+    "ok": true,
+    "report_html": "C:\\Users\\MORENA\\.gemini\\antigravity\\scratch\\social-media-agent-force\\output\\rea_video_reports\\media_1797052608967_6e34cc40\\report.html",
+    "video_md": "C:\\Users\\MORENA\\.gemini\\antigravity\\scratch\\social-media-agent-force\\output\\rea_video_reports\\media_1797052608967_6e34cc40\\VIDEO.md",
+    "shots_count": 0
+  },
+  "reusable_principles": {
+    "pacing": "google_proof_morph_talking_3d",
+    "visual_strategy": "google_circle_to_pill_typing_plus_live_app_plus_talking_3d_character",
+    "motion_rules": [
+      "Scene 1: Clean #FFFFFF Google G circle pop -> horizontal pill morph -> letter-by-letter typing synced to keyboard SFX -> suspense SFX + risk cards",
+      "Scene 2: Live interactive SaaS / AI web app verification UI with real-time status & error/alert SFX",
+      "Scene 3: Production ROI result card + keyword CTA",
+      "All Scenes: Audio-synced talking 3D Pixar-style character (lip-sync jaw/mouth warp + natural eye-blinks + head-nods) placed above caption box with zero empty white gap"
+    ],
+    "preserve_morena_brand": true
+  }
+}
