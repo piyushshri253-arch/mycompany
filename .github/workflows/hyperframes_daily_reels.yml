@@ -2,8 +2,8 @@ name: 24x7 Cloud HyperFrames Reels (PC Off Mode)
 
 on:
   schedule:
-    # vidIQ Growth Cadence: 3 Shorts/week (Sun/Mon/Fri at 08:00 PM IST = 14:30 UTC) — 48h breathing room per Short
-    - cron: "30 14 * * 0,1,5"
+    # Daily 08:00 PM IST (14:30 UTC) — 1 IG Reel/day via Google Trends; YouTube Shorts gated to Sun/Mon/Fri (vidIQ 4/week rule)
+    - cron: "30 14 * * *"
   workflow_dispatch:
 
 permissions:
@@ -93,16 +93,18 @@ jobs:
                           post_first_comment(ig_id, data["first_comment"])
                       except Exception as exc:
                           print("First comment warning:", exc)
-                  if is_youtube_configured():
+                  if is_youtube_configured() and ist_now.weekday() in (6, 0, 4):
                       try:
                           tmp_mp4 = Path("output/pending/_8pm_yt.mp4")
                           tmp_mp4.parent.mkdir(parents=True, exist_ok=True)
                           tmp_mp4.write_bytes(httpx.get(data["video_url"], timeout=90.0).content)
+                          yt_title = (data.get("title") or data["caption"].splitlines()[0] or "AI Systems & Automation #Shorts")[:95]
+                          yt_tags = data.get("tags") or ["AIAgents", "Python", "B2BSaaS", "Automation", "Shorts"]
                           yt_res = upload_youtube_video(
                               tmp_mp4,
-                              title="Google Stitch AI: Generate Complete App UI in Seconds #Shorts",
+                              title=yt_title,
                               description=data["caption"],
-                              tags=["GoogleStitch", "UIDesign", "AITools", "FullStackDeveloper", "Shorts"],
+                              tags=yt_tags,
                               is_short=True,
                           )
                           print("PUBLISHED 8 PM YOUTUBE:", yt_res.get("url"))
