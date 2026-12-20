@@ -1,6 +1,6 @@
 {
   "series_name": "LeadOps AI — Production SaaS",
-  "next_episode": 7,
+  "next_episode": 8,
   "published": [
     {
       "episode": 1,
@@ -49,6 +49,14 @@
       "url": "https://youtu.be/K4UqvA5JqmI",
       "thumbnail_set": true,
       "published_at": "2026-12-18T10:46:03.616385"
+    },
+    {
+      "episode": 7,
+      "title": "Build Production AI SaaS (Ep 7): Pytest Integration Tests, Healthchecks & Logging",
+      "youtube_id": "ePsnerpZisQ",
+      "url": "https://youtu.be/ePsnerpZisQ",
+      "thumbnail_set": true,
+      "published_at": "2026-12-20T12:39:26.277645"
     }
   ]
 }

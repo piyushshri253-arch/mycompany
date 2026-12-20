@@ -21,6 +21,7 @@ from src.llm import call_llm_json, is_demo_mode
 
 LONG_EP_DIR = OUTPUT_DIR / "long_episodes"
 SERIES_STATE_FILE = OUTPUT_DIR / "long_series_state.json"
+PRESENTER_IMG = Path(__file__).resolve().parent.parent / "assets" / "char_3d_presenter.jpg"
 
 SERIES_CURRICULUM: list[dict[str, Any]] = [
     {
@@ -299,7 +300,7 @@ Last scene ui_mode MUST be "outro". Return strict JSON array only."""
 
 
 def generate_episode_thumbnail(ep_meta: dict[str, Any], out_png: Path) -> Path:
-    """Render a crisp 1280x720 Vercel/Linear-style dark-zinc YouTube Thumbnail."""
+    """Render a high-CTR 1280x720 dark-zinc YouTube Thumbnail with 3D Presenter Character."""
     out_png.parent.mkdir(parents=True, exist_ok=True)
     W, H = 1280, 720
     img = Image.new("RGB", (W, H), (9, 9, 11))  # #09090b
@@ -311,42 +312,46 @@ def generate_episode_thumbnail(ep_meta: dict[str, Any], out_png: Path) -> Path:
         draw.line([(0, y), (W, y)], fill=(24, 24, 27), width=1)
 
     def font(sz: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-        for p in ([r"C:\Windows\Fonts\arialbd.ttf" if bold else r"C:\Windows\Fonts\arial.ttf", r"C:\Windows\Fonts\consolab.ttf"]):
+        candidates = (
+            [r"C:\Windows\Fonts\arialbd.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", r"C:\Windows\Fonts\consolab.ttf"]
+            if bold else
+            [r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", r"C:\Windows\Fonts\consola.ttf"]
+        )
+        for p in candidates:
             if os.path.exists(p):
                 return ImageFont.truetype(p, sz)
         return ImageFont.load_default()
 
-    f_pill, f_h1, f_sub, f_code = font(22, True), font(52, True), font(25, False), font(20, False)
+    f_pill, f_h1, f_sub, f_code = font(22, True), font(54, True), font(25, False), font(20, False)
 
-    # Top badge
-    draw.rounded_rectangle([64, 58, 560, 106], radius=8, fill=(24, 24, 27), outline=(63, 63, 70), width=2)
-    draw.text((84, 70), ep_meta["thumb_top"][:36], font=f_pill, fill=(161, 161, 170))
+    # Top episode badge
+    draw.rounded_rectangle([64, 58, 600, 108], radius=10, fill=(24, 24, 27), outline=(52, 211, 153), width=2)
+    draw.text((84, 71), ep_meta["thumb_top"][:38], font=f_pill, fill=(52, 211, 153))
 
+    # Main high-CTR hook titles
     draw.text((64, 148), ep_meta["thumb_h1"][:22], font=f_h1, fill=(250, 250, 250))
-    draw.text((64, 218), ep_meta["thumb_h2"][:24], font=f_h1, fill=(52, 211, 153))
-    draw.text((64, 308), "  |  ".join(ep_meta["stack"][:4]), font=f_sub, fill=(161, 161, 170))
+    draw.text((64, 222), ep_meta["thumb_h2"][:24], font=f_h1, fill=(52, 211, 153))
+    draw.text((64, 314), "  |  ".join(ep_meta["stack"][:4]), font=f_sub, fill=(161, 161, 170))
 
-    # Right Enterprise IDE preview card
-    draw.rounded_rectangle([720, 96, 1216, 620], radius=16, fill=(24, 24, 27), outline=(39, 39, 42), width=2)
-    draw.text((750, 128), f"{ep_meta['slug']}.py", font=f_pill, fill=(228, 228, 231))
-    draw.line([(720, 174), (1216, 174)], fill=(39, 39, 42), width=2)
+    # Bottom mini code status strip on left
+    draw.rounded_rectangle([64, 392, 680, 560], radius=14, fill=(17, 17, 19), outline=(39, 39, 42), width=2)
+    draw.text((88, 412), f"FILE: {ep_meta['slug']}.py", font=f_pill, fill=(228, 228, 231))
+    draw.text((88, 456), "[OK] Production Code + Live Architecture", font=f_code, fill=(52, 211, 153))
+    draw.text((88, 496), "[OK] Step-by-Step Hinglish Walkthrough", font=f_code, fill=(212, 212, 216))
 
-    preview_lines = [
-        "|- backend/app/main.py",
-        "|- backend/app/config.py",
-        "|- docker-compose.yml",
-        "",
-        "[OK] Postgres 16  Healthy",
-        "[OK] Redis 7      Healthy",
-        "[OK] FastAPI      200 OK",
-    ]
-    for ci, ln in enumerate(preview_lines):
-        col = (52, 211, 153) if ln.startswith("[OK]") else (212, 212, 216)
-        draw.text((750, 204 + ci * 44), ln, font=f_code, fill=col)
+    # Right 3D Presenter Character studio card
+    if PRESENTER_IMG.exists():
+        card_x0, card_y0, card_x1, card_y1 = 736, 56, 1216, 656
+        draw.rounded_rectangle([card_x0, card_y0, card_x1, card_y1], radius=24, fill=(255, 255, 255), outline=(52, 211, 153), width=4)
+        ch = Image.open(PRESENTER_IMG).convert("RGB").resize((460, 460), Image.Resampling.LANCZOS)
+        img.paste(ch, (card_x0 + 10, card_y0 + 24))
+        draw.rounded_rectangle([card_x0 + 28, card_y1 - 86, card_x1 - 28, card_y1 - 24], radius=12, fill=(9, 9, 11))
+        draw.text((card_x0 + 72, card_y1 - 68), "FULL REAL-WORLD BUILD", font=f_pill, fill=(52, 211, 153))
+    else:
+        draw.rounded_rectangle([720, 96, 1216, 620], radius=16, fill=(24, 24, 27), outline=(39, 39, 42), width=2)
+        draw.text((750, 128), f"{ep_meta['slug']}.py", font=f_pill, fill=(228, 228, 231))
 
-    draw.rounded_rectangle([750, 528, 1186, 588], radius=10, fill=(250, 250, 250))
-    draw.text((792, 544), "FULL REAL-WORLD BUILD", font=f_pill, fill=(9, 9, 11))
-    draw.text((64, 636), "@codewithpiyush.ai", font=f_sub, fill=(228, 228, 231))
+    draw.text((64, 626), "@codewithpiyush.ai", font=f_sub, fill=(228, 228, 231))
     img.save(out_png)
     return out_png
 
@@ -428,6 +433,121 @@ def _render_enterprise_right_panel(sc: dict[str, Any]) -> str:
     </div>"""
 
 
+def _render_long_talking_presenter_mp4(
+    img_path: Path,
+    beats: list[dict[str, Any]],
+    proj_dir: Path,
+    total_dur: float,
+    out_mp4: Path,
+) -> bool:
+    """Render an audio-synced 480x480 talking 3D presenter video for the 16:9 PiP card."""
+    if not img_path.exists():
+        return False
+    try:
+        import cv2
+        import numpy as np
+    except Exception:
+        return False
+
+    fps = 30
+    total_frames = max(1, int(round(total_dur * fps)))
+    src = cv2.imread(str(img_path))
+    if src is None:
+        return False
+    # Base image is 1024x1024; resize to 512x512 for fast encoding (coords scale by 0.5)
+    base = cv2.resize(src, (512, 512), interpolation=cv2.INTER_AREA)
+    h, w = base.shape[:2]
+    mx, my, rx, ry = 259, 174, 21, 7
+    eyes = [(238, 130), (281, 133)]
+
+    amp = np.zeros(total_frames, dtype=np.float32)
+    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+    for b in beats:
+        mp3_p = proj_dir / str(b["file"])
+        if not mp3_p.exists():
+            continue
+        raw = subprocess.run(
+            [ffmpeg, "-v", "error", "-i", str(mp3_p), "-ac", "1", "-ar", "16000", "-f", "s16le", "pipe:1"],
+            capture_output=True, check=True,
+        ).stdout
+        samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+        step = 16000 // fps
+        n_b = max(1, len(samples) // step)
+        rms_b = [float(np.sqrt(np.mean(samples[i * step:(i + 1) * step] ** 2))) for i in range(n_b)]
+        peak = max(rms_b) if rms_b else 1.0
+        f0 = int(round(float(b["absStart"]) * fps))
+        for i, r in enumerate(rms_b):
+            if 0 <= f0 + i < total_frames:
+                amp[f0 + i] = min(1.0, max(0.0, (r / max(peak, 0.05) - 0.06) / 0.72))
+
+    sm = np.zeros(total_frames, dtype=np.float32)
+    cur = 0.0
+    for f in range(total_frames):
+        t = float(amp[f])
+        cur = cur + (0.62 if t > cur else 0.42) * (t - cur)
+        sm[f] = cur
+
+    x0, x1 = max(0, mx - 75), min(w, mx + 75)
+    y0, y1 = max(0, my - 80), min(h, my + 85)
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+
+    proc = subprocess.Popen(
+        [
+            ffmpeg, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
+            "-s", f"{w}x{h}", "-r", str(fps), "-i", "pipe:0",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "fast",
+            str(out_mp4),
+        ],
+        stdin=subprocess.PIPE,
+    )
+    assert proc.stdin is not None
+
+    for f in range(total_frames):
+        o = float(sm[f])
+        frame = base.copy()
+        jaw_dy = (o * 9.0) if o > 0.06 else -1.5
+        dx_w = (xx - mx) / float(rx * 1.45)
+        dy_w = (yy - (my + 6)) / 18.0
+        jaw_mask = np.exp(-(dx_w ** 2 + dy_w ** 2))
+        below = np.clip((yy - (my - 2)) / 9.0, 0.0, 1.0)
+        map_y = yy - jaw_dy * jaw_mask * below
+        roi_warped = cv2.remap(base, xx, map_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+        if o > 0.12:
+            open_ry = max(1.8, ry * (0.25 + 0.95 * o))
+            open_rx = rx * 0.82
+            cy = my + 2 + o * 2.5
+            cavity = (((xx - mx) / open_rx) ** 2 + ((yy - cy) / open_ry) ** 2)
+            cav_alpha = np.clip((1.0 - cavity) * 1.8, 0.0, 1.0) * min(0.85, o * 0.92)
+            dark = np.array([26, 20, 44], dtype=np.float32)
+            roi_f = roi_warped.astype(np.float32)
+            for c in range(3):
+                roi_f[:, :, c] = roi_f[:, :, c] * (1.0 - cav_alpha) + dark[c] * cav_alpha
+            roi_warped = np.clip(roi_f, 0, 255).astype(np.uint8)
+        frame[y0:y1, x0:x1] = roi_warped
+
+        bm = f % 92
+        blink = {0: 0.45, 1: 1.0, 2: 0.65, 3: 0.2}.get(bm, 0.0)
+        if blink > 0.0:
+            for ex, ey in eyes:
+                ex0, ex1 = max(0, ex - 15), min(w, ex + 15)
+                ey0, ey1 = max(0, ey - 12), min(h, ey + 12)
+                eyy, exx = np.mgrid[ey0:ey1, ex0:ex1].astype(np.float32)
+                emask = np.exp(-(((exx - ex) / 11.0) ** 2 + ((eyy - ey) / 7.0) ** 2))
+                emap_y = eyy - (8.0 * blink) * emask * np.clip((eyy - (ey - 8)) / 9.0, 0.0, 1.0)
+                frame[ey0:ey1, ex0:ex1] = cv2.remap(frame, exx, emap_y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+        angle = np.sin(f * 0.11) * 0.7 + o * 1.0
+        scale = 1.0 + o * 0.012
+        M = cv2.getRotationMatrix2D((w * 0.5, h * 0.65), angle, scale)
+        frame = cv2.warpAffine(frame, M, (w, h), borderValue=(255, 255, 255))
+        proc.stdin.write(frame.tobytes())
+
+    proc.stdin.close()
+    proc.wait()
+    return proc.returncode == 0 and out_mp4.exists()
+
+
 def render_long_episode_mp4(ep_meta: dict[str, Any], scenes: list[dict[str, Any]], out_mp4: Path) -> dict[str, Any]:
     """Render a 1920x1080 16:9 Enterprise Episode MP4 via HyperFrames with Rian voice + chapters."""
     if not is_hyperframes_available():
@@ -446,6 +566,12 @@ def render_long_episode_mp4(ep_meta: dict[str, Any], scenes: list[dict[str, Any]
     vo = asyncio.run(_synth_beats_audio(scenes, audio_dir))
     beats = vo["beats"]
     total_dur = float(vo["totalDuration"])
+
+    presenter_mp4 = proj_dir / "assets" / "presenter.mp4"
+    has_presenter_vid = _render_long_talking_presenter_mp4(PRESENTER_IMG, beats, proj_dir, total_dur, presenter_mp4)
+    presenter_html = ""
+    if has_presenter_vid:
+        presenter_html = f'<div class="presenter-pip"><video class="clip" src="assets/presenter.mp4" data-start="0" data-duration="{total_dur:.2f}" muted playsinline></video><div class="pip-tag">AI MENTOR</div></div>'
 
     bgm_src, bgm_dur = ensure_sound_library()["tech_ambient_35s"]
     bgm_dest = audio_dir / bgm_src.name
@@ -572,8 +698,11 @@ def render_long_episode_mp4(ep_meta: dict[str, Any], scenes: list[dict[str, Any]
     .ent-kv .k {{ color: #a1a1aa; font-weight: 700; }}
     .ent-kv .v.ok {{ color: #34d399; font-weight: 800; }}
     .ent-cta {{ display: inline-block; background: #fafafa; color: #09090b; font-weight: 900; font-size: 22px; padding: 14px 26px; border-radius: 10px; }}
-    .cap-wrap {{ position: absolute; bottom: 30px; left: 100px; right: 100px; display: flex; justify-content: center; z-index: 30; }}
+    .cap-wrap {{ position: absolute; bottom: 30px; left: 100px; right: 320px; display: flex; justify-content: center; z-index: 30; }}
     .cap {{ display: none; background: rgba(9,9,11,0.94); border: 1px solid #3f3f46; color: #fafafa; font-size: 30px; font-weight: 700; padding: 12px 26px; border-radius: 10px; text-align: center; }}
+    .presenter-pip {{ position: absolute; bottom: 34px; right: 44px; width: 224px; height: 224px; border-radius: 24px; overflow: hidden; background: #ffffff; border: 3px solid #34d399; box-shadow: 0 20px 50px rgba(0,0,0,0.65); z-index: 35; }}
+    .presenter-pip video {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
+    .pip-tag {{ position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: rgba(9,9,11,0.88); color: #34d399; font-family: Consolas, monospace; font-size: 12px; font-weight: 900; padding: 3px 10px; border-radius: 999px; border: 1px solid #34d399; }}
   </style>
 </head>
 <body>
@@ -586,6 +715,7 @@ def render_long_episode_mp4(ep_meta: dict[str, Any], scenes: list[dict[str, Any]
     </div>
     {"".join(beat_htmls)}
     <div class="cap-wrap">{"".join(cap_divs)}</div>
+    {presenter_html}
     {"".join(audio_tags)}
   </div>
   <script>
