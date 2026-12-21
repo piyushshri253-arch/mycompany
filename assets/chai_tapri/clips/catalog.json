@@ -1,0 +1,28 @@
+{
+  "pradhan": [
+    {"file": "pradhan/pradhan_chai_tapri_walk.mp4", "action": "walk_chai_tapri", "mood": "hook"},
+    {"file": "pradhan/pradhan_office_explain.mp4", "action": "explain_office", "mood": "wise"},
+    {"file": "pradhan/pradhan_office_laugh.mp4", "action": "laugh_celebrate", "mood": "payoff"}
+  ],
+  "binod": [
+    {"file": "binod/binod_road_walk_chai.mp4", "action": "walk_road_chai", "mood": "curious"},
+    {"file": "binod/binod_khaat_worried_talk.mp4", "action": "worried_talk_khaat", "mood": "pain"},
+    {"file": "binod/binod_khaat_amazed_nod.mp4", "action": "amazed_nod_khaat", "mood": "excited"}
+  ],
+  "sachiv": [
+    {"file": "sachiv/sachiv_tanki_walk_phone.mp4", "action": "walk_tanki_phone", "mood": "tech"},
+    {"file": "sachiv/sachiv_office_phone_explain.mp4", "action": "explain_phone_office", "mood": "solution"},
+    {"file": "sachiv/sachiv_office_laptop_type.mp4", "action": "type_laptop_office", "mood": "build"}
+  ],
+  "rinki": [
+    {"file": "rinki/rinki_tanki_phone_talk.mp4", "action": "talk_tanki_phone", "mood": "friendly"}
+  ],
+  "vikas": [
+    {"file": "vikas/vikas_office_register_confused.mp4", "action": "register_confused", "mood": "pain"},
+    {"file": "vikas/vikas_road_jog_wave.mp4", "action": "jog_road_wave", "mood": "energetic"}
+  ],
+  "prahlad": [
+    {"file": "prahlad/prahlad_khet_chai_laugh.mp4", "action": "sip_chai_laugh", "mood": "warm"},
+    {"file": "prahlad/prahlad_road_walk_chat.mp4", "action": "walk_road_chat", "mood": "story"}
+  ]
+}
