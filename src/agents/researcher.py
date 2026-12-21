@@ -14,14 +14,14 @@ from src.knowledge_loader import format_knowledge_context, load_knowledge_base
 from src.llm import call_llm, call_llm_json, is_demo_mode
 
 NICHE_ANGLES = [
+    "2027 Micro-SaaS with Google Antigravity + Free Hosting (₹50,000/mo Profit Story)",
+    "Gym & Fitness Studio WhatsApp Renewal + UPI Link Automation (Stop ₹40,000/mo Drop-offs)",
+    "Cloud Kitchen / Restaurant 0% Commission WhatsApp QR Ordering vs 30% App Cut",
+    "Medical Store Stock Expiry Alert + Udhaar Khata WhatsApp Reminder SaaS",
     "AI WhatsApp Auto-Reply & Lead Qualification Web App for D2C/Local Brands",
     "Custom Clinic / Dental Appointment & Patient Reminder SaaS Portal",
-    "Real Estate Site-Visit & Auto-Followup CRM Web App",
-    "24/7 AI Voice Receptionist + Booking Dashboard for Service Businesses",
-    "Automated GST Invoicing & Payment Tracking Web App (Zero Manual Billing)",
-    "Custom E-Commerce Storefront with 0% Platform Commission vs High-Fee Apps",
     "Coaching & EdTech Student Portal with Automated Homework & Fee Reminders",
-    "Founder Live Revenue, Ad-Spend & Lead Attribution SaaS Dashboard",
+    "Automated GST Invoicing & Payment Tracking Web App (Zero Manual Billing)",
 ]
 
 

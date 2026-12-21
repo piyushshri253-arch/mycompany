@@ -1076,9 +1076,10 @@ def assemble_reel_mp4(reel_data: dict[str, Any], out_mp4: Path) -> Path | None:
         hf_required = _os_env.getenv("HYPERFRAMES_REQUIRED", "").strip() == "1" or _os_env.getenv("GITHUB_ACTIONS", "").strip() == "true"
         try:
             from src.agents.hyperframes_renderer import is_hyperframes_available, render_hyperframes_nick_style
+            from src.agents.story_ui_motion_renderer import render_story_ui_motion_reel
             from src.agents.studio_9tools_renderer import render_studio_9tools_reel
             if is_hyperframes_available():
-                hf_out = render_studio_9tools_reel(reel_data, out_mp4) or render_hyperframes_nick_style(reel_data, out_mp4)
+                hf_out = render_story_ui_motion_reel(reel_data, out_mp4) or render_studio_9tools_reel(reel_data, out_mp4) or render_hyperframes_nick_style(reel_data, out_mp4)
                 if hf_out and hf_out.exists():
                     return hf_out
                 if hf_required:
