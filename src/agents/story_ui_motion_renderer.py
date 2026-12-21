@@ -111,7 +111,7 @@ def _synth_elevenlabs_story_beat(text: str, out_mp3: Path, prev_text: str = "", 
     payload: dict[str, Any] = {
         "text": text.strip(),
         "model_id": "eleven_multilingual_v2",
-        "voice_settings": {"stability": 0.32, "similarity_boost": 0.82, "style": 0.55, "use_speaker_boost": True},
+        "voice_settings": {"stability": 0.48, "similarity_boost": 0.82, "style": 0.25, "use_speaker_boost": True, "speed": 0.90},
     }
     if prev_text:
         payload["previous_text"] = prev_text.strip()
@@ -167,13 +167,13 @@ def _synth_vo_beats(spec: dict[str, Any], vo_dir: Path) -> tuple[float, dict[str
         print(f"[StoryUIMotion] {key}: {provider} ({dur:.2f}s)", flush=True)
         timings[key] = {"id": key, "start": round(t, 3), "end": round(t + dur, 3), "dur": round(dur, 3)}
         concat_files.append(str(mp3))
-        t += dur + 0.12
+        t += dur + 0.32
 
     inputs: list[str] = []
     filter_parts: list[str] = []
     for i, fpath in enumerate(concat_files):
         inputs += ["-i", fpath]
-        filter_parts.append(f"[{i}:a]apad=pad_dur=0.14[a{i}]")
+        filter_parts.append(f"[{i}:a]apad=pad_dur=0.32[a{i}]")
     concat_in = "".join(f"[a{i}]" for i in range(len(concat_files)))
     full_vo = vo_dir / "full_vo.mp3"
     subprocess.run(
