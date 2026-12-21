@@ -100,41 +100,8 @@ Rules:
     }
 
 
-def _synth_elevenlabs_story_beat(text: str, out_mp3: Path, prev_text: str = "", next_text: str = "", voice_id: str = "2qk7Tgw15D6YNXpGkjo5") -> float:
-    """Synthesize warm, expressive Hinglish storytelling beat via ElevenLabs multilingual_v2 with context continuity."""
-    if not ELEVENLABS_API_KEY or not text.strip():
-        return 0.0
-    import httpx
-
-    ffprobe = shutil.which("ffprobe") or "ffprobe"
-    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
-    payload: dict[str, Any] = {
-        "text": text.strip(),
-        "model_id": "eleven_multilingual_v2",
-        "voice_settings": {"stability": 0.48, "similarity_boost": 0.82, "style": 0.25, "use_speaker_boost": True, "speed": 0.90},
-    }
-    if prev_text:
-        payload["previous_text"] = prev_text.strip()
-    if next_text:
-        payload["next_text"] = next_text.strip()
-    try:
-        with httpx.Client(timeout=25.0) as client:
-            r = client.post(url, headers={"xi-api-key": ELEVENLABS_API_KEY, "Content-Type": "application/json"}, json=payload)
-            if r.is_success and len(r.content) > 1000:
-                out_mp3.parent.mkdir(parents=True, exist_ok=True)
-                out_mp3.write_bytes(r.content)
-                _master_human_voice(out_mp3)
-                pr = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out_mp3)], capture_output=True, text=True, timeout=10)
-                if pr.returncode == 0 and pr.stdout.strip():
-                    return max(1.0, float(pr.stdout.strip()))
-    except Exception as exc:
-        print(f"[StoryUIMotion] multilingual_v2 warning: {exc}", flush=True)
-    dur, _ = _generate_elevenlabs_with_timestamps(text, out_mp3, voice_id=voice_id)
-    return dur
-
-
 def _synth_vo_beats(spec: dict[str, Any], vo_dir: Path) -> tuple[float, dict[str, dict[str, Any]], Path]:
-    """Synthesize 5 beats using ElevenLabs (edge-tts fallback) and concat into full_vo.mp3."""
+    """Synthesize 5 beats using ElevenLabs eleven_v4 Neil Confident (edge-tts fallback) and concat into full_vo.mp3."""
     vo_dir.mkdir(parents=True, exist_ok=True)
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     ffprobe = shutil.which("ffprobe") or "ffprobe"
@@ -145,12 +112,10 @@ def _synth_vo_beats(spec: dict[str, Any], vo_dir: Path) -> tuple[float, dict[str
     concat_files: list[str] = []
     t = 0.0
 
-    for idx, (key, text) in enumerate(zip(keys, texts)):
+    for key, text in zip(keys, texts):
         mp3 = vo_dir / f"{key}.mp3"
-        prev_t = texts[idx - 1] if idx > 0 else ""
-        next_t = texts[idx + 1] if idx < len(texts) - 1 else ""
-        dur = _synth_elevenlabs_story_beat(text, mp3, prev_text=prev_t, next_text=next_t)
-        provider = "elevenlabs_multilingual_v2"
+        dur, _ = _generate_elevenlabs_with_timestamps(text, mp3)
+        provider = "elevenlabs_v4_neil"
         if dur <= 0.4:
             provider = "edge_tts_fallback"
             import edge_tts
@@ -167,13 +132,13 @@ def _synth_vo_beats(spec: dict[str, Any], vo_dir: Path) -> tuple[float, dict[str
         print(f"[StoryUIMotion] {key}: {provider} ({dur:.2f}s)", flush=True)
         timings[key] = {"id": key, "start": round(t, 3), "end": round(t + dur, 3), "dur": round(dur, 3)}
         concat_files.append(str(mp3))
-        t += dur + 0.32
+        t += dur + 0.14
 
     inputs: list[str] = []
     filter_parts: list[str] = []
     for i, fpath in enumerate(concat_files):
         inputs += ["-i", fpath]
-        filter_parts.append(f"[{i}:a]apad=pad_dur=0.32[a{i}]")
+        filter_parts.append(f"[{i}:a]apad=pad_dur=0.14[a{i}]")
     concat_in = "".join(f"[a{i}]" for i in range(len(concat_files)))
     full_vo = vo_dir / "full_vo.mp3"
     subprocess.run(
