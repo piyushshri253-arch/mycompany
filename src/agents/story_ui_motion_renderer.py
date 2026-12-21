@@ -43,7 +43,8 @@ Topic: {topic}
 Key facts: {json.dumps(research.get('key_facts') or [])}
 
 Rules:
-- Story arc: Real Indian friend/founder character ("Mere dost [Name]...") -> Sudden shock/loss in ₹ -> Why manual/old way fails -> Exact 2027 SaaS / AI Tool solution (name real tools like Google Antigravity, WhatsApp API, n8n, Supabase, Vercel) -> Exact ₹ profit + Comment "{cta_word}" CTA.
+- Story arc: Real Indian friend/founder character ("Mere dost [Name]...") -> Sudden shock/loss in ₹ -> Why manual/old way fails (or real tech reason like race condition / double-booking if topic is a trending match/event) -> Exact 2027 SaaS / AI Tool solution (name real tools like Google Antigravity, WhatsApp API, Redis/Supabase, Vercel) -> Exact ₹ profit + Comment "{cta_word}" CTA.
+- If the topic is a viral sports/entertainment Google Trend (e.g. Arsenal vs Man Utd, IPL, Concert), bridge it via a friend's ticket/booking failure -> explain the tech bug (no slot lock) -> show how to sell that exact Booking SaaS to local Turfs, Clinics & Salons for ₹50K+/mo!
 - Keep each `spoken` line 10-16 words in natural conversational Hinglish.
 - Return STRICT JSON with keys:
   "cta_word": "{cta_word}",
