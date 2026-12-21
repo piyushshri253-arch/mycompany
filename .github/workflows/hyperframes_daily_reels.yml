@@ -2,9 +2,8 @@ name: 24x7 Cloud HyperFrames Reels (PC Off Mode)
 
 on:
   schedule:
-    # vidIQ 14-Day Plan: 1 IG Reel every 2 days, alternating 8:00 AM IST (02:30 UTC) & 8:30 PM IST (15:00 UTC)
+    # Daily 1 IG Reel at 8:00 AM IST (02:30 UTC)
     - cron: "30 2 * * *"
-    - cron: "0 15 * * *"
   workflow_dispatch:
 
 permissions:
@@ -52,34 +51,14 @@ jobs:
           from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
 
           ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
-          # vidIQ 14-Day Alternating Schedule anchored at 2026-12-21 (Mon 8:30 PM -> Wed 8:00 AM -> Fri 8:30 PM -> Sun 8:00 AM...)
-          days_since = (ist_now.date() - datetime(2026, 12, 21).date()).days
           is_manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
           p = Path("output/scheduled_8pm_reel.json")
           has_manual_queue = p.exists() and not json.loads(p.read_text(encoding="utf-8")).get("published")
 
-          if not is_manual:
-              if days_since % 2 != 0:
-                  print(f"Rest day ({ist_now.strftime('%Y-%m-%d %H:%M IST')}) — enforcing 1 reel every 2 days.")
-                  with open(os.environ["GITHUB_ENV"], "a") as ef:
-                      ef.write("CUSTOM_8PM_PUBLISHED=1\n")
-                  raise SystemExit(0)
-              expected_slot = "PM" if (days_since % 4 == 0) else "AM"
-              if expected_slot == "PM" and ist_now.hour < 20:
-                  print(f"Today is 8:30 PM IST slot; skipping morning run ({ist_now.strftime('%H:%M IST')}).")
-                  with open(os.environ["GITHUB_ENV"], "a") as ef:
-                      ef.write("CUSTOM_8PM_PUBLISHED=1\n")
-                  raise SystemExit(0)
-              if expected_slot == "AM" and not (7 <= ist_now.hour <= 11):
-                  print(f"Today is 8:00 AM IST slot; skipping evening run ({ist_now.strftime('%H:%M IST')}).")
-                  with open(os.environ["GITHUB_ENV"], "a") as ef:
-                      ef.write("CUSTOM_8PM_PUBLISHED=1\n")
-                  raise SystemExit(0)
-
-          # Enforce >= 36h gap between auto-generated IG reels (allow explicitly queued 8:30 PM reel)
+          # Enforce >= 18h gap between auto-generated IG reels (daily 8:00 AM IST = 1 reel/day)
           ig_uid = os.getenv("IG_USER_ID", "").strip()
           ig_tok = os.getenv("IG_ACCESS_TOKEN", "").strip()
-          if ig_uid and ig_tok and not has_manual_queue:
+          if ig_uid and ig_tok and not has_manual_queue and not is_manual:
               try:
                   r = httpx.get(
                       f"https://graph.facebook.com/v22.0/{ig_uid}/media",
@@ -91,14 +70,14 @@ jobs:
                           if m.get("media_product_type") == "REELS" and m.get("timestamp"):
                               ts_ist = datetime.fromisoformat(m["timestamp"].replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=5, minutes=30)))
                               age_h = (ist_now - ts_ist).total_seconds() / 3600.0
-                              if age_h < 36.0:
-                                  print(f"Last reel {m.get('id')} was {age_h:.1f}h ago (<36h). Enforcing 1 reel every 2 days.")
+                              if age_h < 18.0:
+                                  print(f"Last reel {m.get('id')} was {age_h:.1f}h ago (<18h). Enforcing 1 reel/day.")
                                   with open(os.environ["GITHUB_ENV"], "a") as ef:
                                       ef.write("CUSTOM_8PM_PUBLISHED=1\n")
                                   raise SystemExit(0)
                               break
               except Exception as exc:
-                  print("IG 2-day check warning:", exc)
+                  print("IG daily check warning:", exc)
 
           if p.exists():
               data = json.loads(p.read_text(encoding="utf-8"))
