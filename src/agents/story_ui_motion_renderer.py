@@ -43,7 +43,7 @@ Topic: {topic}
 Key facts: {json.dumps(research.get('key_facts') or [])}
 
 Rules:
-- Story arc: Real Indian friend/founder character ("Mere dost [Name]...") -> Sudden shock/loss in ₹ -> Why manual/old way fails (or real tech reason like race condition / double-booking if topic is a trending match/event) -> Exact 2027 SaaS / AI Tool solution (name real tools like Google Antigravity, WhatsApp API, Redis/Supabase, Vercel) -> Exact ₹ profit + Comment "{cta_word}" CTA.
+- Story arc: Real Indian friend/founder character ("Mere dost [Name]...") -> Sudden shock/loss in ₹ -> Why manual/old way fails (or real tech reason like race condition / double-booking if topic is a trending match/event) -> Exact 2027 SaaS / AI solution (WhatsApp API, Python, Redis/Supabase, Free Cloud Hosting — NEVER mention "Antigravity") -> Exact ₹ profit + "DM karo ya Comment '{cta_word}' likho" CTA.
 - If the topic is a viral sports/entertainment Google Trend (e.g. Arsenal vs Man Utd, IPL, Concert), bridge it via a friend's ticket/booking failure -> explain the tech bug (no slot lock) -> show how to sell that exact Booking SaaS to local Turfs, Clinics & Salons for ₹50K+/mo!
 - Keep each `spoken` line 10-16 words in natural conversational Hinglish.
 - Return STRICT JSON with keys:
@@ -84,17 +84,17 @@ Rules:
             "cap_pre": "Purana tarika", "cap_hl": "fail", "cap_post": "ho gaya.",
         },
         "b4": {
-            "spoken": "Tab usne Google Antigravity, WhatsApp API aur free hosting jod kar apna AI SaaS banaya!",
-            "head_top": "2027 AI", "head_hl": "Tool Stack",
-            "card_head": "WORKFLOW / LIVE · RUNNING", "n1": "ANTIGRAVITY", "n2": "AI AGENT", "n3": "CLIENT ₹",
-            "c1": "Google Antigravity: Fast Build", "c2": "Vercel + Supabase: ₹0 Hosting",
-            "cap_pre": "Free stack +", "cap_hl": "AI Agent", "cap_post": "ready!",
+            "spoken": "Tab usne Python, WhatsApp API aur free hosting jod kar apna custom AI SaaS bana liya!",
+            "head_top": "2027 AI", "head_hl": "Custom SaaS",
+            "card_head": "WORKFLOW / LIVE · RUNNING", "n1": "WHATSAPP API", "n2": "AI SAAS", "n3": "CLIENT ₹",
+            "c1": "Automated Workflow: Zero Manual Work", "c2": "Free Cloud Hosting: ₹0 Server Cost",
+            "cap_pre": "Free stack +", "cap_hl": "AI SaaS", "cap_post": "ready!",
         },
         "b5": {
-            "spoken": f"Agle hi mahine paanch clients se pachaas hazaar profit! Comment mein {cta_word} likho, poora blueprint bhejta hoon.",
+            "spoken": f"Agle hi mahine paanch clients se pachaas hazaar profit! Kaise banana hai? DM karo ya {cta_word} comment karo.",
             "head_top": "2027 SaaS", "head_hl": "Profit Live.",
             "card_head": "MONTHLY RECURRING REVENUE", "metric": "₹50,000+", "sub": "5 Clients · ₹0 Server Cost",
-            "cap_pre": "Comment", "cap_hl": cta_word, "cap_post": "for blueprint.",
+            "cap_pre": "DM / Comment", "cap_hl": cta_word, "cap_post": "for setup.",
         },
     }
 

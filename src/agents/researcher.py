@@ -14,7 +14,7 @@ from src.knowledge_loader import format_knowledge_context, load_knowledge_base
 from src.llm import call_llm, call_llm_json, is_demo_mode
 
 NICHE_ANGLES = [
-    "2027 Micro-SaaS with Google Antigravity + Free Hosting (₹50,000/mo Profit Story)",
+    "2027 Micro-SaaS with AI + Free Cloud Hosting (₹50,000/mo Profit Story)",
     "Gym & Fitness Studio WhatsApp Renewal + UPI Link Automation (Stop ₹40,000/mo Drop-offs)",
     "Cloud Kitchen / Restaurant 0% Commission WhatsApp QR Ordering vs 30% App Cut",
     "Medical Store Stock Expiry Alert + Udhaar Khata WhatsApp Reminder SaaS",
