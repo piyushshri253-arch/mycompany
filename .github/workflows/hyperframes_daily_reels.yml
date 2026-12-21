@@ -2,8 +2,9 @@ name: 24x7 Cloud HyperFrames Reels (PC Off Mode)
 
 on:
   schedule:
-    # Daily 08:00 PM IST (14:30 UTC) — 1 IG Reel/day via Google Trends; YouTube Shorts gated to Sun/Mon/Fri (vidIQ 4/week rule)
-    - cron: "30 14 * * *"
+    # vidIQ 14-Day Plan: 1 IG Reel every 2 days, alternating 8:00 AM IST (02:30 UTC) & 8:30 PM IST (15:00 UTC)
+    - cron: "30 2 * * *"
+    - cron: "0 15 * * *"
   workflow_dispatch:
 
 permissions:
@@ -51,16 +52,31 @@ jobs:
           from src.integrations.youtube_api import is_youtube_configured, upload_youtube_video
 
           ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
-          if (ist_now.hour, ist_now.minute) < (19, 45):
-              print(f"Too early for 08:00 PM IST slot ({ist_now.strftime('%H:%M IST')}). Skipping publish.")
-              with open(os.environ["GITHUB_ENV"], "a") as ef:
-                  ef.write("CUSTOM_8PM_PUBLISHED=1\n")
-              raise SystemExit(0)
-
+          # vidIQ 14-Day Alternating Schedule anchored at 2026-12-21 (Mon 8:30 PM -> Wed 8:00 AM -> Fri 8:30 PM -> Sun 8:00 AM...)
+          days_since = (ist_now.date() - datetime(2026, 12, 21).date()).days
+          is_manual = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
           p = Path("output/scheduled_8pm_reel.json")
           has_manual_queue = p.exists() and not json.loads(p.read_text(encoding="utf-8")).get("published")
 
-          # Enforce max 1 reel/day IST for auto-generated reels; allow explicitly queued 8 PM reels
+          if not is_manual:
+              if days_since % 2 != 0:
+                  print(f"Rest day ({ist_now.strftime('%Y-%m-%d %H:%M IST')}) — enforcing 1 reel every 2 days.")
+                  with open(os.environ["GITHUB_ENV"], "a") as ef:
+                      ef.write("CUSTOM_8PM_PUBLISHED=1\n")
+                  raise SystemExit(0)
+              expected_slot = "PM" if (days_since % 4 == 0) else "AM"
+              if expected_slot == "PM" and ist_now.hour < 20:
+                  print(f"Today is 8:30 PM IST slot; skipping morning run ({ist_now.strftime('%H:%M IST')}).")
+                  with open(os.environ["GITHUB_ENV"], "a") as ef:
+                      ef.write("CUSTOM_8PM_PUBLISHED=1\n")
+                  raise SystemExit(0)
+              if expected_slot == "AM" and not (7 <= ist_now.hour <= 11):
+                  print(f"Today is 8:00 AM IST slot; skipping evening run ({ist_now.strftime('%H:%M IST')}).")
+                  with open(os.environ["GITHUB_ENV"], "a") as ef:
+                      ef.write("CUSTOM_8PM_PUBLISHED=1\n")
+                  raise SystemExit(0)
+
+          # Enforce >= 36h gap between auto-generated IG reels (allow explicitly queued 8:30 PM reel)
           ig_uid = os.getenv("IG_USER_ID", "").strip()
           ig_tok = os.getenv("IG_ACCESS_TOKEN", "").strip()
           if ig_uid and ig_tok and not has_manual_queue:
@@ -71,17 +87,18 @@ jobs:
                       timeout=20.0,
                   )
                   if r.is_success:
-                      today_ist = ist_now.strftime("%Y-%m-%d")
                       for m in (r.json().get("data") or []):
                           if m.get("media_product_type") == "REELS" and m.get("timestamp"):
                               ts_ist = datetime.fromisoformat(m["timestamp"].replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=5, minutes=30)))
-                              if ts_ist.strftime("%Y-%m-%d") == today_ist:
-                                  print(f"Already published a reel today ({today_ist} IST): {m.get('id')}. Enforcing 1 reel/day.")
+                              age_h = (ist_now - ts_ist).total_seconds() / 3600.0
+                              if age_h < 36.0:
+                                  print(f"Last reel {m.get('id')} was {age_h:.1f}h ago (<36h). Enforcing 1 reel every 2 days.")
                                   with open(os.environ["GITHUB_ENV"], "a") as ef:
                                       ef.write("CUSTOM_8PM_PUBLISHED=1\n")
                                   raise SystemExit(0)
+                              break
               except Exception as exc:
-                  print("IG daily check warning:", exc)
+                  print("IG 2-day check warning:", exc)
 
           if p.exists():
               data = json.loads(p.read_text(encoding="utf-8"))
