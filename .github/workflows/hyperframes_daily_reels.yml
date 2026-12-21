@@ -110,7 +110,7 @@ jobs:
                           post_first_comment(ig_id, data["first_comment"])
                       except Exception as exc:
                           print("First comment warning:", exc)
-                  if is_youtube_configured() and ist_now.weekday() in (6, 0, 4):
+                  if data.get("youtube_crosspost") and is_youtube_configured() and ist_now.weekday() in (6, 0, 4):
                       try:
                           tmp_mp4 = Path("output/pending/_8pm_yt.mp4")
                           tmp_mp4.parent.mkdir(parents=True, exist_ok=True)
