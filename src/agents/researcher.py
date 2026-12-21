@@ -14,14 +14,22 @@ from src.knowledge_loader import format_knowledge_context, load_knowledge_base
 from src.llm import call_llm, call_llm_json, is_demo_mode
 
 NICHE_ANGLES = [
-    "2027 Micro-SaaS with AI + Free Cloud Hosting (₹50,000/mo Profit Story)",
+    "Why Build SaaS in 2027: ₹50K/mo India vs $1,500/mo International Recurring Profit",
+    "Free AI & API Stack (Gemini Free + Groq + Supabase + Vercel = ₹0 Server Cost SaaS)",
+    "Stop Paying ₹25,000/mo for Paid APIs & Tools — Build Your Own Free AI Automation",
+    "AI Automation Benefits: 24/7 WhatsApp Lead + Booking + Billing Without Hiring Staff",
+    "How Indian Freelancers Convert 1 Local App into a $1,000/mo Global Micro-SaaS",
     "Gym & Fitness Studio WhatsApp Renewal + UPI Link Automation (Stop ₹40,000/mo Drop-offs)",
     "Cloud Kitchen / Restaurant 0% Commission WhatsApp QR Ordering vs 30% App Cut",
     "Medical Store Stock Expiry Alert + Udhaar Khata WhatsApp Reminder SaaS",
-    "AI WhatsApp Auto-Reply & Lead Qualification Web App for D2C/Local Brands",
-    "Custom Clinic / Dental Appointment & Patient Reminder SaaS Portal",
+    "2027 UPI Transaction Alert Policy + Auto GST Bill & Fraud-Proof Shopkeeper SaaS",
+    "Slot-Lock Booking SaaS (Redis + WhatsApp) for Turfs, Salons & Clinics (₹60,000/mo)",
+    "AI WhatsApp Auto-Reply & Lead Qualification Web App for D2C & Global Brands",
+    "Custom Clinic / Dental Appointment & No-Show Killer Reminder SaaS ($500/mo US/UK)",
     "Coaching & EdTech Student Portal with Automated Homework & Fee Reminders",
-    "Automated GST Invoicing & Payment Tracking Web App (Zero Manual Billing)",
+    "Automated GST Invoicing & Payment Tracking Web App (Zero Manual Accounting)",
+    "Real Estate Site-Visit & Auto-Followup CRM SaaS (Zero Missed Leads)",
+    "AI Resume, Invoice & Client Onboarding Automation Portal Built in 1 Weekend",
 ]
 
 

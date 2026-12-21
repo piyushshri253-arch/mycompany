@@ -43,8 +43,8 @@ Topic: {topic}
 Key facts: {json.dumps(research.get('key_facts') or [])}
 
 Rules:
-- Story arc: Real Indian friend/founder character ("Mere dost [Name]...") -> Sudden shock/loss in ₹ -> Why manual/old way fails (or real tech reason like race condition / double-booking if topic is a trending match/event) -> Exact 2027 SaaS / AI solution (WhatsApp API, Python, Redis/Supabase, Free Cloud Hosting — NEVER mention "Antigravity") -> Exact ₹ profit + "DM karo ya Comment '{cta_word}' likho" CTA.
-- If the topic is a viral sports/entertainment Google Trend (e.g. Arsenal vs Man Utd, IPL, Concert), bridge it via a friend's ticket/booking failure -> explain the tech bug (no slot lock) -> show how to sell that exact Booking SaaS to local Turfs, Clinics & Salons for ₹50K+/mo!
+- Story arc: Real Indian friend/founder character ("Mere dost [Name]...") -> Sudden shock/loss in ₹ (or wasted money on costly paid APIs/manual staff) -> Why SaaS & AI Automation is necessary (what problem people face) -> Exact Free AI Tool & API Stack (e.g., Gemini Free API, Groq Free, Python, WhatsApp Cloud API, Supabase Free, Vercel Free Hosting — NEVER mention "Antigravity") -> Real Profit Math (show India ₹50K+/mo AND/OR International $1,000-$2,000/mo potential) + "Kaise banana hai? DM karo ya Comment '{cta_word}' likho" CTA.
+- If the topic is a viral sports/entertainment Google Trend (e.g. Arsenal vs Man Utd, IPL, Concert), bridge it via a friend's ticket/booking failure -> explain the tech bug (no slot lock) -> show how to sell that exact Booking SaaS to local Turfs, Clinics & Salons or International clients for ₹50K+ / $1,000+/mo!
 - Keep each `spoken` line 10-16 words in natural conversational Hinglish.
 - Return STRICT JSON with keys:
   "cta_word": "{cta_word}",
