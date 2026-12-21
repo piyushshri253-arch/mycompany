@@ -1,12 +1,12 @@
 {
   "id": 1,
-  "created_at": "2026-12-20T17:56:25",
+  "created_at": "2026-12-21T21:49:25",
   "status": "pending",
   "demo_mode": false,
   "research": {
-    "selected_topic": "real-world gen AI use cases from the world's leading organizations - Google Cloud",
+    "selected_topic": "Munch Studio AI Alternatives: 5 Best Video Tools in 2026 - Emergent",
     "source": "IG Competitor / Trends",
-    "source_url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxNNFZzcHc0ckFXSnFSMkVKZ3JyZmdlWmZpOGpOOFJWZUszN1dsaFl5MndRVWloX0Y3ZjRRanhhYTlqTGlLVjQwazVvQ2dyMlAwQU1SR3ZHSmxXYUlCSTZjblV0THNEaVlTM21XMGdwc0xYcnRyWUdZcFBmZHdIWXdfLWxRWUpnVm95WW9WLVZWcVFKMzU0RHdXR3ZKRQ?oc=5",
+    "source_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBaNnRmblJWUVFrX2hLYW9UNVB6OXFtUUw2RVRlbEFzeHI4QUtNMEdGLVJJWlJiZDVfN1o4NmtFLUcwMUdKVDJyZjYydkVZcXBLUnptS0dSWHZLWUVhUlJ0ek9YeEo?oc=5",
     "why_viral": "Trending across IG Competitor / Trends with strong developer & builder demand.",
     "competitor_insight": "Modeled on @nodzconnected.ai (Animated Multi-Agent Workflow Diagram).",
     "broll_keywords": [
@@ -16,7 +16,7 @@
       "programmer laptop workspace"
     ],
     "key_facts": [
-      "real-world gen AI use cases from the world's leading organizations - Google Cloud"
+      "Munch Studio AI Alternatives: 5 Best Video Tools in 2026 - Emergent"
     ]
   },
   "analysis": {
@@ -28,33 +28,33 @@
   },
   "hooks": {
     "candidates": [
-      "real-world gen AI use cases from the world's leading or"
+      "Munch Studio AI Alternatives: 5 Best Video Tools in 202"
     ],
-    "best_hook": "real-world gen AI use cases from the world's leading or",
+    "best_hook": "Munch Studio AI Alternatives: 5 Best Video Tools in 202",
     "hook_reason": "Fallback hold."
   },
   "script": {
-    "title": "real-world gen AI use cases from the world's leading organiz",
+    "title": "Munch Studio AI Alternatives: 5 Best Video Tools in 2026 - E",
     "duration_seconds": 10,
     "visual_theme": "inside_out_blueprint",
     "voice_effect": "energetic_creator",
     "video_effect": "smooth_blueprint_glide",
     "sfx_style": "pop_whoosh_every_cut",
     "modeled_creator": "@nodzconnected.ai",
-    "hook": "real-world gen AI use cases from the world's leading or",
+    "hook": "Munch Studio AI Alternatives: 5 Best Video Tools in 202",
     "scenes": [
       {
         "time": "0-3s",
-        "spoken": "real-world gen AI use cases from the world's leading or",
+        "spoken": "Munch Studio AI Alternatives: 5 Best Video Tools in 202",
         "on_screen_text": "PENDING REVIEW",
         "visual": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
         "broll_query": "developer coding dark screen",
         "card_badge": "HOLD",
-        "card_title": "real-world gen AI use cases from the",
+        "card_title": "Munch Studio AI Alternatives: 5 Best",
         "card_metric": "LLM Fallback"
       }
     ],
-    "caption": "real-world gen AI use cases from the world's leading organizations - Google Cloud",
+    "caption": "Munch Studio AI Alternatives: 5 Best Video Tools in 2026 - Emergent",
     "hashtags": [
       "#Python",
       "#AI",
@@ -66,9 +66,9 @@
     "passed": false,
     "score": 3,
     "flags": [
-      "LLM fallback triggered: Expecting ',' delimiter: line 1 column 4499 (char 4498)"
+      "LLM fallback triggered: Expecting ',' delimiter: line 1 column 7706 (char 7705)"
     ],
     "reviewer_notes": "Blocked auto-publish so repetitive fallback template never posts to IG/YT."
   },
-  "queued_date": "2026-12-20"
+  "queued_date": "2026-12-22"
 }
