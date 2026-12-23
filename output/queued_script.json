@@ -1,0 +1,74 @@
+{
+  "id": 1,
+  "created_at": "2026-12-23T19:46:06",
+  "status": "pending",
+  "demo_mode": false,
+  "research": {
+    "selected_topic": "Munch Studio AI Alternatives: 5 Best Video Tools in 2026 - Emergent",
+    "source": "IG Competitor / Trends",
+    "source_url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBaNnRmblJWUVFrX2hLYW9UNVB6OXFtUUw2RVRlbEFzeHI4QUtNMEdGLVJJWlJiZDVfN1o4NmtFLUcwMUdKVDJyZjYydkVZcXBLUnptS0dSWHZLWUVhUlJ0ek9YeEo?oc=5",
+    "why_viral": "Trending across IG Competitor / Trends with strong developer & builder demand.",
+    "competitor_insight": "Modeled on @nodzconnected.ai (Animated Multi-Agent Workflow Diagram).",
+    "broll_keywords": [
+      "developer coding dark screen",
+      "software dashboard ui",
+      "ai workflow automation",
+      "programmer laptop workspace"
+    ],
+    "key_facts": [
+      "Munch Studio AI Alternatives: 5 Best Video Tools in 2026 - Emergent"
+    ]
+  },
+  "analysis": {
+    "chosen_format": "Animated Multi-Agent Workflow Diagram",
+    "target_language": "hinglish",
+    "viral_angle": "Visualizes complex AI automation as cute pixel/3D agents with human approval at the end.",
+    "visual_style": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
+    "pacing_notes": "2.0s-2.6s step-by-step node reveal"
+  },
+  "hooks": {
+    "candidates": [
+      "Munch Studio AI Alternatives: 5 Best Video Tools in 202"
+    ],
+    "best_hook": "Munch Studio AI Alternatives: 5 Best Video Tools in 202",
+    "hook_reason": "Fallback hold."
+  },
+  "script": {
+    "title": "Munch Studio AI Alternatives: 5 Best Video Tools in 2026 - E",
+    "duration_seconds": 10,
+    "visual_theme": "inside_out_blueprint",
+    "voice_effect": "energetic_creator",
+    "video_effect": "smooth_blueprint_glide",
+    "sfx_style": "pop_whoosh_every_cut",
+    "modeled_creator": "@nodzconnected.ai",
+    "hook": "Munch Studio AI Alternatives: 5 Best Video Tools in 202",
+    "scenes": [
+      {
+        "time": "0-3s",
+        "spoken": "Munch Studio AI Alternatives: 5 Best Video Tools in 202",
+        "on_screen_text": "PENDING REVIEW",
+        "visual": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
+        "broll_query": "developer coding dark screen",
+        "card_badge": "HOLD",
+        "card_title": "Munch Studio AI Alternatives: 5 Best",
+        "card_metric": "LLM Fallback"
+      }
+    ],
+    "caption": "Munch Studio AI Alternatives: 5 Best Video Tools in 2026 - Emergent",
+    "hashtags": [
+      "#Python",
+      "#AI",
+      "#Coding"
+    ]
+  },
+  "script_versions": [],
+  "review": {
+    "passed": false,
+    "score": 3,
+    "flags": [
+      "LLM fallback triggered: Expecting ',' delimiter: line 1 column 6380 (char 6379)"
+    ],
+    "reviewer_notes": "Blocked auto-publish so repetitive fallback template never posts to IG/YT."
+  },
+  "queued_date": "2026-12-24"
+}
