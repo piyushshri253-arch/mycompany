@@ -60,7 +60,9 @@
     }
   ],
   "scheduled_for_ist": "2026-12-23 10:00 IST",
-  "published": false,
+  "published": true,
   "video_url": "https://res.cloudinary.com/doirgvizk/video/upload/v1797779120/hi7s7emzhgydhvtfej74.mp4",
-  "thumbnail_url": "https://res.cloudinary.com/doirgvizk/image/upload/v1797779123/wcbkmi5mfhsilvhcojnw.png"
+  "thumbnail_url": "https://res.cloudinary.com/doirgvizk/image/upload/v1797779123/wcbkmi5mfhsilvhcojnw.png",
+  "youtube_id": "CAe22hFHPcU",
+  "url": "https://youtu.be/CAe22hFHPcU"
 }
