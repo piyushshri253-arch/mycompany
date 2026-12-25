@@ -1,0 +1,74 @@
+{
+  "id": 1,
+  "created_at": "2026-12-25T19:26:45",
+  "status": "pending",
+  "demo_mode": false,
+  "research": {
+    "selected_topic": "5 Best Opus Clip Alternatives for AI Video Creation in 2026 - Emergent",
+    "source": "IG Competitor / Trends",
+    "source_url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9Zd3h0aFB4ZERuMkk5a1FVMzZjVi1KM2FoNF8wR0ZkXzNrSUNKNGVrUnZJMUluSDNTYVNYeXpoT3NtdjFsNUNPMzNFYjdCN1B0dmNndmR3dERGX3hU?oc=5",
+    "why_viral": "Trending across IG Competitor / Trends with strong developer & builder demand.",
+    "competitor_insight": "Modeled on @nodzconnected.ai (Animated Multi-Agent Workflow Diagram).",
+    "broll_keywords": [
+      "developer coding dark screen",
+      "software dashboard ui",
+      "ai workflow automation",
+      "programmer laptop workspace"
+    ],
+    "key_facts": [
+      "5 Best Opus Clip Alternatives for AI Video Creation in 2026 - Emergent"
+    ]
+  },
+  "analysis": {
+    "chosen_format": "Animated Multi-Agent Workflow Diagram",
+    "target_language": "hinglish",
+    "viral_angle": "Visualizes complex AI automation as cute pixel/3D agents with human approval at the end.",
+    "visual_style": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
+    "pacing_notes": "2.0s-2.6s step-by-step node reveal"
+  },
+  "hooks": {
+    "candidates": [
+      "5 Best Opus Clip Alternatives for AI Video Creation in "
+    ],
+    "best_hook": "5 Best Opus Clip Alternatives for AI Video Creation in ",
+    "hook_reason": "Fallback hold."
+  },
+  "script": {
+    "title": "5 Best Opus Clip Alternatives for AI Video Creation in 2026 ",
+    "duration_seconds": 10,
+    "visual_theme": "inside_out_blueprint",
+    "voice_effect": "energetic_creator",
+    "video_effect": "smooth_blueprint_glide",
+    "sfx_style": "pop_whoosh_every_cut",
+    "modeled_creator": "@nodzconnected.ai",
+    "hook": "5 Best Opus Clip Alternatives for AI Video Creation in ",
+    "scenes": [
+      {
+        "time": "0-3s",
+        "spoken": "5 Best Opus Clip Alternatives for AI Video Creation in ",
+        "on_screen_text": "PENDING REVIEW",
+        "visual": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
+        "broll_query": "developer coding dark screen",
+        "card_badge": "HOLD",
+        "card_title": "5 Best Opus Clip Alternatives for AI",
+        "card_metric": "LLM Fallback"
+      }
+    ],
+    "caption": "5 Best Opus Clip Alternatives for AI Video Creation in 2026 - Emergent",
+    "hashtags": [
+      "#Python",
+      "#AI",
+      "#Coding"
+    ]
+  },
+  "script_versions": [],
+  "review": {
+    "passed": false,
+    "score": 3,
+    "flags": [
+      "LLM fallback triggered: Expecting ',' delimiter: line 1 column 4360 (char 4359)"
+    ],
+    "reviewer_notes": "Blocked auto-publish so repetitive fallback template never posts to IG/YT."
+  },
+  "queued_date": "2026-12-26"
+}
