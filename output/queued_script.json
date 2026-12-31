@@ -1,0 +1,74 @@
+{
+  "id": 1,
+  "created_at": "2026-12-31T20:39:50",
+  "status": "pending",
+  "demo_mode": false,
+  "research": {
+    "selected_topic": "Comment \"GOOGLE\" to get all these Free AI Vibe Coding Tools by Google. While everyone",
+    "source": "IG Competitor / Trends",
+    "source_url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1WWm9XUGppVEExSW53WEVpbTZwbUp6ZjdPRkhsenJkeXdWRXRXZDFGWTN3aUd6cHJMNTZlcGczN0VKREZ6ZGt3THJvaXFGdEZyS2VHNnh3?oc=5",
+    "why_viral": "Trending across IG Competitor / Trends with strong developer & builder demand.",
+    "competitor_insight": "Modeled on @nodzconnected.ai (Animated Multi-Agent Workflow Diagram).",
+    "broll_keywords": [
+      "developer coding dark screen",
+      "software dashboard ui",
+      "ai workflow automation",
+      "programmer laptop workspace"
+    ],
+    "key_facts": [
+      "Comment \"GOOGLE\" to get all these Free AI Vibe Coding Tools by Google. While everyone's be"
+    ]
+  },
+  "analysis": {
+    "chosen_format": "Animated Multi-Agent Workflow Diagram",
+    "target_language": "hinglish",
+    "viral_angle": "Visualizes complex AI automation as cute pixel/3D agents with human approval at the end.",
+    "visual_style": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
+    "pacing_notes": "2.0s-2.6s step-by-step node reveal"
+  },
+  "hooks": {
+    "candidates": [
+      "Comment \"GOOGLE\" to get all these Free AI Vibe Coding T"
+    ],
+    "best_hook": "Comment \"GOOGLE\" to get all these Free AI Vibe Coding T",
+    "hook_reason": "Fallback hold."
+  },
+  "script": {
+    "title": "Comment \"GOOGLE\" to get all these Free AI Vibe Coding Tools ",
+    "duration_seconds": 10,
+    "visual_theme": "inside_out_blueprint",
+    "voice_effect": "energetic_creator",
+    "video_effect": "smooth_blueprint_glide",
+    "sfx_style": "pop_whoosh_every_cut",
+    "modeled_creator": "@nodzconnected.ai",
+    "hook": "Comment \"GOOGLE\" to get all these Free AI Vibe Coding T",
+    "scenes": [
+      {
+        "time": "0-3s",
+        "spoken": "Comment \"GOOGLE\" to get all these Free AI Vibe Coding T",
+        "on_screen_text": "PENDING REVIEW",
+        "visual": "Technical blueprint grid + connected workflow nodes + animated arrows & progress bar",
+        "broll_query": "developer coding dark screen",
+        "card_badge": "HOLD",
+        "card_title": "Comment \"GOOGLE\" to get all these Fr",
+        "card_metric": "LLM Fallback"
+      }
+    ],
+    "caption": "Comment \"GOOGLE\" to get all these Free AI Vibe Coding Tools by Google. While everyone",
+    "hashtags": [
+      "#Python",
+      "#AI",
+      "#Coding"
+    ]
+  },
+  "script_versions": [],
+  "review": {
+    "passed": false,
+    "score": 3,
+    "flags": [
+      "LLM fallback triggered: Expecting ',' delimiter: line 1 column 4513 (char 4512)"
+    ],
+    "reviewer_notes": "Blocked auto-publish so repetitive fallback template never posts to IG/YT."
+  },
+  "queued_date": "2027-01-01"
+}
